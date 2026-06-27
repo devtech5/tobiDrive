@@ -400,11 +400,10 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
               {/* Menu */}
               <div className="py-1.5">
                 {[
-                  { icon: User,     label: "Mon profil",    href: "/dashboard/profil" },
-                  { icon: Settings, label: "Paramètres",    href: "/dashboard/parametres" },
-                  { icon: Code2,    label: "Mon widget",    href: "/dashboard/widget" },
-                  { icon: BarChart2,label: "Rapport",       href: "/dashboard/rapport" },
-                  { icon: CreditCard, label: "Abonnement",  href: "/dashboard/abonnement" },
+                  { icon: User,       label: "Mon profil",       href: "/dashboard/profil" },
+                  { icon: Settings,   label: "Paramètres",       href: "/dashboard/parametres" },
+                  { icon: Code2,      label: "Mon widget",       href: "/dashboard/widget" },
+                  { icon: BarChart2,  label: "Rapport",          href: "/dashboard/rapport" },
                 ].map(({ icon: Icon, label, href }) => (
                   <Link
                     key={label}
@@ -420,6 +419,12 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
                     {pathname === href && <Check size={13} className="ml-auto text-blue-600" />}
                   </Link>
                 ))}
+                {/* Mon abonnement — désactivé (accès libre en phase MVP) */}
+                <div className="flex items-center gap-3 px-4 py-2.5 text-sm cursor-not-allowed select-none opacity-40">
+                  <CreditCard size={15} className="text-muted-foreground" />
+                  <span>Mon abonnement</span>
+                  <span className="ml-auto text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">Bientôt</span>
+                </div>
               </div>
 
               {/* Logout */}
