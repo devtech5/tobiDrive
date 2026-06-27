@@ -238,22 +238,26 @@ export default function KycPage() {
               {/* 2FA */}
               <div className={cn(
                 "flex items-center justify-between p-4 rounded-xl border transition-colors",
-                twoFAEnabled ? "border-emerald-200 bg-emerald-50/40" : "border-border"
+                twoFAEnabled
+                  ? "border-emerald-200 bg-emerald-50/40"
+                  : "border-amber-300 bg-amber-50"
               )}>
                 <div className="flex items-center gap-3">
                   <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
-                    twoFAEnabled ? "bg-emerald-50" : "bg-muted")}>
-                    <Smartphone size={15} className={twoFAEnabled ? "text-emerald-600" : "text-muted-foreground"} />
+                    twoFAEnabled ? "bg-emerald-50" : "bg-amber-100")}>
+                    <Smartphone size={15} className={twoFAEnabled ? "text-emerald-600" : "text-amber-600"} />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Authentification à 2 facteurs</p>
-                    <p className="text-xs text-muted-foreground">
-                      {twoFAEnabled ? "Activée — votre compte est mieux protégé" : "Désactivée — fortement recommandée"}
+                    <p className={cn("text-sm font-medium", !twoFAEnabled && "text-amber-900")}>
+                      Authentification à 2 facteurs
+                    </p>
+                    <p className={cn("text-xs", twoFAEnabled ? "text-muted-foreground" : "text-amber-700 font-medium")}>
+                      {twoFAEnabled ? "Activée — votre compte est mieux protégé" : "⚠ Non configurée — activez-la pour sécuriser votre compte"}
                     </p>
                   </div>
                 </div>
                 <Button size="sm" variant={twoFAEnabled ? "outline" : "default"}
-                  className={cn("gap-1.5 flex-shrink-0", !twoFAEnabled && "bg-blue-600 hover:bg-blue-700")}
+                  className={cn("gap-1.5 flex-shrink-0", !twoFAEnabled && "bg-amber-500 hover:bg-amber-600 border-amber-500")}
                   onClick={() => openUserProfile()}>
                   {twoFAEnabled ? "Gérer" : "Activer"}
                 </Button>

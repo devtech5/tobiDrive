@@ -27,7 +27,16 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider localization={frFR}>
+    <ClerkProvider
+      localization={frFR}
+      appearance={{
+        elements: {
+          // Masquer l'entrée "Clés API" dans le profil utilisateur Clerk
+          navbarButton__apiKeys: { display: "none" },
+          profilePage__apiKeys: { display: "none" },
+        },
+      }}
+    >
       <html lang="fr">
         <head>
           <link rel="manifest" href="/manifest.json" />
