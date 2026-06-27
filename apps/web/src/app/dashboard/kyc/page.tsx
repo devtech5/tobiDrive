@@ -201,7 +201,7 @@ export default function KycPage() {
   const [docs, setDocs]             = useState<KycDoc[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [selectedIdType, setSelectedIdType] = useState<IdDocType | null>(null);
-  const [openStep, setOpenStep]     = useState<1 | 2 | 3>(emailVerified ? (phoneVerified ? 3 : 2) : 1);
+  const [openStep, setOpenStep]     = useState<1 | 2>(emailVerified ? 2 : 1);
 
   // Sécurité
   const [showPasswordForm, setShowPasswordForm]   = useState(false);
@@ -283,7 +283,7 @@ export default function KycPage() {
         setPhoneVerified(true);
         setPhoneStep("idle");
         toast.success("Numéro vérifié !");
-        setOpenStep(3);
+        setOpenStep(2);
       } else { toast.error("Code incorrect ou expiré"); }
     } catch { toast.error("Erreur de vérification"); }
     finally { setPhoneLoading(false); }
@@ -328,14 +328,13 @@ export default function KycPage() {
 
   const step1Status: StepStatus = emailVerified ? "done" : openStep === 1 ? "active" : "pending";
   const step2Status: StepStatus = phoneVerified ? "done" : openStep === 2 ? "active" : "pending";
-  const step3Status: StepStatus = allDocsApproved ? "done" : openStep === 3 ? "active" : "pending";
 
   const twoFAEnabled  = user?.twoFactorEnabled ?? false;
   const passwordValid = currentPassword.length > 0 && newPassword.length >= 8 && newPassword === confirmPassword;
 
   return (
     <>
-      <DashboardHeader title="Vérification KYC" subtitle="Activez votre compte en 3 étapes" />
+      <DashboardHeader title="Vérification KYC" subtitle="Activez votre compte en 2 étapes" />
       <div className="flex-1 p-4 sm:p-6">
         <div className="max-w-2xl mx-auto space-y-4">
 
@@ -344,8 +343,6 @@ export default function KycPage() {
             <StepIndicator n={1} status={step1Status} label="Email" sublabel="Vérification email" />
             <div className={cn("flex-1 h-0.5 rounded mx-1", step1Status === "done" ? "bg-emerald-400" : "bg-border")} />
             <StepIndicator n={2} status={step2Status} label="Téléphone" sublabel="Vérification SMS" />
-            <div className={cn("flex-1 h-0.5 rounded mx-1", step2Status === "done" ? "bg-emerald-400" : "bg-border")} />
-            <StepIndicator n={3} status={step3Status} label="Documents" sublabel="Pièce d'identité" />
           </div>
 
           {/* ── Étape 1 : Email ── */}
@@ -477,90 +474,6 @@ export default function KycPage() {
                     )}
                   </div>
                 )}
-              </CardContent>
-            )}
-          </Card>
-
-          {/* ── Étape 3 : Documents ── */}
-          <Card className="border-0 shadow-sm overflow-hidden">
-            <button
-              className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
-              onClick={() => setOpenStep(openStep === 3 ? 1 : 3)}
-            >
-              <div className="flex items-center gap-3">
-                <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
-                  allDocsApproved ? "bg-emerald-100" : "bg-muted")}>
-                  <Shield size={16} className={allDocsApproved ? "text-emerald-600" : "text-muted-foreground"} />
-                </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">Étape 3 — Documents d&apos;identité</p>
-                  <p className={cn("text-xs", allDocsApproved ? "text-emerald-600 font-medium" : "text-muted-foreground")}>
-                    {allDocsApproved
-                      ? "✓ Tous les documents approuvés"
-                      : totalRequired > 0
-                        ? `${approvedCount} / ${totalRequired} document${totalRequired > 1 ? "s" : ""} approuvé${approvedCount > 1 ? "s" : ""}`
-                        : "Aucun document soumis"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                {allDocsApproved
-                  ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />Approuvés</Badge>
-                  : totalRequired > 0
-                    ? <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">En cours</Badge>
-                    : <Badge variant="outline" className="text-xs text-muted-foreground">À soumettre</Badge>
-                }
-                <ChevronDown size={14} className={cn("text-muted-foreground transition-transform", openStep === 3 && "rotate-180")} />
-              </div>
-            </button>
-
-            {openStep === 3 && (
-              <CardContent className="pt-0 pb-4 border-t border-border">
-                {docsLoading ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 size={20} className="animate-spin text-muted-foreground" />
-                  </div>
-                ) : !selectedIdType ? (
-                  <div className="pt-4 space-y-3">
-                    <p className="text-sm text-muted-foreground">Choisissez votre pièce d&apos;identité :</p>
-                    {ID_DOC_OPTIONS.map(({ id, label, sublabel, icon: Icon }) => (
-                      <button key={id} onClick={() => setSelectedIdType(id)}
-                        className="w-full flex items-center gap-4 p-3 rounded-xl border-2 border-border hover:border-blue-400 hover:bg-blue-50/50 text-left transition-all group">
-                        <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors">
-                          <Icon size={18} className="text-muted-foreground group-hover:text-blue-600 transition-colors" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-sm">{label}</p>
-                          <p className="text-xs text-muted-foreground">{sublabel}</p>
-                        </div>
-                        <ArrowLeft size={14} className="text-muted-foreground rotate-180 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </button>
-                    ))}
-                  </div>
-                ) : idOption ? (
-                  <div className="pt-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <idOption.icon size={15} className="text-muted-foreground" />
-                        <span className="text-sm font-medium">{idOption.label}</span>
-                      </div>
-                      <button onClick={() => setSelectedIdType(null)}
-                        className="text-xs text-blue-600 hover:underline flex items-center gap-1">
-                        <ArrowLeft size={11} /> Changer
-                      </button>
-                    </div>
-                    {idOption.docs.map(d => (
-                      <DocUploadCard
-                        key={d.type} docType={d.type} label={d.label} desc={d.desc}
-                        existingDoc={docs.find(dd => dd.type === d.type)} onUploaded={onDocUploaded}
-                      />
-                    ))}
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-700">
-                      <p className="font-semibold mb-1">Délai de vérification</p>
-                      <p>Notre équipe examine vos documents sous <strong>24 à 48h</strong>. Vous recevrez un email de confirmation.</p>
-                    </div>
-                  </div>
-                ) : null}
               </CardContent>
             )}
           </Card>
