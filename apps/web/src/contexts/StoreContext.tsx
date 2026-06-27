@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { toast } from "sonner";
 import {
   StoreData, Vehicle, Driver, Booking, Forfait, Majoration, Settings, Tenant,
@@ -205,6 +206,7 @@ const StoreContext = createContext<StoreContextType | null>(null);
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const [data, setData]       = useState<StoreData>(INITIAL_DATA);
   const [loading, setLoading] = useState(true);
 
@@ -231,6 +233,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         settings:    adaptSettings(settings, (meRes.tenant as any)?.nom),
       });
     } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      // Ignorer les erreurs d'auth (401) — Clerk n'était pas encore prêt
+      if (msg.includes("401") || msg.includes("Unauthorized") || msg.includes("Non autorisé")) return;
       console.error("StoreContext: fetch error", e);
       toast.error("Erreur de chargement des données");
     } finally {
@@ -238,7 +243,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  // Attendre que Clerk ait validé la session avant de charger les données
+  useEffect(() => {
+    if (authLoaded && isSignedIn) refresh();
+  }, [authLoaded, isSignedIn, refresh]);
 
   // ── Live polling — detect new bookings from the widget ────────────────────
   useEffect(() => {
