@@ -4,30 +4,34 @@ import { useState } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   CheckCircle2, Loader2, CreditCard,
-  Mail, ChevronDown,
-  Lock, Smartphone, LogOut, Eye, EyeOff, X,
+  Mail, ChevronDown, User,
+  Lock, Smartphone, LogOut, Eye, EyeOff, X, ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+type Tab = "compte" | "securite";
 
 export default function KycPage() {
   const { user } = useUser();
   const { signOut, openUserProfile } = useClerk();
   const router = useRouter();
 
-  const emailAddress = user?.primaryEmailAddress?.emailAddress ?? "";
+  const [activeTab, setActiveTab] = useState<Tab>("compte");
+
+  const emailAddress  = user?.primaryEmailAddress?.emailAddress ?? "";
   const emailVerified = user?.primaryEmailAddress?.verification.status === "verified";
-  const [emailStep, setEmailStep]   = useState<"idle" | "sent">("idle");
-  const [emailCode, setEmailCode]   = useState("");
+  const [emailStep, setEmailStep]     = useState<"idle" | "sent">("idle");
+  const [emailCode, setEmailCode]     = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
-  const [step1Open, setStep1Open]   = useState(!emailVerified);
+  const [step1Open, setStep1Open]     = useState(!emailVerified);
 
   const [showPasswordForm, setShowPasswordForm]   = useState(false);
   const [currentPassword, setCurrentPassword]     = useState("");
@@ -74,9 +78,7 @@ export default function KycPage() {
     } catch (err: unknown) {
       const msg = (err as { errors?: Array<{ message: string }> })?.errors?.[0]?.message;
       toast.error(msg ?? "Mot de passe actuel incorrect");
-    } finally {
-      setChangingPassword(false);
-    }
+    } finally { setChangingPassword(false); }
   }
 
   async function handleSignOutAll() {
@@ -88,85 +90,112 @@ export default function KycPage() {
   const twoFAEnabled  = user?.twoFactorEnabled ?? false;
   const passwordValid = currentPassword.length > 0 && newPassword.length >= 8 && newPassword === confirmPassword;
 
+  const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
+    { id: "compte",   label: "Compte",   icon: User },
+    { id: "securite", label: "Sécurité", icon: ShieldCheck },
+  ];
+
   return (
     <>
-      <DashboardHeader title="Vérification KYC" subtitle="Activez votre compte" />
+      <DashboardHeader title="Profil & Sécurité" subtitle="Gérez votre compte et vos paramètres de sécurité" />
       <div className="flex-1 p-4 sm:p-6">
         <div className="max-w-2xl mx-auto space-y-4">
 
-          {/* ── Étape 1 : Email ── */}
-          <Card className="border-0 shadow-sm overflow-hidden">
-            <button
-              className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
-              onClick={() => setStep1Open(v => !v)}
-            >
-              <div className="flex items-center gap-3">
-                <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
-                  emailVerified ? "bg-emerald-100" : "bg-blue-50")}>
-                  <Mail size={16} className={emailVerified ? "text-emerald-600" : "text-blue-600"} />
-                </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">Vérification email</p>
-                  <p className={cn("text-xs", emailVerified ? "text-emerald-600 font-medium" : "text-muted-foreground")}>
-                    {emailVerified ? `✓ ${emailAddress}` : emailAddress || "Chargement…"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                {emailVerified
-                  ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />Vérifiée</Badge>
-                  : <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">En attente</Badge>
-                }
-                <ChevronDown size={14} className={cn("text-muted-foreground transition-transform", step1Open && "rotate-180")} />
-              </div>
-            </button>
-
-            {step1Open && !emailVerified && (
-              <CardContent className="pt-0 pb-4 space-y-3 border-t border-border">
-                <p className="text-sm text-muted-foreground pt-2">
-                  Nous allons envoyer un code de vérification à <strong>{emailAddress}</strong>.
-                </p>
-                {emailStep === "idle" ? (
-                  <Button className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={sendEmailCode} disabled={emailLoading}>
-                    {emailLoading ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-                    Envoyer le code de vérification
-                  </Button>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={emailCode}
-                        onChange={e => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="Code à 6 chiffres"
-                        className="h-10 text-base font-mono tracking-widest max-w-[200px]"
-                        maxLength={6}
-                      />
-                      <Button onClick={verifyEmailCode} disabled={emailCode.length < 6 || emailLoading}
-                        className="bg-blue-600 hover:bg-blue-700">
-                        {emailLoading ? <Loader2 size={14} className="animate-spin" /> : "Vérifier"}
-                      </Button>
-                    </div>
-                    <button onClick={() => { setEmailStep("idle"); setEmailCode(""); }}
-                      className="text-xs text-muted-foreground hover:text-foreground">
-                      Renvoyer un code
-                    </button>
-                  </div>
+          {/* ── Tab switcher ── */}
+          <div className="flex gap-1 p-1 bg-muted rounded-xl">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all",
+                  activeTab === id
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
-              </CardContent>
-            )}
-          </Card>
+              >
+                <Icon size={15} />
+                {label}
+                {id === "compte" && !emailVerified && (
+                  <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                )}
+                {id === "securite" && !twoFAEnabled && (
+                  <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                )}
+              </button>
+            ))}
+          </div>
 
-          {/* ── Sécurité ── */}
-          <Card className="border-0 shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Lock size={16} className="text-blue-600" /> Sécurité
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          {/* ── Onglet Compte ── */}
+          {activeTab === "compte" && (
+            <Card className="border-0 shadow-sm overflow-hidden">
+              <button
+                className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+                onClick={() => setStep1Open(v => !v)}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
+                    emailVerified ? "bg-emerald-100" : "bg-blue-50")}>
+                    <Mail size={16} className={emailVerified ? "text-emerald-600" : "text-blue-600"} />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold">Vérification email</p>
+                    <p className={cn("text-xs", emailVerified ? "text-emerald-600 font-medium" : "text-muted-foreground")}>
+                      {emailVerified ? `✓ ${emailAddress}` : emailAddress || "Chargement…"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {emailVerified
+                    ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />Vérifiée</Badge>
+                    : <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">En attente</Badge>
+                  }
+                  <ChevronDown size={14} className={cn("text-muted-foreground transition-transform", step1Open && "rotate-180")} />
+                </div>
+              </button>
+
+              {step1Open && !emailVerified && (
+                <CardContent className="pt-0 pb-4 space-y-3 border-t border-border">
+                  <p className="text-sm text-muted-foreground pt-2">
+                    Nous allons envoyer un code de vérification à <strong>{emailAddress}</strong>.
+                  </p>
+                  {emailStep === "idle" ? (
+                    <Button className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={sendEmailCode} disabled={emailLoading}>
+                      {emailLoading ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+                      Envoyer le code de vérification
+                    </Button>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={emailCode}
+                          onChange={e => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="Code à 6 chiffres"
+                          className="h-10 text-base font-mono tracking-widest max-w-[200px]"
+                          maxLength={6}
+                        />
+                        <Button onClick={verifyEmailCode} disabled={emailCode.length < 6 || emailLoading}
+                          className="bg-blue-600 hover:bg-blue-700">
+                          {emailLoading ? <Loader2 size={14} className="animate-spin" /> : "Vérifier"}
+                        </Button>
+                      </div>
+                      <button onClick={() => { setEmailStep("idle"); setEmailCode(""); }}
+                        className="text-xs text-muted-foreground hover:text-foreground">
+                        Renvoyer un code
+                      </button>
+                    </div>
+                  )}
+                </CardContent>
+              )}
+            </Card>
+          )}
+
+          {/* ── Onglet Sécurité ── */}
+          {activeTab === "securite" && (
+            <div className="space-y-3">
 
               {/* Mot de passe */}
-              <div className="border border-border rounded-xl overflow-hidden">
+              <Card className="border-0 shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between p-4">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
@@ -189,7 +218,7 @@ export default function KycPage() {
                 </div>
 
                 {showPasswordForm && (
-                  <div className="px-4 pb-4 space-y-3 border-t border-border pt-4">
+                  <CardContent className="space-y-3 border-t border-border pt-4 pb-4">
                     <div className="space-y-1.5">
                       <Label>Mot de passe actuel</Label>
                       <div className="relative">
@@ -231,59 +260,66 @@ export default function KycPage() {
                         {changingPassword ? <Loader2 size={13} className="animate-spin" /> : "Modifier le mot de passe"}
                       </Button>
                     </div>
-                  </div>
+                  </CardContent>
                 )}
-              </div>
+              </Card>
 
               {/* 2FA */}
-              <div className={cn(
-                "flex items-center justify-between p-4 rounded-xl border transition-colors",
-                twoFAEnabled
-                  ? "border-emerald-200 bg-emerald-50/40"
-                  : "border-amber-300 bg-amber-50"
+              <Card className={cn(
+                "border-0 shadow-sm overflow-hidden",
+                !twoFAEnabled && "ring-1 ring-amber-300"
               )}>
-                <div className="flex items-center gap-3">
-                  <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
-                    twoFAEnabled ? "bg-emerald-50" : "bg-amber-100")}>
-                    <Smartphone size={15} className={twoFAEnabled ? "text-emerald-600" : "text-amber-600"} />
+                <div className={cn(
+                  "flex items-center justify-between p-4 transition-colors",
+                  twoFAEnabled ? "" : "bg-amber-50"
+                )}>
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
+                      twoFAEnabled ? "bg-emerald-100" : "bg-amber-100")}>
+                      <Smartphone size={15} className={twoFAEnabled ? "text-emerald-600" : "text-amber-600"} />
+                    </div>
+                    <div>
+                      <p className={cn("text-sm font-medium", !twoFAEnabled && "text-amber-900")}>
+                        Authentification à 2 facteurs
+                      </p>
+                      <p className={cn("text-xs", twoFAEnabled ? "text-muted-foreground" : "text-amber-700 font-medium")}>
+                        {twoFAEnabled
+                          ? "Activée — votre compte est mieux protégé"
+                          : "⚠ Non configurée — activez-la pour sécuriser votre compte"}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className={cn("text-sm font-medium", !twoFAEnabled && "text-amber-900")}>
-                      Authentification à 2 facteurs
-                    </p>
-                    <p className={cn("text-xs", twoFAEnabled ? "text-muted-foreground" : "text-amber-700 font-medium")}>
-                      {twoFAEnabled ? "Activée — votre compte est mieux protégé" : "⚠ Non configurée — activez-la pour sécuriser votre compte"}
-                    </p>
-                  </div>
+                  <Button size="sm" variant={twoFAEnabled ? "outline" : "default"}
+                    className={cn("gap-1.5 flex-shrink-0", !twoFAEnabled && "bg-amber-500 hover:bg-amber-600 border-amber-500")}
+                    onClick={() => openUserProfile()}>
+                    {twoFAEnabled ? "Gérer" : "Activer"}
+                  </Button>
                 </div>
-                <Button size="sm" variant={twoFAEnabled ? "outline" : "default"}
-                  className={cn("gap-1.5 flex-shrink-0", !twoFAEnabled && "bg-amber-500 hover:bg-amber-600 border-amber-500")}
-                  onClick={() => openUserProfile()}>
-                  {twoFAEnabled ? "Gérer" : "Activer"}
-                </Button>
-              </div>
+              </Card>
 
               {/* Sessions */}
-              <div className="flex items-center justify-between p-4 rounded-xl border border-border">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
-                    <CreditCard size={15} className="text-muted-foreground" />
+              <Card className="border-0 shadow-sm">
+                <div className="flex items-center justify-between p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                      <CreditCard size={15} className="text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Sessions actives</p>
+                      <p className="text-xs text-muted-foreground">Déconnecte toutes les sessions ouvertes</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">Sessions actives</p>
-                    <p className="text-xs text-muted-foreground">Déconnecte toutes les sessions ouvertes</p>
-                  </div>
+                  <Button size="sm" variant="outline"
+                    className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
+                    onClick={handleSignOutAll} disabled={signingOut}>
+                    {signingOut ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
+                    Déconnecter tout
+                  </Button>
                 </div>
-                <Button size="sm" variant="outline"
-                  className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
-                  onClick={handleSignOutAll} disabled={signingOut}>
-                  {signingOut ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
-                  Déconnecter tout
-                </Button>
-              </div>
+              </Card>
 
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
         </div>
       </div>
