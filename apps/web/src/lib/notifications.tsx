@@ -6,32 +6,29 @@ import { sendBookingCancelled } from "@/lib/email";
 import BookingConfirmation from "@/emails/BookingConfirmation";
 import NewBookingOperator from "@/emails/NewBookingOperator";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID,
-  process.env.TWILIO_AUTH_TOKEN,
-);
+function getResend() { return new Resend(process.env.RESEND_API_KEY); }
+function getTwilio() { return twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN); }
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
-const TWILIO_SMS = process.env.TWILIO_PHONE_NUMBER ?? "";
-const TWILIO_WA = process.env.TWILIO_WHATSAPP_NUMBER ?? "";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const FROM = () => process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
+const TWILIO_SMS = () => process.env.TWILIO_PHONE_NUMBER ?? "";
+const TWILIO_WA = () => process.env.TWILIO_WHATSAPP_NUMBER ?? "";
+const APP_URL = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 function fmt(date: Date): string {
   return date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 }
 
 async function sendEmail(to: string, subject: string, html: string): Promise<void> {
-  const { error } = await resend.emails.send({ from: FROM, to, subject, html });
+  const { error } = await getResend().emails.send({ from: FROM(), to, subject, html });
   if (error) console.error("[notify] email error:", error);
 }
 
 async function sendSms(to: string, body: string): Promise<void> {
-  await twilioClient.messages.create({ body, from: TWILIO_SMS, to });
+  await getTwilio().messages.create({ body, from: TWILIO_SMS(), to });
 }
 
 async function sendWhatsApp(to: string, body: string): Promise<void> {
-  await twilioClient.messages.create({ body, from: TWILIO_WA, to: `whatsapp:${to}` });
+  await getTwilio().messages.create({ body, from: TWILIO_WA(), to: `whatsapp:${to}` });
 }
 
 async function loadBooking(id: string) {
@@ -72,7 +69,7 @@ export async function notifyNewBooking(bookingId: string): Promise<void> {
           vehicle_nom={vehicle.nom}
           tarif_total={booking.tarif_total}
           devise={booking.devise}
-          dashboard_url={`${APP_URL}/dashboard/reservations/${bookingId}`}
+          dashboard_url={`${APP_URL()}/dashboard/reservations/${bookingId}`}
         />,
       );
       tasks.push(
