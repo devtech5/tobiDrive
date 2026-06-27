@@ -30,6 +30,7 @@ export function RightPanel({ step, data, config, isLoaded, directions, direction
           arrivee={data.arrivee}
           directions={directions}
           fullHeight
+          mapCenter={config.map_center}
         />
         {directionsLoading && (
           <div className="absolute inset-0 bg-white/60 flex items-center justify-center">

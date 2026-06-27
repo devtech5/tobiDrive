@@ -144,8 +144,10 @@ function adaptTenant(t: any): Tenant {
   };
 }
 
-function adaptSettings(s: any): Settings {
+function adaptSettings(s: any, tenantNom?: string): Settings {
   return {
+    nom_organisation:   s.nom_organisation ?? tenantNom ?? "",
+    logo_url:           s.logo_url         ?? "",
     url_site:           s.url_site         ?? "",
     titre:              s.titre            ?? "Réservez votre VTC",
     timezone:           s.timezone         ?? "Africa/Abidjan",
@@ -226,7 +228,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         bookings:    bookings.map(adaptBooking),
         forfaits:    forfaits.map(adaptForfait),
         majorations: majorations.map(adaptMajoration),
-        settings:    adaptSettings(settings),
+        settings:    adaptSettings(settings, (meRes.tenant as any)?.nom),
       });
     } catch (e) {
       console.error("StoreContext: fetch error", e);
@@ -510,8 +512,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ── Settings ──────────────────────────────────────────────────────────────
 
   async function saveSettings(s: Settings) {
-    setData(d => ({ ...d, settings: s }));
+    setData(d => ({ ...d, settings: s, tenant: { ...d.tenant, nom: s.nom_organisation || d.tenant.nom } }));
     await api("/api/settings", { method: "PUT", body: JSON.stringify({
+      nom_organisation:   s.nom_organisation,
+      logo_url:           s.logo_url,
       url_site:           s.url_site,
       titre:              s.titre,
       timezone:           s.timezone,

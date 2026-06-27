@@ -38,17 +38,24 @@ export function useGoogleMaps(apiKey: string) {
 export function useAddressAutocomplete(
   inputRef: React.RefObject<HTMLInputElement | null>,
   isLoaded: boolean,
-  onSelect: (place: { adresse: string; lat: number; lng: number }) => void
+  onSelect: (place: { adresse: string; lat: number; lng: number }) => void,
+  countryCode?: string,
 ) {
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null)
 
   useEffect(() => {
     if (!isLoaded || !inputRef.current) return
 
-    autocompleteRef.current = new google.maps.places.Autocomplete(inputRef.current, {
+    const opts: google.maps.places.AutocompleteOptions = {
       types: ['geocode', 'establishment'],
       fields: ['formatted_address', 'geometry'],
-    })
+    }
+    // Restreindre les suggestions au pays de l'opérateur
+    if (countryCode) {
+      opts.componentRestrictions = { country: countryCode.toLowerCase() }
+    }
+
+    autocompleteRef.current = new google.maps.places.Autocomplete(inputRef.current, opts)
 
     const listener = autocompleteRef.current.addListener('place_changed', () => {
       const place = autocompleteRef.current?.getPlace()

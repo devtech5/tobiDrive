@@ -12,6 +12,7 @@ interface AddressInputProps {
   isLoaded: boolean
   dotColor?: string
   error?: string
+  countryCode?: string
 }
 
 export function AddressInput({
@@ -22,6 +23,7 @@ export function AddressInput({
   isLoaded,
   dotColor = 'bg-blue-500',
   error,
+  countryCode,
 }: AddressInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -35,7 +37,7 @@ export function AddressInput({
     [onChange]
   )
 
-  useAddressAutocomplete(inputRef, isLoaded, handleSelect)
+  useAddressAutocomplete(inputRef, isLoaded, handleSelect, countryCode)
 
   useEffect(() => {
     if (inputRef.current && value) {

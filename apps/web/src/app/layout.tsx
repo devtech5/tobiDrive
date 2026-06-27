@@ -28,14 +28,14 @@ export const viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider localization={frFR}>
-      <html lang="fr" className="h-full">
+      <html lang="fr">
         <head>
           <link rel="manifest" href="/manifest.json" />
           <link rel="apple-touch-icon" href="/icon-192.png" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
           <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         </head>
-        <body className="h-full bg-background text-foreground antialiased">
+        <body className="bg-background text-foreground antialiased">
           {children}
           <Toaster position="top-right" richColors />
         </body>

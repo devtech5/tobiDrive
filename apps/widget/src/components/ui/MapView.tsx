@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { PlaceResult } from '../../types/booking'
+import type { MapCenter } from '../../types/widget-config'
+
+const DEFAULT_CENTER: MapCenter = { lat: 5.3599517, lng: -4.0082563, zoom: 12 }
 
 interface MapViewProps {
   isLoaded: boolean
@@ -7,9 +10,11 @@ interface MapViewProps {
   arrivee: PlaceResult | null
   directions?: google.maps.DirectionsResult
   fullHeight?: boolean
+  mapCenter?: MapCenter
 }
 
-export function MapView({ isLoaded, depart, arrivee, directions, fullHeight }: MapViewProps) {
+export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, mapCenter }: MapViewProps) {
+  const center = mapCenter ?? DEFAULT_CENTER
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<google.maps.Map | null>(null)
   const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null)
@@ -19,8 +24,8 @@ export function MapView({ isLoaded, depart, arrivee, directions, fullHeight }: M
     if (!isLoaded || !mapRef.current) return
 
     mapInstanceRef.current = new google.maps.Map(mapRef.current, {
-      zoom: 12,
-      center: { lat: 5.3599517, lng: -4.0082563 },
+      zoom: center.zoom,
+      center: { lat: center.lat, lng: center.lng },
       disableDefaultUI: true,
       zoomControl: true,
       styles: [

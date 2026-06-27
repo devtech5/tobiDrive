@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { Settings } from "@/lib/store";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Save, CheckCircle2 } from "lucide-react";
+import { Save, CheckCircle2, Upload, X, Building2 } from "lucide-react";
 
 // Build unique currencies from countries list
 const DEVISES = Array.from(
@@ -24,10 +24,29 @@ export default function ParametresPage() {
   const { data, saveSettings } = useStore();
   const [form, setForm] = useState<Settings>(data.settings);
   const [dirty, setDirty] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setForm(data.settings);
   }, [data.settings]);
+
+  async function handleLogoUpload(file: File) {
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/settings/upload-logo", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur upload");
+      set("logo_url", json.url);
+      toast.success("Logo uploadé avec succès");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur upload logo");
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   function set<K extends keyof Settings>(field: K, value: Settings[K]) {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -59,6 +78,106 @@ export default function ParametresPage() {
       <DashboardHeader title="Paramètres" subtitle="Configurez votre module de réservation" />
       <div className="flex-1 p-4 sm:p-6">
         <div className="max-w-6xl mx-auto space-y-6">
+
+          {/* ── Identité de l'organisation ── */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Building2 size={16} className="text-blue-600" />
+                Identité de l&apos;organisation
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col sm:flex-row gap-6 items-start">
+
+                {/* Logo upload */}
+                <div className="flex flex-col items-center gap-3 flex-shrink-0">
+                  <div
+                    className="w-24 h-24 rounded-2xl border-2 border-dashed border-border bg-muted/30 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-400 transition-colors relative"
+                    onClick={() => logoInputRef.current?.click()}
+                  >
+                    {form.logo_url ? (
+                      <img src={form.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                        <Upload size={20} />
+                        <span className="text-[10px] text-center leading-tight">Ajouter<br/>un logo</span>
+                      </div>
+                    )}
+                    {logoUploading && (
+                      <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+                        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-7 px-2"
+                      onClick={() => logoInputRef.current?.click()}
+                      disabled={logoUploading}
+                    >
+                      <Upload size={11} className="mr-1" />
+                      {form.logo_url ? "Changer" : "Uploader"}
+                    </Button>
+                    {form.logo_url && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs h-7 px-2 text-red-500 hover:text-red-600"
+                        onClick={() => set("logo_url", "")}
+                      >
+                        <X size={11} />
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground text-center">PNG, JPG, SVG<br/>max 5 Mo</p>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) handleLogoUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+
+                {/* Nom organisation */}
+                <div className="flex-1 space-y-3 w-full">
+                  <div className="space-y-1.5">
+                    <Label>Nom de l&apos;organisation</Label>
+                    <Input
+                      placeholder="Ex : Koné Transfers"
+                      value={form.nom_organisation}
+                      onChange={e => set("nom_organisation", e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Ce nom apparaît en haut de votre page de réservation et dans les emails envoyés aux clients.
+                    </p>
+                  </div>
+
+                  {/* Aperçu mini reserve page */}
+                  {(form.nom_organisation || form.logo_url) && (
+                    <div className="rounded-xl border border-border p-3 bg-[#0F172A] flex items-center gap-3">
+                      {form.logo_url ? (
+                        <img src={form.logo_url} alt="Logo" className="h-8 w-auto object-contain flex-shrink-0" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          {form.nom_organisation.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <span className="text-white text-sm font-bold truncate">{form.nom_organisation}</span>
+                      <span className="ml-auto text-[10px] text-white/30 flex-shrink-0">Aperçu lien de réservation</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* ── Ligne 1 : Infos générales + Charte graphique ── */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

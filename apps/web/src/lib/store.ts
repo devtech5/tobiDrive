@@ -85,6 +85,8 @@ export interface Majoration {
 }
 
 export interface Settings {
+  nom_organisation: string;
+  logo_url: string;
   url_site: string;
   titre: string;
   timezone: string;
@@ -195,6 +197,7 @@ export const INITIAL_DATA: StoreData = {
     { id: "m4", nom: "Heure de pointe soir", heure_debut: "17:00", heure_fin: "19:30", jours: [0,1,2,3,4], type: "AUGMENTATION", valeur: 1500, vehicule_id: "v1", vehicule: "Berline Confort", actif: false },
   ],
   settings: {
+    nom_organisation: "", logo_url: "",
     url_site: "", titre: "Réservez votre VTC", timezone: "Africa/Abidjan",
     devise: "XOF", pays: "CI", couleur_principale: "#0F172A",
     couleur_boutons: "#2563EB", couleur_icones: "#2563EB",

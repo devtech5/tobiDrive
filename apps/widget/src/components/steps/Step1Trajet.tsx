@@ -50,6 +50,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           isLoaded={isLoaded}
           dotColor="bg-gray-800"
           error={errors.depart}
+          countryCode={config.country_code}
         />
         <AddressInput
           label=""
@@ -59,6 +60,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           isLoaded={isLoaded}
           dotColor="bg-gray-400"
           error={errors.arrivee}
+          countryCode={config.country_code}
         />
       </div>
 

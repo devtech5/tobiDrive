@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   CheckCircle2, Zap, Building2, Star, ArrowRight,
-  Receipt, Package, Globe, Palette, Lock, Headphones,
+  Receipt, Package, Palette, Lock, Headphones,
   ExternalLink, CreditCard, AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -109,8 +109,6 @@ const PLANS: PlanConfig[] = [
 
 const ADDONS = [
   { icon: Star,    label: "Retirer le logo Tobi Drive",    desc: "White-label complet sur le widget et la landing page",  price: "4 900 FCFA/mois" },
-  { icon: Globe,   label: "Sous-domaine personnalisé",      desc: "[votre-nom].tobidrive.com",                              price: "1 900 FCFA/mois" },
-  { icon: Globe,   label: "Domaine custom",                 desc: "Connectez votre propre nom de domaine",                  price: "4 900 FCFA/mois" },
   { icon: Palette, label: "Police propriétaire",            desc: "Uploadez la police de votre marque",                     price: "1 900 FCFA/mois" },
 ];
 

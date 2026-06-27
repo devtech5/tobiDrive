@@ -16,6 +16,12 @@ export interface ExtraOption {
   description?: string
 }
 
+export interface MapCenter {
+  lat: number
+  lng: number
+  zoom: number
+}
+
 export interface WidgetConfig {
   token: string
   api_url?: string
@@ -31,4 +37,6 @@ export interface WidgetConfig {
   paiement_en_ligne: boolean
   delai_reservation_minutes: number
   remove_branding?: boolean
+  country_code?: string
+  map_center?: MapCenter
 }

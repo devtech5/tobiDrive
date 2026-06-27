@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useClerk, UserButton } from "@clerk/nextjs";
 import {
-  LayoutDashboard, Calendar, Car, Users, Code2,
+  LayoutDashboard, Calendar, Car, Users, Share2,
   Settings, LogOut, ChevronRight, MapPin, TrendingUp,
   BarChart2, ShieldCheck, Package, Key, Lock, Zap, Tag,
   CalendarDays, UserCheck,
@@ -141,7 +141,7 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
       label: "Configuration",
       items: [
         { href: "/dashboard/rapport",    label: t("nav_rapport"),    icon: BarChart2 },
-        { href: "/dashboard/widget",     label: t("nav_widget"),     icon: Code2 },
+        { href: "/dashboard/widget",     label: "Liens de réservation", icon: Share2 },
         { href: "/dashboard/parametres", label: t("nav_parametres"), icon: Settings },
         { href: "/dashboard/kyc",        label: t("nav_kyc"),        icon: ShieldCheck },
       ],

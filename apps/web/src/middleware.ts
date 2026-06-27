@@ -9,6 +9,7 @@ const isPublicRoute = createRouteMatcher([
   "/pro/(.*)",
   "/modules/(.*)",
   "/chauffeur(.*)",
+  "/reserve/(.*)",
   "/api/widget/(.*)",
   "/api/chauffeur/(.*)",
   "/api/webhooks/(.*)",

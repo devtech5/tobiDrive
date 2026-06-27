@@ -53,7 +53,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const showSecurityBanner = emailVerified && twoFactorMissing && !onKycPage && !bannerDismissed;
 
   return (
-    <div className="flex h-full min-h-screen">
+    <div className="flex min-h-screen">
       <DashboardSidebar />
       <main className="flex-1 flex flex-col overflow-auto bg-muted/30 min-w-0 relative">
         {loading && (

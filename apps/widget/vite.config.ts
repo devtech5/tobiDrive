@@ -1,18 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
-  build: { rollupOptions: { input: { main: 'index.html', preview: 'preview.html' } } } as never,
+  base: command === 'build' ? '/widget/' : '/',
   build: {
-    lib: {
-      entry: 'src/main.tsx',
-      name: 'TobiDriveWidget',
-      fileName: 'tobidrive-widget',
-      formats: ['iife'],
-    },
+    outDir: '../web/public/widget',
+    emptyOutDir: true,
     rollupOptions: {
-      external: [],
+      input: { main: 'index.html' },
     },
   },
-})
+}))

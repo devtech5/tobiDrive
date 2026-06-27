@@ -19,10 +19,21 @@ export async function PUT(req: NextRequest) {
 
   const body = await req.json();
 
+  // Extraire les champs qui ne vont pas dans la table settings
+  const { nom_organisation, ...settingsBody } = body;
+
+  // Mettre à jour le nom de l'organisation sur le tenant si fourni
+  if (nom_organisation && nom_organisation !== tenant!.nom) {
+    await prisma.tenant.update({
+      where: { id: tenant!.id },
+      data:  { nom: nom_organisation },
+    });
+  }
+
   const settings = await prisma.settings.upsert({
     where:  { tenant_id: tenant!.id },
-    update: body,
-    create: { tenant_id: tenant!.id, ...body },
+    update: settingsBody,
+    create: { tenant_id: tenant!.id, ...settingsBody },
   });
 
   return NextResponse.json(settings);
