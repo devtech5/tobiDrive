@@ -1,7 +1,10 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
+
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY ?? "placeholder");
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -211,7 +214,7 @@ function bookingCancelledHtml(d: BookingEmailData): string {
 // ─── Public API ────────────────────────────────────────────────────────────────
 
 export async function sendBookingConfirmation(to: string, data: BookingEmailData) {
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM, to,
     subject: `Confirmation de réservation — ${data.operateur_nom}`,
     html: bookingConfirmationHtml(data),
@@ -220,7 +223,7 @@ export async function sendBookingConfirmation(to: string, data: BookingEmailData
 }
 
 export async function sendBookingConfirmedByOperator(to: string, data: BookingEmailData) {
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM, to,
     subject: `✅ Réservation confirmée — ${data.operateur_nom}`,
     html: bookingConfirmedByOperatorHtml(data),
@@ -229,7 +232,7 @@ export async function sendBookingConfirmedByOperator(to: string, data: BookingEm
 }
 
 export async function sendBookingCancelled(to: string, data: BookingEmailData) {
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM, to,
     subject: `❌ Réservation annulée — ${data.operateur_nom}`,
     html: bookingCancelledHtml(data),
@@ -238,7 +241,7 @@ export async function sendBookingCancelled(to: string, data: BookingEmailData) {
 }
 
 export async function sendOperatorNotification(to: string, data: BookingEmailData) {
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM, to,
     subject: `🔔 Nouvelle réservation — ${data.client_prenom} ${data.client_nom}`,
     html: operatorNotificationHtml(data),
