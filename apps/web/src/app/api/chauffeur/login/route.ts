@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Téléphone requis" }, { status: 400 });
   }
 
-  if (telephone === "+225 00 00 00 00") {
+  if (process.env.NODE_ENV === "development" && telephone === "+225 00 00 00 00") {
     return NextResponse.json(DEMO_DRIVER);
   }
 

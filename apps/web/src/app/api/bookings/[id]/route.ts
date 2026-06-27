@@ -39,7 +39,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!booking) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
   const body = await req.json();
-  const updated = await prisma.booking.update({ where: { id }, data: body });
+
+  // Whitelist — only mutable operational fields; block tenant_id / financial rewrites
+  const data: Record<string, unknown> = {};
+  if (body.statut    !== undefined) data.statut    = body.statut;
+  if (body.driver_id !== undefined) {
+    if (body.driver_id !== null) {
+      const driver = await prisma.driver.findFirst({ where: { id: body.driver_id, tenant_id: tenant!.id } });
+      if (!driver) return NextResponse.json({ error: "Chauffeur introuvable" }, { status: 404 });
+    }
+    data.driver_id = body.driver_id;
+  }
+  if (body.notes     !== undefined) data.client_notes = String(body.notes ?? "").trim();
+
+  const updated = await prisma.booking.update({ where: { id }, data });
 
   // Envoyer email au client si le statut change
   const newStatut = body.statut as string | undefined;

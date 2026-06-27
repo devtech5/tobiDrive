@@ -15,9 +15,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!rental) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
   const body = await req.json();
+
+  const data: Record<string, unknown> = {};
+  if (body.statut         !== undefined) data.statut         = body.statut;
+  if (body.caution_statut !== undefined) data.caution_statut = body.caution_statut;
+
   const updated = await prisma.rentalOrder.update({
     where: { id },
-    data: body,
+    data,
     include: {
       vehicle: { select: { id: true, nom: true, type: true } },
     },

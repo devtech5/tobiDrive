@@ -14,7 +14,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!await getOwned(tenant!.id, id)) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
   const body = await req.json();
-  const updated = await prisma.extraOption.update({ where: { id }, data: body });
+
+  const data: Record<string, unknown> = {};
+  if (body.nom       !== undefined) data.nom       = String(body.nom).trim();
+  if (body.prix      !== undefined) data.prix      = Number(body.prix);
+  if (body.actif     !== undefined) data.actif     = Boolean(body.actif);
+  if (body.ordre     !== undefined) data.ordre     = Number(body.ordre);
+
+  const updated = await prisma.extraOption.update({ where: { id }, data });
   return NextResponse.json(updated);
 }
 

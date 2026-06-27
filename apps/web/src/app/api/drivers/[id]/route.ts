@@ -15,8 +15,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!driver) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
   const body = await req.json();
-  const updated = await prisma.driver.update({ where: { id }, data: body });
 
+  // Whitelist — prevent tenant_id or id overwrite
+  const data: Record<string, unknown> = {};
+  if (body.prenom    !== undefined) data.prenom    = String(body.prenom).trim();
+  if (body.nom       !== undefined) data.nom       = String(body.nom).trim();
+  if (body.telephone !== undefined) data.telephone = String(body.telephone).trim();
+  if (body.email     !== undefined) data.email     = String(body.email).trim();
+  if (body.type      !== undefined) data.type      = body.type;
+  if (body.statut    !== undefined) data.statut    = body.statut;
+  if (body.photo     !== undefined) data.photo     = body.photo;
+
+  const updated = await prisma.driver.update({ where: { id }, data });
   return NextResponse.json(updated);
 }
 
