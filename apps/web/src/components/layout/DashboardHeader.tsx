@@ -402,7 +402,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
                 {[
                   { icon: User,       label: "Mon profil",       href: "/dashboard/profil" },
                   { icon: Settings,   label: "Paramètres",       href: "/dashboard/parametres" },
-                  { icon: Code2,      label: "Mon widget",       href: "/dashboard/widget" },
+                  { icon: Code2,      label: "Lien de réservation", href: "/dashboard/widget" },
                   { icon: BarChart2,  label: "Rapport",          href: "/dashboard/rapport" },
                 ].map(({ icon: Icon, label, href }) => (
                   <Link
