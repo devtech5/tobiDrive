@@ -376,6 +376,11 @@ model Booking {
   note_client       Int?
   avis_client       String?
   avis_at           DateTime?
+  // Tracking GPS
+  tracking_token    String?   @unique
+  driver_lat        Float?
+  driver_lng        Float?
+  tracking_active   Boolean   @default(false)
   // Meta
   numero_vol        String?
   stripe_payment_id String?

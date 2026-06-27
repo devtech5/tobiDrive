@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { Settings } from "@/lib/store";
@@ -11,7 +11,14 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Save, CheckCircle2, Upload, X, Building2, Moon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Save, CheckCircle2, Upload, X, Building2, Moon, Layers } from "lucide-react";
 
 // Build unique currencies from countries list
 const DEVISES = Array.from(
@@ -21,6 +28,25 @@ const DEVISES = Array.from(
 // Build unique timezones from countries list
 const TIMEZONES = Array.from(new Set(COUNTRIES.map(c => c.timezone)));
 
+const ALL_MODES = [
+  { value: "VTC",      label: "VTC (Véhicule avec Chauffeur)" },
+  { value: "LOCATION", label: "Location de véhicules" },
+  { value: "DELIVERY", label: "Livraison" },
+] as const;
+
+const MODE_BADGE_LABELS: Record<string, string> = {
+  VTC:      "VTC",
+  LOCATION: "Location",
+  DELIVERY: "Livraison",
+};
+
+interface ModeChangeRequest {
+  id: string;
+  statut: string;
+  mode_demande: string[];
+  created_at: string;
+}
+
 export default function ParametresPage() {
   const { data, saveSettings } = useStore();
   const [form, setForm] = useState<Settings>(data.settings);
@@ -28,9 +54,30 @@ export default function ParametresPage() {
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
+  const [modeDialogOpen, setModeDialogOpen] = useState(false);
+  const [pendingModeRequest, setPendingModeRequest] = useState<ModeChangeRequest | null>(null);
+  const [selectedModes, setSelectedModes] = useState<string[]>([]);
+  const [modeMessage, setModeMessage] = useState("");
+  const [modeSubmitting, setModeSubmitting] = useState(false);
+
   useEffect(() => {
     setForm(data.settings);
   }, [data.settings]);
+
+  const fetchModeRequest = useCallback(async () => {
+    try {
+      const res = await fetch("/api/me/modes");
+      if (!res.ok) return;
+      const data = await res.json();
+      setPendingModeRequest(data);
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchModeRequest();
+  }, [fetchModeRequest]);
 
   async function handleLogoUpload(file: File) {
     setLogoUploading(true);
@@ -69,6 +116,42 @@ export default function ParametresPage() {
     saveSettings(form);
     setDirty(false);
     toast.success("Paramètres enregistrés");
+  }
+
+  function openModeDialog() {
+    setSelectedModes([...data.tenant.mode]);
+    setModeMessage("");
+    setModeDialogOpen(true);
+  }
+
+  function toggleMode(mode: string) {
+    setSelectedModes(prev =>
+      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
+    );
+  }
+
+  async function handleModeSubmit() {
+    if (selectedModes.length === 0) {
+      toast.error("Sélectionnez au moins un mode");
+      return;
+    }
+    setModeSubmitting(true);
+    try {
+      const res = await fetch("/api/me/modes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode_demande: selectedModes, message: modeMessage || undefined }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur");
+      toast.success("Demande envoyée — en attente de validation");
+      setPendingModeRequest(json);
+      setModeDialogOpen(false);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      setModeSubmitting(false);
+    }
   }
 
   const currentCountry = getCountry(form.pays || "CI");
@@ -366,6 +449,47 @@ export default function ParametresPage() {
             </CardContent>
           </Card>
 
+          {/* ── Mode d'exploitation ── */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Layers size={16} className="text-blue-600" />
+                Mode d&apos;exploitation
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-xs text-muted-foreground mb-2">Mode(s) actuel(s)</p>
+                <div className="flex gap-2 flex-wrap">
+                  {data.tenant.mode.map(m => (
+                    <Badge key={m} className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-50">
+                      {MODE_BADGE_LABELS[m] ?? m}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              {pendingModeRequest ? (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-amber-800">Demande en cours de traitement</p>
+                    <p className="text-xs text-amber-600 mt-0.5">
+                      Vers : {pendingModeRequest.mode_demande.map(m => MODE_BADGE_LABELS[m] ?? m).join(", ")}
+                    </p>
+                  </div>
+                  <Badge className="bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-100 flex-shrink-0">
+                    En attente
+                  </Badge>
+                </div>
+              ) : (
+                <Button variant="outline" className="gap-2" onClick={openModeDialog}>
+                  <Layers size={14} />
+                  Demander un changement
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
           {/* ── Bouton enregistrer ── */}
           <div className="flex items-center justify-between">
             {dirty && <p className="text-xs text-amber-600">Modifications non enregistrées</p>}
@@ -378,6 +502,60 @@ export default function ParametresPage() {
 
         </div>
       </div>
+
+      <Dialog open={modeDialogOpen} onOpenChange={setModeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Demander un changement de mode</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5 py-2">
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Sélectionnez le ou les modes souhaités :</p>
+              {ALL_MODES.map(({ value, label }) => (
+                <div key={value} className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id={`mode-${value}`}
+                    checked={selectedModes.includes(value)}
+                    onChange={() => toggleMode(value)}
+                    className="w-4 h-4 rounded border-border accent-blue-600 cursor-pointer"
+                  />
+                  <label
+                    htmlFor={`mode-${value}`}
+                    className="text-sm font-medium cursor-pointer select-none"
+                  >
+                    {label}
+                  </label>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Message (optionnel)</Label>
+              <Textarea
+                placeholder="Expliquez la raison de votre demande…"
+                value={modeMessage}
+                onChange={e => setModeMessage(e.target.value)}
+                rows={3}
+                className="resize-none"
+              />
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" onClick={() => setModeDialogOpen(false)} disabled={modeSubmitting}>
+                Annuler
+              </Button>
+              <Button
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={handleModeSubmit}
+                disabled={modeSubmitting || selectedModes.length === 0}
+              >
+                {modeSubmitting ? "Envoi…" : "Envoyer la demande"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

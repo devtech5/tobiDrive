@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Plus, Phone, Pencil, Trash2, Search, Loader2, MapPin } from "lucide-react";
+import { StarRating } from "@/components/ui/StarRating";
 import { cn } from "@/lib/utils";
 
 type DriverType = "CHAUFFEUR" | "LIVREUR";
@@ -25,6 +26,8 @@ type Driver = {
   type: DriverType;
   statut: DriverStatus;
   zone: string | null;
+  note_moyenne: number | null;
+  nb_courses: number;
 };
 
 type FormData = {
@@ -230,6 +233,13 @@ export default function ChauffeursPage() {
                           {d.type === "CHAUFFEUR" ? "Chauffeur" : "Livreur"}
                         </span>
                       </div>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <StarRating value={d.note_moyenne ?? 0} size="sm" />
+                        <span className="text-xs text-muted-foreground">
+                          {d.note_moyenne !== null ? d.note_moyenne.toFixed(1) : "–"}
+                          {d.nb_courses > 0 && ` (${d.nb_courses} course${d.nb_courses > 1 ? "s" : ""})`}
+                        </span>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -278,7 +288,7 @@ export default function ChauffeursPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label>Type</Label>
-                <Select value={form.type} onValueChange={v => set("type", v)}>
+                <Select value={form.type} onValueChange={v => set("type", v ?? "")}>
                   <SelectTrigger>
                     <span className="flex flex-1 text-left text-sm">{form.type === "CHAUFFEUR" ? "Chauffeur VTC" : "Livreur"}</span>
                   </SelectTrigger>
@@ -290,7 +300,7 @@ export default function ChauffeursPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>Statut initial</Label>
-                <Select value={form.statut} onValueChange={v => set("statut", v)}>
+                <Select value={form.statut} onValueChange={v => set("statut", v ?? "")}>
                   <SelectTrigger>
                     <span className="flex flex-1 text-left text-sm">{STATUS_CONFIG[form.statut as DriverStatus].label}</span>
                   </SelectTrigger>

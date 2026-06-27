@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   CheckCircle2, Zap, Building2, Star, ArrowRight,
   Receipt, Package, Palette, Lock, Headphones,
-  ExternalLink, CreditCard, AlertCircle,
+  ExternalLink, CreditCard, AlertCircle, Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -112,14 +113,114 @@ const ADDONS = [
   { icon: Palette, label: "Police propriétaire",            desc: "Uploadez la police de votre marque",                     price: "1 900 FCFA/mois" },
 ];
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDate(date: string | Date | null | undefined) {
+  if (!date) return null;
+  return new Date(date).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AbonnementPage() {
-  const currentPlan: Plan = "STARTER";
+  const searchParams   = useSearchParams();
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+  const [loadingPlan, setLoadingPlan] = useState<Plan | null>(null);
+  const [portalPending, startPortal]  = useTransition();
 
-  const daysLeft = 7;
-  const trialEnd = "22/07/2026";
+  // ── Subscription state fetched from /api/me ──
+  const [currentPlan, setCurrentPlan]   = useState<Plan>("STARTER");
+  const [subStatut, setSubStatut]       = useState<string>("TRIALING");
+  const [trialEndsAt, setTrialEndsAt]   = useState<string | null>(null);
+  const [periodEnd, setPeriodEnd]       = useState<string | null>(null);
+  const [hasStripeId, setHasStripeId]   = useState(false);
+
+  useEffect(() => {
+    fetch("/api/me")
+      .then(r => r.ok ? r.json() : null)
+      .then((data) => {
+        if (!data) return;
+        const tenant = data.tenant;
+        if (!tenant) return;
+        const sub = tenant.subscription;
+        if (sub) {
+          setCurrentPlan(sub.plan ?? "STARTER");
+          setSubStatut(sub.statut ?? "TRIALING");
+          setTrialEndsAt(sub.trial_ends_at ?? null);
+          setPeriodEnd(sub.current_period_end ?? null);
+        }
+        setHasStripeId(!!tenant.stripe_customer_id);
+      })
+      .catch(() => null);
+  }, []);
+
+  // ── Success toast after Stripe redirect ──
+  useEffect(() => {
+    if (searchParams.get("success") === "1") {
+      toast.success("Abonnement activé !");
+    }
+  }, [searchParams]);
+
+  // ── Checkout ──
+  async function handleCheckout(plan: Plan) {
+    setLoadingPlan(plan);
+    try {
+      const res  = await fetch("/api/stripe/checkout", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ plan }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Erreur lors de la redirection vers le paiement");
+        return;
+      }
+      if (data.url) window.location.href = data.url;
+    } catch {
+      toast.error("Une erreur réseau est survenue");
+    } finally {
+      setLoadingPlan(null);
+    }
+  }
+
+  // ── Portal ──
+  function handlePortal() {
+    startPortal(async () => {
+      try {
+        const res  = await fetch("/api/stripe/portal", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          toast.error(data.error ?? "Impossible d'accéder au portail de facturation");
+          return;
+        }
+        if (data.url) window.location.href = data.url;
+      } catch {
+        toast.error("Une erreur réseau est survenue");
+      }
+    });
+  }
+
+  // ── Computed values for trial banner ──
+  const trialEndsDate  = trialEndsAt ? new Date(trialEndsAt) : null;
+  const daysLeft       = trialEndsDate
+    ? Math.max(0, Math.ceil((trialEndsDate.getTime() - Date.now()) / 86_400_000))
+    : null;
+  const trialEndFmt    = formatDate(trialEndsAt);
+  const trialStartFmt  = trialEndsDate
+    ? formatDate(new Date(trialEndsDate.getTime() - 14 * 86_400_000))
+    : null;
+  const trialProgress  = daysLeft !== null ? ((14 - daysLeft) / 14) * 100 : 50;
+
+  const currentPlanConfig = PLANS.find(p => p.id === currentPlan) ?? PLANS[0];
+  const PlanIcon = currentPlanConfig.icon;
+
+  const statusLabel: Record<string, { label: string; className: string }> = {
+    TRIALING: { label: "Essai gratuit",    className: "bg-blue-50 text-blue-700 border border-blue-100" },
+    ACTIVE:   { label: "Actif",            className: "bg-emerald-50 text-emerald-700 border border-emerald-100" },
+    PAST_DUE: { label: "Paiement en retard", className: "bg-red-50 text-red-700 border border-red-100" },
+    CANCELLED:{ label: "Annulé",           className: "bg-slate-100 text-slate-600 border border-slate-200" },
+  };
+  const statusBadge = statusLabel[subStatut] ?? statusLabel.TRIALING;
 
   return (
     <>
@@ -132,38 +233,73 @@ export default function AbonnementPage() {
           <CardContent className="p-5">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center flex-shrink-0">
-                <Package size={22} className="text-slate-600" />
+                <PlanIcon size={22} className="text-slate-600" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h2 className="text-lg font-bold">Plan Starter</h2>
-                  <Badge className="bg-blue-50 text-blue-700 border border-blue-100 text-xs">Essai gratuit</Badge>
+                  <h2 className="text-lg font-bold">Plan {currentPlanConfig.label}</h2>
+                  <Badge className={cn("text-xs", statusBadge.className)}>{statusBadge.label}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <AlertCircle size={13} className="text-amber-500" />
-                    <span><strong className="text-amber-600">{daysLeft} jours</strong> restants — expire le {trialEnd}</span>
-                  </span>
+                  {subStatut === "TRIALING" && daysLeft !== null && (
+                    <span className="flex items-center gap-1.5">
+                      <AlertCircle size={13} className="text-amber-500" />
+                      <span>
+                        <strong className="text-amber-600">{daysLeft} jour{daysLeft !== 1 ? "s" : ""}</strong>
+                        {" "}restants — expire le {trialEndFmt ?? "—"}
+                      </span>
+                    </span>
+                  )}
+                  {subStatut === "ACTIVE" && periodEnd && (
+                    <span>Prochain renouvellement : <strong>{formatDate(periodEnd)}</strong></span>
+                  )}
+                  {subStatut === "PAST_DUE" && (
+                    <span className="text-red-600 flex items-center gap-1.5">
+                      <AlertCircle size={13} /> Paiement en retard — mettez à jour votre moyen de paiement
+                    </span>
+                  )}
                 </div>
               </div>
-              <Button className="gap-2 bg-blue-600 hover:bg-blue-700 flex-shrink-0">
-                <Zap size={14} /> Passer à Pro
-              </Button>
+              <div className="flex gap-2 flex-shrink-0">
+                {hasStripeId && (
+                  <Button
+                    variant="outline"
+                    className="gap-2"
+                    onClick={handlePortal}
+                    disabled={portalPending}
+                  >
+                    {portalPending ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
+                    Gérer mon abonnement
+                  </Button>
+                )}
+                {subStatut !== "ACTIVE" && currentPlan !== "PRO" && (
+                  <Button
+                    className="gap-2 bg-blue-600 hover:bg-blue-700"
+                    onClick={() => handleCheckout("PRO")}
+                    disabled={loadingPlan === "PRO"}
+                  >
+                    {loadingPlan === "PRO" ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
+                    Passer à Pro
+                  </Button>
+                )}
+              </div>
             </div>
 
             {/* Barre progression essai */}
-            <div className="mt-4">
-              <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                <span>Essai démarré le 08/07/2026</span>
-                <span>Expire le {trialEnd}</span>
+            {subStatut === "TRIALING" && (
+              <div className="mt-4">
+                <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                  <span>Essai démarré le {trialStartFmt ?? "—"}</span>
+                  <span>Expire le {trialEndFmt ?? "—"}</span>
+                </div>
+                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-amber-400 transition-all"
+                    style={{ width: `${trialProgress}%` }}
+                  />
+                </div>
               </div>
-              <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-500 to-amber-400 transition-all"
-                  style={{ width: `${((14 - daysLeft) / 14) * 100}%` }}
-                />
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
@@ -194,7 +330,8 @@ export default function AbonnementPage() {
           {PLANS.map(plan => {
             const isCurrent = plan.id === currentPlan;
             const isPopular = plan.popular;
-            const Icon = plan.icon;
+            const Icon      = plan.icon;
+            const isLoading = loadingPlan === plan.id;
 
             return (
               <div key={plan.id} className="relative">
@@ -234,8 +371,8 @@ export default function AbonnementPage() {
                           <div className="flex items-baseline gap-1">
                             <span className="text-2xl font-bold">
                               {billing === "annual"
-                                ? Math.round(parseInt(plan.price.replace(/\s/g, "")) * 0.8).toLocaleString()
-                                : parseInt(plan.price.replace(/\s/g, "")).toLocaleString()}
+                                ? Math.round(parseInt(plan.price.replace(/\s/g, "")) * 0.8).toLocaleString("fr-FR")
+                                : parseInt(plan.price.replace(/\s/g, "")).toLocaleString("fr-FR")}
                             </span>
                             <span className="text-sm text-muted-foreground">FCFA</span>
                           </div>
@@ -268,15 +405,17 @@ export default function AbonnementPage() {
                               ? "bg-violet-600 hover:bg-violet-700 text-white"
                               : "bg-slate-700 hover:bg-slate-800 text-white"
                       )}
-                      disabled={isCurrent}
+                      disabled={isCurrent || isLoading}
                       onClick={() => {
-                        if (!isCurrent) toast.info(`Redirection vers le paiement ${plan.label}…`);
+                        if (!isCurrent) handleCheckout(plan.id);
                       }}
                     >
-                      {isCurrent ? "Plan actuel" : (
-                        <>
-                          {plan.cta} <ArrowRight size={13} />
-                        </>
+                      {isLoading ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : isCurrent ? (
+                        "Plan actuel"
+                      ) : (
+                        <>{plan.cta} <ArrowRight size={13} /></>
                       )}
                     </Button>
                   </CardContent>
@@ -325,8 +464,12 @@ export default function AbonnementPage() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                { label: "Prochain paiement",  value: "—",              sub: "Essai gratuit en cours" },
-                { label: "Mode de paiement",   value: "Non configuré",  sub: "Ajoutez une carte bancaire" },
+                {
+                  label: "Prochain paiement",
+                  value: subStatut === "ACTIVE" && periodEnd ? formatDate(periodEnd) ?? "—" : "—",
+                  sub:   subStatut === "TRIALING" ? "Essai gratuit en cours" : subStatut === "ACTIVE" ? "Renouvellement automatique" : "—",
+                },
+                { label: "Mode de paiement",   value: hasStripeId ? "Configuré" : "Non configuré",  sub: hasStripeId ? "Gérez via le portail Stripe" : "Ajoutez une carte bancaire" },
                 { label: "Historique",          value: "0 facture",      sub: "Aucun paiement effectué" },
               ].map(({ label, value, sub }) => (
                 <div key={label} className="p-4 rounded-xl bg-muted/40 space-y-1">
@@ -337,16 +480,43 @@ export default function AbonnementPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border">
-              <CreditCard size={18} className="text-muted-foreground flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">Ajouter un moyen de paiement</p>
-                <p className="text-xs text-muted-foreground">Carte Visa, Mastercard · Orange Money · Wave · MTN MoMo</p>
+            {hasStripeId ? (
+              <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border">
+                <CreditCard size={18} className="text-muted-foreground flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">Gérer votre facturation</p>
+                  <p className="text-xs text-muted-foreground">Consultez vos factures, modifiez votre moyen de paiement via le portail Stripe.</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 flex-shrink-0"
+                  onClick={handlePortal}
+                  disabled={portalPending}
+                >
+                  {portalPending ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+                  Portail Stripe
+                </Button>
               </div>
-              <Button size="sm" variant="outline" className="gap-1.5 flex-shrink-0">
-                <CreditCard size={13} /> Configurer
-              </Button>
-            </div>
+            ) : (
+              <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border">
+                <CreditCard size={18} className="text-muted-foreground flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">Ajouter un moyen de paiement</p>
+                  <p className="text-xs text-muted-foreground">Carte Visa, Mastercard · Orange Money · Wave · MTN MoMo</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 flex-shrink-0"
+                  onClick={() => handleCheckout("PRO")}
+                  disabled={loadingPlan === "PRO"}
+                >
+                  {loadingPlan === "PRO" ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
+                  Configurer
+                </Button>
+              </div>
+            )}
 
             {/* Empty state factures */}
             <div className="rounded-xl border border-border overflow-hidden">

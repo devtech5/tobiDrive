@@ -331,7 +331,7 @@ export default function TenantsPage() {
               )}
             </div>
 
-            <Select value={type || "all"} onValueChange={(v) => setType(v === "all" ? "" : v)}>
+            <Select value={type || "all"} onValueChange={(v) => setType(v === "all" ? "" : (v ?? ""))}>
               <SelectTrigger className="h-9 text-sm w-40">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
@@ -342,7 +342,7 @@ export default function TenantsPage() {
               </SelectContent>
             </Select>
 
-            <Select value={plan || "all"} onValueChange={(v) => setPlan(v === "all" ? "" : v)}>
+            <Select value={plan || "all"} onValueChange={(v) => setPlan(v === "all" ? "" : (v ?? ""))}>
               <SelectTrigger className="h-9 text-sm w-40">
                 <SelectValue placeholder="Plan" />
               </SelectTrigger>
@@ -354,7 +354,7 @@ export default function TenantsPage() {
               </SelectContent>
             </Select>
 
-            <Select value={statut || "all"} onValueChange={(v) => setStatut(v === "all" ? "" : v)}>
+            <Select value={statut || "all"} onValueChange={(v) => setStatut(v === "all" ? "" : (v ?? ""))}>
               <SelectTrigger className="h-9 text-sm w-44">
                 <SelectValue placeholder="Statut" />
               </SelectTrigger>

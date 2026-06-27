@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendBookingConfirmedByOperator, sendBookingCancelled } from "@/lib/email";
+import {
+  notifyBookingConfirmed,
+  notifyBookingCancelled,
+  notifyDriverAssigned,
+} from "@/lib/notifications";
 
 async function getOwnedBooking(tenantId: string, id: string) {
   return prisma.booking.findFirst({
@@ -54,29 +58,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const updated = await prisma.booking.update({ where: { id }, data });
 
-  // Envoyer email au client si le statut change
   const newStatut = body.statut as string | undefined;
-  if (newStatut && booking.client_email && newStatut !== booking.statut) {
-    const emailData = {
-      booking_id:          booking.id,
-      client_prenom:       booking.client_prenom,
-      client_nom:          booking.client_nom,
-      client_email:        booking.client_email,
-      vehicule:            booking.vehicle?.nom ?? "—",
-      depart:              booking.depart_adresse,
-      arrivee:             booking.arrivee_adresse,
-      date_aller:          booking.date_aller.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }),
-      tarif:               booking.tarif_total.toLocaleString("fr-FR"),
-      devise:              booking.devise,
-      operateur_nom:       booking.tenant?.nom ?? tenant!.nom ?? "",
-      operateur_telephone: booking.tenant?.telephone ?? undefined,
-    };
-
+  if (newStatut && newStatut !== booking.statut) {
     if (newStatut === "CONFIRMED") {
-      sendBookingConfirmedByOperator(booking.client_email, emailData).catch(console.error);
+      notifyBookingConfirmed(id).catch(console.error);
     } else if (newStatut === "CANCELLED") {
-      sendBookingCancelled(booking.client_email, emailData).catch(console.error);
+      notifyBookingCancelled(id).catch(console.error);
     }
+  }
+
+  if (body.driver_id !== undefined && body.driver_id !== null && booking.driver_id === null) {
+    notifyDriverAssigned(id).catch(console.error);
   }
 
   return NextResponse.json(updated);

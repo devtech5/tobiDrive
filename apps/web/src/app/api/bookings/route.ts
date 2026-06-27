@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateBookingRef } from "@/lib/refs";
+import { notifyNewBooking } from "@/lib/notifications";
 
 export async function GET(req: NextRequest) {
   const { tenant, error } = await requireTenant();
@@ -81,11 +82,14 @@ export async function POST(req: NextRequest) {
       code_promo:    body.code_promo    ?? null,
       remise:        body.remise        ?? null,
       statut:        "PENDING",
+      tracking_token: crypto.randomUUID(),
     },
     include: {
       vehicle: { select: { id: true, nom: true, type: true } },
     },
   });
+
+  notifyNewBooking(booking.id).catch(console.error);
 
   return NextResponse.json(booking, { status: 201 });
 }

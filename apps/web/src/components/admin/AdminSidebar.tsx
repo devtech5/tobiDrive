@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   Building2,
   Layers,
+  Globe2,
+  ClipboardList,
   LogOut,
   ChevronRight,
 } from "lucide-react";
@@ -60,7 +62,9 @@ export function AdminSidebar({ pendingModes = 0 }: AdminSidebarProps) {
   const NAV: NavItem[] = [
     { href: "/admin",         label: "Dashboard",            icon: LayoutDashboard },
     { href: "/admin/tenants", label: "Abonnés",              icon: Building2 },
-    { href: "/admin/modes",   label: "Changements de mode",  icon: Layers,       badge: pendingModes },
+    { href: "/admin/carte",   label: "Carte mondiale",       icon: Globe2 },
+    { href: "/admin/assignations", label: "Assignations",        icon: ClipboardList },
+    { href: "/admin/modes",        label: "Changements de mode", icon: Layers, badge: pendingModes },
   ];
 
   function isActive(href: string) {
