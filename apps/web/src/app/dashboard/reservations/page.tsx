@@ -1,0 +1,813 @@
+"use client";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { useStore } from "@/contexts/StoreContext";
+import { Booking, BookingStatus, BOOKING_STATUS_CONFIG, Vehicle } from "@/lib/store";
+import { useVehicles } from "@/hooks/useVehicles";
+import { useGoogleMaps } from "@/hooks/useGoogleMaps";
+import { PlacesInput } from "@/components/ui/PlacesInput";
+import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  CheckCircle, XCircle, AlertCircle, Clock, Download, Play,
+  User, MapPin, Car, Phone, Plus, Pencil, Trash2, Printer,
+  CalendarDays, Navigation,
+} from "lucide-react";
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function parseBookingDate(dateStr: string): Date | null {
+  if (!dateStr) return null;
+  const [datePart, timePart] = dateStr.split(" ");
+  const parts = datePart.split("/");
+  if (parts.length !== 3) return null;
+  const [dd, mm, yyyy] = parts;
+  const [hh, min] = (timePart || "00:00").split(":");
+  return new Date(+yyyy, +mm - 1, +dd, +hh, +min);
+}
+
+function htmlDateToDisplay(html: string): string {
+  if (!html) return "";
+  const [yyyy, mm, dd] = html.split("-");
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function displayDateToHtml(display: string): string {
+  if (!display) return "";
+  const parts = display.split("/");
+  if (parts.length < 3) return "";
+  const [dd, mm, yyyy] = parts;
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function mockDistance(from: string, to: string): number {
+  if (!from.trim() || !to.trim()) return 0;
+  const str = (from + "|" + to).toLowerCase();
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+  return Math.max(3, Math.abs(h % 38) + 5);
+}
+
+function calcPrice(vehicle: Vehicle, distanceKm: number): number {
+  const raw = vehicle.tarif_base + distanceKm * vehicle.tarif_km;
+  return Math.max(raw, vehicle.tarif_minimum);
+}
+
+function printBooking(b: Booking) {
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Réservation ${b.id}</title>
+<style>
+  body{font-family:'Cabin',Arial,sans-serif;padding:32px;color:#1e293b;max-width:600px;margin:0 auto}
+  h1{font-size:20px;margin-bottom:4px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#dbeafe;color:#1d4ed8}
+  .ref{font-family:monospace;font-size:12px;color:#64748b;margin-bottom:16px}
+  .section{background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:16px}
+  .section h2{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;margin:0 0 12px}
+  .row{display:flex;justify-content:space-between;margin-bottom:8px}
+  .label{font-size:12px;color:#64748b}
+  .value{font-size:13px;font-weight:600}
+  .amount{font-size:18px;font-weight:700;color:#2563eb}
+  hr{border:none;border-top:1px solid #e2e8f0;margin:16px 0}
+  .footer{font-size:11px;color:#94a3b8;text-align:center;margin-top:24px}
+</style></head><body>
+<p class="ref">${b.id}</p>
+<h1>${b.client_prenom} ${b.client_nom}</h1>
+<span class="badge">${BOOKING_STATUS_CONFIG[b.statut].label}</span>
+<hr/>
+<div class="section">
+  <h2>Client</h2>
+  <div class="row"><span class="label">Nom</span><span class="value">${b.client_prenom} ${b.client_nom}</span></div>
+  <div class="row"><span class="label">Téléphone</span><span class="value">${b.client_telephone}</span></div>
+</div>
+<div class="section">
+  <h2>Trajet</h2>
+  <div class="row"><span class="label">Départ</span><span class="value">${b.depart}</span></div>
+  <div class="row"><span class="label">Arrivée</span><span class="value">${b.arrivee}</span></div>
+  <div class="row"><span class="label">Distance</span><span class="value">${b.distance_km} km</span></div>
+  <div class="row"><span class="label">Date</span><span class="value">${b.date}</span></div>
+</div>
+<div class="section">
+  <h2>Détails</h2>
+  <div class="row"><span class="label">Véhicule</span><span class="value">${b.vehicule || "—"}</span></div>
+  <div class="row"><span class="label">Chauffeur</span><span class="value">${b.chauffeur || "Non assigné"}</span></div>
+  <div class="row"><span class="label">Passagers</span><span class="value">${b.passagers}</span></div>
+</div>
+<div class="section">
+  <h2>Paiement</h2>
+  <div class="row"><span class="label">Montant</span><span class="amount">${b.montant.toLocaleString()} ${b.devise}</span></div>
+</div>
+${b.notes ? `<div class="section"><h2>Notes</h2><p style="font-size:13px;margin:0">${b.notes}</p></div>` : ""}
+<div class="footer">Généré par Tobi Drive · ${new Date().toLocaleDateString("fr-FR")}</div>
+<script>window.onload=function(){window.print();}</script>
+</body></html>`;
+  const w = window.open("", "_blank");
+  if (w) { w.document.write(html); w.document.close(); }
+}
+
+function exportCSV(bookings: Booking[]) {
+  const header = ["Référence", "Client", "Téléphone", "Trajet", "Date", "Ajoutée le", "Véhicule", "Chauffeur", "Montant", "Devise", "Statut"];
+  const rows = bookings.map(b => [
+    b.id, `${b.client_prenom} ${b.client_nom}`, b.client_telephone, b.trajet,
+    b.date, b.created_at || "", b.vehicule, b.chauffeur,
+    String(b.montant), b.devise, BOOKING_STATUS_CONFIG[b.statut].label,
+  ]);
+  const csv = [header, ...rows].map(r => r.map(c => `"${c}"`).join(",")).join("\n");
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `reservations_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+const STATUS_ICON: Record<BookingStatus, React.ElementType> = {
+  pending: AlertCircle, confirmed: CheckCircle, in_progress: Play,
+  completed: CheckCircle, cancelled: XCircle,
+};
+
+const STATUS_TRANSITIONS: Record<BookingStatus, { label: string; next: BookingStatus; class: string }[]> = {
+  pending: [
+    { label: "Confirmer", next: "confirmed", class: "bg-blue-600 hover:bg-blue-700 text-white" },
+    { label: "Annuler", next: "cancelled", class: "bg-red-500 hover:bg-red-600 text-white" },
+  ],
+  confirmed: [
+    { label: "Démarrer la course", next: "in_progress", class: "bg-violet-600 hover:bg-violet-700 text-white" },
+    { label: "Annuler", next: "cancelled", class: "bg-red-500 hover:bg-red-600 text-white" },
+  ],
+  in_progress: [
+    { label: "Marquer terminée", next: "completed", class: "bg-emerald-600 hover:bg-emerald-700 text-white" },
+  ],
+  completed: [], cancelled: [],
+};
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+
+type FormData = {
+  client_prenom: string; client_nom: string; client_telephone: string;
+  depart: string; arrivee: string; date: string;
+  vehicule_id: string; driver_id: string;
+  passagers: string; bagages: string; rehausseur: string; siege_auto_qty: string;
+  distance_km: string; montant: string; devise: string;
+  statut: BookingStatus; notes: string;
+};
+
+const EMPTY_FORM: FormData = {
+  client_prenom: "", client_nom: "", client_telephone: "",
+  depart: "", arrivee: "", date: "",
+  vehicule_id: "", driver_id: "",
+  passagers: "1", bagages: "0", rehausseur: "0", siege_auto_qty: "0",
+  distance_km: "", montant: "", devise: "",
+  statut: "pending", notes: "",
+};
+
+function bookingToForm(b: Booking): FormData {
+  return {
+    client_prenom: b.client_prenom, client_nom: b.client_nom, client_telephone: b.client_telephone,
+    depart: b.depart, arrivee: b.arrivee, date: b.date,
+    vehicule_id: b.vehicule_id, driver_id: b.driver_id,
+    passagers: String(b.passagers), bagages: String(b.bagages),
+    rehausseur: String(b.rehausseur), siege_auto_qty: String(b.siege_auto_qty),
+    distance_km: String(b.distance_km),
+    montant: String(b.montant), devise: b.devise,
+    statut: b.statut, notes: b.notes,
+  };
+}
+
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function ReservationsPage() {
+  const { data, addBooking, updateBooking, deleteBooking, updateBookingStatus, assignDriver } = useStore();
+  const { vehicles } = useVehicles();
+  const { isLoaded } = useGoogleMaps();
+  const devise = data.settings.devise || "XOF";
+
+  const [filterStatut, setFilterStatut] = useState<BookingStatus | "all">("all");
+  const [filterDateFrom, setFilterDateFrom] = useState("");
+  const [filterDateTo, setFilterDateTo] = useState("");
+
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<FormData>(EMPTY_FORM);
+  const [formError, setFormError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null);
+
+  // Auto-compute distance + price when addresses or vehicle change
+  useEffect(() => {
+    if (!form.depart.trim() || !form.arrivee.trim()) return;
+    const dist = mockDistance(form.depart, form.arrivee);
+    const vehicle = vehicles.find(v => v.id === form.vehicule_id);
+    setForm(prev => {
+      const next = { ...prev, distance_km: String(dist) };
+      if (vehicle) next.montant = String(Math.round(calcPrice(vehicle as Vehicle, dist)));
+      return next;
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.depart, form.arrivee, form.vehicule_id]);
+
+  // ── Filtering ──
+
+  const filtered = data.bookings.filter(b => {
+    if (filterStatut !== "all" && b.statut !== filterStatut) return false;
+    if (filterDateFrom || filterDateTo) {
+      const bd = parseBookingDate(b.date);
+      if (filterDateFrom && bd) {
+        const [y, m, d] = filterDateFrom.split("-");
+        const from = new Date(+y, +m - 1, +d, 0, 0, 0);
+        if (bd < from) return false;
+      }
+      if (filterDateTo && bd) {
+        const [y, m, d] = filterDateTo.split("-");
+        const to = new Date(+y, +m - 1, +d, 23, 59, 59);
+        if (bd > to) return false;
+      }
+    }
+    return true;
+  });
+
+  const activeBooking = detailId ? data.bookings.find(b => b.id === detailId) ?? null : null;
+
+  // ── Helpers ──
+
+  function set(field: keyof FormData, value: string) {
+    setForm(prev => ({ ...prev, [field]: value }));
+  }
+
+  function openAdd() {
+    setEditingId(null); setForm(EMPTY_FORM); setFormError(""); setFormOpen(true);
+  }
+
+  function openEdit(b: Booking) {
+    setDetailId(null); setEditingId(b.id); setForm(bookingToForm(b)); setFormError(""); setFormOpen(true);
+  }
+
+  function submitForm() {
+    if (!form.client_prenom.trim() || !form.client_nom.trim() || !form.client_telephone.trim()) {
+      setFormError("Prénom, nom et téléphone client sont obligatoires."); return;
+    }
+    if (!form.depart.trim() || !form.arrivee.trim()) {
+      setFormError("Adresses de départ et d'arrivée sont obligatoires."); return;
+    }
+    if (!form.montant || isNaN(parseFloat(form.montant))) {
+      setFormError("Le montant est obligatoire."); return;
+    }
+    const vehicle = vehicles.find(v => v.id === form.vehicule_id);
+    const driver = data.drivers.find(d => d.id === form.driver_id);
+    const payload: Omit<Booking, "id"> = {
+      client_prenom: form.client_prenom.trim(),
+      client_nom: form.client_nom.trim(),
+      client_telephone: form.client_telephone.trim(),
+      depart: form.depart.trim(),
+      arrivee: form.arrivee.trim(),
+      trajet: `${form.depart.trim()} → ${form.arrivee.trim()}`,
+      date: form.date || new Date().toLocaleDateString("fr-FR") + " " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+      created_at: "",
+      vehicule_id: form.vehicule_id,
+      vehicule: vehicle?.nom ?? "—",
+      driver_id: form.driver_id,
+      chauffeur: driver ? `${driver.prenom} ${driver.nom[0]}.` : "Non assigné",
+      passagers: parseInt(form.passagers) || 1,
+      bagages: parseInt(form.bagages) || 0,
+      rehausseur: parseInt(form.rehausseur) || 0,
+      siege_auto_qty: parseInt(form.siege_auto_qty) || 0,
+      distance_km: parseFloat(form.distance_km) || 0,
+      montant: parseFloat(form.montant),
+      devise: form.devise,
+      statut: form.statut,
+      notes: form.notes.trim(),
+    };
+
+    if (editingId) {
+      updateBooking(editingId, payload);
+      toast.success("Réservation modifiée");
+    } else {
+      addBooking(payload);
+      toast.success("Réservation créée");
+    }
+    setFormOpen(false);
+  }
+
+  function handleStatusChange(id: string, statut: BookingStatus) {
+    updateBookingStatus(id, statut);
+    toast.success(`Réservation ${BOOKING_STATUS_CONFIG[statut].label.toLowerCase()}`);
+  }
+
+  function handleAssignDriver(bookingId: string, driverId: string) {
+    if (driverId && driverId !== "none") { assignDriver(bookingId, driverId); toast.success("Chauffeur assigné"); }
+  }
+
+  const hasDateFilter = !!filterDateFrom || !!filterDateTo;
+
+  // ── Render ──
+
+  return (
+    <>
+      <DashboardHeader title="Réservations" subtitle="Gérez et suivez toutes vos réservations" />
+      <div className="flex-1 p-4 sm:p-6 space-y-3">
+
+        {/* Status filter + actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="overflow-x-auto -mx-1 px-1">
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-background border border-border rounded-xl px-1 py-1 min-w-max">
+              {([
+                { value: "all", label: "Toutes" },
+                { value: "pending", label: "Attente" },
+                { value: "confirmed", label: "Confirmées" },
+                { value: "in_progress", label: "En cours" },
+                { value: "completed", label: "Terminées" },
+                { value: "cancelled", label: "Annulées" },
+              ] as const).map(({ value, label }) => (
+                <button
+                  key={value}
+                  onClick={() => setFilterStatut(value)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${filterStatut === value ? "bg-blue-600 text-white" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {label}
+                  <span className="ml-1 text-xs opacity-70">
+                    {value === "all" ? data.bookings.length : data.bookings.filter(b => b.statut === value).length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { exportCSV(filtered); toast.success("Export CSV téléchargé"); }}>
+              <Download size={14} /><span className="hidden sm:inline">CSV</span>
+            </Button>
+            <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={openAdd}>
+              <Plus size={14} /><span className="hidden sm:inline">Nouvelle réservation</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Date filter */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <CalendarDays size={13} className="text-muted-foreground flex-shrink-0" />
+            <span className="text-xs text-muted-foreground">Filtrer par date :</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Input type="date" className="w-36 text-xs h-8" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
+            <span className="text-xs text-muted-foreground">→</span>
+            <Input type="date" className="w-36 text-xs h-8" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground hover:text-foreground px-2"
+                onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}>
+                Effacer
+              </Button>
+            )}
+          </div>
+          {hasDateFilter && (
+            <span className="text-xs text-blue-600 font-medium">
+              {filtered.length} résultat{filtered.length !== 1 ? "s" : ""}
+              {filterDateFrom && ` · depuis le ${htmlDateToDisplay(filterDateFrom)}`}
+              {filterDateTo && ` · jusqu'au ${htmlDateToDisplay(filterDateTo)}`}
+            </span>
+          )}
+        </div>
+
+        {/* Table */}
+        <Card className="border-0 shadow-sm">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    {["Référence", "Client", "Trajet", "Date course", "Ajoutée le", "Véhicule", "Montant", "Statut", ""].map(h => (
+                      <th key={h} className="text-left text-xs font-medium text-muted-foreground px-4 py-3 first:pl-6 last:pr-4 whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 && (
+                    <tr><td colSpan={9} className="px-6 py-10 text-center text-sm text-muted-foreground">Aucune réservation dans cette catégorie.</td></tr>
+                  )}
+                  {filtered.map((b) => {
+                    const cfg = BOOKING_STATUS_CONFIG[b.statut];
+                    const Icon = STATUS_ICON[b.statut];
+                    return (
+                      <tr key={b.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setDetailId(b.id)}>
+                        <td className="pl-6 pr-4 py-3.5 text-xs font-mono text-muted-foreground whitespace-nowrap">{b.id}</td>
+                        <td className="px-4 py-3.5">
+                          <p className="text-sm font-medium whitespace-nowrap">{b.client_prenom} {b.client_nom}</p>
+                          <p className="text-xs text-muted-foreground">{b.client_telephone}</p>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm text-muted-foreground max-w-[150px] truncate">{b.trajet}</td>
+                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                          <Clock size={11} className="inline mr-1" />{b.date}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                          {b.created_at ? <><CalendarDays size={11} className="inline mr-1" />{b.created_at}</> : "—"}
+                        </td>
+                        <td className="px-4 py-3.5 text-sm whitespace-nowrap">{b.vehicule}</td>
+                        <td className="px-4 py-3.5 text-sm font-semibold whitespace-nowrap">{b.montant.toLocaleString()} {b.devise}</td>
+                        <td className="px-4 py-3.5">
+                          <Badge className={`inline-flex items-center gap-1 text-xs border ${cfg.class} bg-transparent whitespace-nowrap`}>
+                            <Icon size={10} />{cfg.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5 pr-4" onClick={e => e.stopPropagation()}>
+                          <div className="flex items-center gap-1">
+                            <Button variant="ghost" size="icon" className="w-7 h-7 text-muted-foreground hover:text-foreground" onClick={() => openEdit(b)} title="Modifier">
+                              <Pencil size={12} />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="w-7 h-7 text-muted-foreground hover:text-red-500" onClick={() => setDeleteTarget(b)} title="Supprimer">
+                              <Trash2 size={12} />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ─── Dialog Détail ─────────────────────────────────────────────────────── */}
+      <Dialog open={!!detailId} onOpenChange={open => { if (!open) setDetailId(null); }}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          {activeBooking && (() => {
+            const cfg = BOOKING_STATUS_CONFIG[activeBooking.statut];
+            const Icon = STATUS_ICON[activeBooking.statut];
+            const transitions = STATUS_TRANSITIONS[activeBooking.statut];
+            return (
+              <>
+                <DialogHeader>
+                  <div className="flex items-center justify-between gap-4 pr-6">
+                    <div>
+                      <p className="font-mono text-xs text-muted-foreground mb-1">{activeBooking.id}</p>
+                      <DialogTitle className="text-base">{activeBooking.client_prenom} {activeBooking.client_nom}</DialogTitle>
+                    </div>
+                    <Badge className={`inline-flex items-center gap-1 text-xs border flex-shrink-0 ${cfg.class} bg-transparent`}>
+                      <Icon size={10} />{cfg.label}
+                    </Badge>
+                  </div>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                  <div className="bg-muted/40 rounded-xl p-3 space-y-1">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Client</p>
+                    <p className="text-sm font-semibold flex items-center gap-2"><User size={13} className="text-muted-foreground" />{activeBooking.client_prenom} {activeBooking.client_nom}</p>
+                    <p className="text-sm text-muted-foreground flex items-center gap-2"><Phone size={13} />{activeBooking.client_telephone}</p>
+                  </div>
+
+                  <div className="bg-muted/40 rounded-xl p-3 space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Trajet</p>
+                    <div className="flex items-start gap-2">
+                      <div className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
+                      <div><p className="text-xs text-muted-foreground">Départ</p><p className="text-sm font-medium">{activeBooking.depart}</p></div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
+                      <div><p className="text-xs text-muted-foreground">Arrivée</p><p className="text-sm font-medium">{activeBooking.arrivee}</p></div>
+                    </div>
+                    <div className="flex gap-4 pt-1 text-xs text-muted-foreground border-t border-border/40">
+                      <span className="flex items-center gap-1"><MapPin size={11} /> {activeBooking.distance_km} km</span>
+                      <span className="flex items-center gap-1"><Clock size={11} /> {activeBooking.date}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-muted/40 rounded-xl p-3">
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mb-1"><Car size={11} /> Véhicule</p>
+                      <p className="text-sm font-semibold">{activeBooking.vehicule || "—"}</p>
+                    </div>
+                    <div className="bg-muted/40 rounded-xl p-3">
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mb-1"><User size={11} /> Pass.</p>
+                      <p className="text-sm font-semibold">{activeBooking.passagers}</p>
+                    </div>
+                    <div className="bg-muted/40 rounded-xl p-3">
+                      <p className="text-xs text-muted-foreground mb-1">Montant</p>
+                      <p className="text-sm font-bold text-blue-700">{activeBooking.montant.toLocaleString()} {activeBooking.devise}</p>
+                    </div>
+                  </div>
+
+                  {(activeBooking.bagages > 0 || activeBooking.rehausseur > 0 || activeBooking.siege_auto_qty > 0) && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {activeBooking.bagages > 0 && (
+                        <div className="bg-muted/40 rounded-xl p-3">
+                          <p className="text-xs text-muted-foreground mb-1">Bagages</p>
+                          <p className="text-sm font-semibold">{activeBooking.bagages}</p>
+                        </div>
+                      )}
+                      {activeBooking.rehausseur > 0 && (
+                        <div className="bg-muted/40 rounded-xl p-3">
+                          <p className="text-xs text-muted-foreground mb-1">Réhausseur</p>
+                          <p className="text-sm font-semibold">{activeBooking.rehausseur}</p>
+                        </div>
+                      )}
+                      {activeBooking.siege_auto_qty > 0 && (
+                        <div className="bg-muted/40 rounded-xl p-3">
+                          <p className="text-xs text-muted-foreground mb-1">Siège auto</p>
+                          <p className="text-sm font-semibold">{activeBooking.siege_auto_qty}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {activeBooking.created_at && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <CalendarDays size={11} /> Ajoutée le {activeBooking.created_at}
+                    </p>
+                  )}
+
+                  {activeBooking.notes && (
+                    <div className="bg-muted/40 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Notes</p>
+                      <p className="text-sm text-muted-foreground">{activeBooking.notes}</p>
+                    </div>
+                  )}
+
+                  {activeBooking.statut !== "completed" && activeBooking.statut !== "cancelled" && (
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Chauffeur assigné</p>
+                      <Select value={activeBooking.driver_id || "none"} onValueChange={val => handleAssignDriver(activeBooking.id, val ?? "none")}>
+                        <SelectTrigger>
+                          <span className="flex flex-1 text-left text-sm">
+                            {activeBooking.driver_id
+                              ? (() => { const d = data.drivers.find(x => x.id === activeBooking.driver_id); return d ? `${d.prenom} ${d.nom}` : "Non assigné"; })()
+                              : <span className="text-muted-foreground">— Non assigné</span>}
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">— Non assigné</SelectItem>
+                          {data.drivers.map(d => (
+                            <SelectItem key={d.id} value={d.id}>
+                              {d.prenom} {d.nom} ({d.statut === "DISPONIBLE" ? "Dispo" : d.statut === "EN_COURSE" ? "En course" : "Indispo"})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {transitions.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Changer le statut</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {transitions.map(t => (
+                          <Button key={t.next} size="sm" className={`flex-1 ${t.class}`} onClick={() => { handleStatusChange(activeBooking.id, t.next); setDetailId(null); }}>
+                            {t.label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <DialogFooter className="border-t border-border pt-4 gap-2 mt-2 flex-wrap">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setDetailId(null); setDeleteTarget(activeBooking); }}>
+                    <Trash2 size={13} /> Supprimer
+                  </Button>
+                  <div className="flex gap-2 ml-auto">
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printBooking(activeBooking)}>
+                      <Printer size={13} /> Imprimer
+                    </Button>
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openEdit(activeBooking)}>
+                      <Pencil size={13} /> Modifier
+                    </Button>
+                  </div>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Dialog Formulaire ──────────────────────────────────────────────────── */}
+      <Dialog open={formOpen} onOpenChange={open => { if (!open) setFormOpen(false); }}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Modifier la réservation" : "Nouvelle réservation"}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-6 py-1">
+
+            {/* ── Client ──────────────────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Informations client</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Prénom *</Label>
+                  <Input placeholder="Kouamé" value={form.client_prenom} onChange={e => set("client_prenom", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Nom *</Label>
+                  <Input placeholder="Bamba" value={form.client_nom} onChange={e => set("client_nom", e.target.value)} />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Téléphone *</Label>
+                <Input placeholder="+225 07 00 00 00" value={form.client_telephone} onChange={e => set("client_telephone", e.target.value)} />
+              </div>
+            </section>
+
+            {/* ── Trajet ──────────────────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Trajet</p>
+              <div className="space-y-1.5">
+                <Label>Adresse de départ *</Label>
+                <PlacesInput value={form.depart} onChange={v => set("depart", v)} placeholder="ex. Aéroport FHB, Abidjan" icon="navigation" isLoaded={isLoaded} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Adresse d&apos;arrivée *</Label>
+                <PlacesInput value={form.arrivee} onChange={v => set("arrivee", v)} placeholder="ex. Hotel Ivoire, Cocody" icon="pin" isLoaded={isLoaded} />
+              </div>
+
+              {form.depart.trim() && form.arrivee.trim() && (
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 bg-blue-50 rounded-lg border border-blue-100">
+                  <Navigation size={13} className="text-blue-500 flex-shrink-0" />
+                  <span className="text-xs text-blue-700 font-medium">Distance estimée : {form.distance_km} km</span>
+                  {form.vehicule_id && form.montant && (
+                    <>
+                      <span className="text-xs text-blue-300">·</span>
+                      <span className="text-xs text-blue-700 font-semibold">{parseFloat(form.montant).toLocaleString()} {form.devise}</span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Date et heure</Label>
+                  <Input placeholder="15/07/2026 14:30" value={form.date} onChange={e => set("date", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Distance (km)</Label>
+                  <Input type="number" min={0} placeholder="Calculé auto" value={form.distance_km} onChange={e => set("distance_km", e.target.value)} className="bg-muted/30" />
+                </div>
+              </div>
+            </section>
+
+            {/* ── Affectation ─────────────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Affectation</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Véhicule</Label>
+                  <Select value={form.vehicule_id || "none"} onValueChange={v => set("vehicule_id", v == null || v === "none" ? "" : v)}>
+                    <SelectTrigger>
+                      <span className="flex flex-1 text-left text-sm">
+                        {form.vehicule_id
+                          ? vehicles.find(v => v.id === form.vehicule_id)?.nom ?? "—"
+                          : <span className="text-muted-foreground">Choisir un véhicule</span>}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— Aucun</SelectItem>
+                      {vehicles.filter(v => v.actif).map(v => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.nom} — {v.tarif_base.toLocaleString()} + {(v.tarif_km ?? 0).toLocaleString()} {devise}/km
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Chauffeur</Label>
+                  <Select value={form.driver_id || "none"} onValueChange={v => set("driver_id", v == null || v === "none" ? "" : v)}>
+                    <SelectTrigger>
+                      <span className="flex flex-1 text-left text-sm">
+                        {form.driver_id
+                          ? (() => { const d = data.drivers.find(x => x.id === form.driver_id); return d ? `${d.prenom} ${d.nom}` : "—"; })()
+                          : <span className="text-muted-foreground">Non assigné</span>}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— Non assigné</SelectItem>
+                      {data.drivers.map(d => (
+                        <SelectItem key={d.id} value={d.id}>{d.prenom} {d.nom}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </section>
+
+            {/* ── Tarif & Passagers ───────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Tarif &amp; Passagers</p>
+
+              {/* Montant + Devise */}
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start">
+                <div className="space-y-1.5">
+                  <Label>Montant total *</Label>
+                  <Input type="number" min={0} placeholder="Calculé automatiquement" value={form.montant} onChange={e => set("montant", e.target.value)} />
+                  {form.vehicule_id && (
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {(() => { const v = vehicles.find(x => x.id === form.vehicule_id); return v ? `Base : ${v.tarif_base.toLocaleString()} + ${(v.tarif_km ?? 0).toLocaleString()} ${devise}/km · Min : ${(v.tarif_minimum ?? 0).toLocaleString()}` : ""; })()}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5 sm:w-28">
+                  <Label>Devise</Label>
+                  <Select value={form.devise || devise} onValueChange={v => { if (v) set("devise", v); }}>
+                    <SelectTrigger>
+                      <span className="flex flex-1 text-left text-sm">{form.devise || devise}</span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="XOF">XOF</SelectItem>
+                      <SelectItem value="EUR">EUR</SelectItem>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="GHS">GHS</SelectItem>
+                      <SelectItem value="NGN">NGN</SelectItem>
+                      <SelectItem value="GBP">GBP</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Passagers + Bagages */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Passagers</Label>
+                  <Input type="number" min={1} max={20} value={form.passagers} onChange={e => set("passagers", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Bagages</Label>
+                  <Input type="number" min={0} max={20} value={form.bagages} onChange={e => set("bagages", e.target.value)} />
+                </div>
+              </div>
+
+              {/* Sièges enfant */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Réhausseur / Baby Seat</Label>
+                  <Input type="number" min={0} max={5} value={form.rehausseur} onChange={e => set("rehausseur", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Siège auto</Label>
+                  <Input type="number" min={0} max={5} value={form.siege_auto_qty} onChange={e => set("siege_auto_qty", e.target.value)} />
+                </div>
+              </div>
+            </section>
+
+            {/* ── Statut ──────────────────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Statut</p>
+              <Select value={form.statut} onValueChange={v => { if (v) set("statut", v as BookingStatus); }}>
+                <SelectTrigger>
+                  <span className="flex flex-1 text-left text-sm">{BOOKING_STATUS_CONFIG[form.statut].label}</span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">En attente</SelectItem>
+                  <SelectItem value="confirmed">Confirmée</SelectItem>
+                  <SelectItem value="in_progress">En cours</SelectItem>
+                  <SelectItem value="completed">Terminée</SelectItem>
+                  <SelectItem value="cancelled">Annulée</SelectItem>
+                </SelectContent>
+              </Select>
+            </section>
+
+            {/* ── Notes ───────────────────────────────────────────────────────── */}
+            <section className="space-y-1.5">
+              <Label>Notes internes <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
+              <Textarea placeholder="Instructions spéciales, préférences client..." value={form.notes} onChange={e => set("notes", e.target.value)} rows={3} />
+            </section>
+
+            {formError && <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2">{formError}</p>}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFormOpen(false)}>Annuler</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={submitForm}>
+              {editingId ? "Enregistrer les modifications" : "Créer la réservation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── AlertDialog Suppression ──────────────────────────────────────────── */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La réservation de <strong>{deleteTarget?.client_prenom} {deleteTarget?.client_nom}</strong> ({deleteTarget?.trajet}) sera définitivement supprimée.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => {
+              if (deleteTarget) { deleteBooking(deleteTarget.id); toast.success("Réservation supprimée"); setDeleteTarget(null); setDetailId(null); }
+            }}>
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

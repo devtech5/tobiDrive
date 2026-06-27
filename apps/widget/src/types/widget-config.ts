@@ -1,0 +1,34 @@
+import type { Vehicle } from './vehicle'
+
+export interface WidgetTheme {
+  couleur_principale: string
+  couleur_bouton: string
+  couleur_icones: string
+  couleur_texte: string
+  couleur_fond: string
+  police: string
+}
+
+export interface ExtraOption {
+  id: string
+  label: string
+  prix: number
+  description?: string
+}
+
+export interface WidgetConfig {
+  token: string
+  api_url?: string
+  titre: string
+  logo_url?: string
+  theme: WidgetTheme
+  vehicles: Vehicle[]
+  options_extras: ExtraOption[]
+  google_maps_key: string
+  afficher_carte: boolean
+  devise: string
+  paiement_chauffeur: boolean
+  paiement_en_ligne: boolean
+  delai_reservation_minutes: number
+  remove_branding?: boolean
+}

@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #0F172A;
+  --color-btn: #2563EB;
+  --color-icon: #2563EB;
+  --color-text: #0F172A;
+  --color-bg: #FFFFFF;
+  --font-family: 'Inter', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Supprimer les bordures des inputs auto-remplis par le navigateur */
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px white inset !important;
+}
+
+/* Google Places dropdown z-index */
+.pac-container {
+  z-index: 99999 !important;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+  font-family: var(--font-family);
+  margin-top: 4px;
+}
+
+.pac-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pac-item:hover {
+  background-color: #f9fafb;
+}
+
+.pac-item-query {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Scrollbar widget */
+.overflow-y-auto::-webkit-scrollbar {
+  width: 4px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background-color: #e5e7eb;
+  border-radius: 2px;
+}
