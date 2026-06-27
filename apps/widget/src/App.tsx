@@ -9,8 +9,9 @@ declare global {
   }
 }
 
-const token   = window.TobiDriveConfig?.token   ?? mockConfig.token
-const api_url = (window.TobiDriveConfig?.api_url ?? mockConfig.api_url ?? '').replace(/\/$/, '')
+const _searchParams = new URLSearchParams(window.location.search)
+const token   = window.TobiDriveConfig?.token   ?? _searchParams.get('token')   ?? mockConfig.token
+const api_url = (window.TobiDriveConfig?.api_url ?? _searchParams.get('api_url') ?? mockConfig.api_url ?? '').replace(/\/$/, '')
 
 function applyTheme(cfg: WidgetConfig) {
   const root = document.documentElement

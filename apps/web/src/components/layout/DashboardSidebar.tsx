@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useClerk } from "@clerk/nextjs";
+import { useClerk, UserButton } from "@clerk/nextjs";
 import {
   LayoutDashboard, Calendar, Car, Users, Code2,
   Settings, LogOut, ChevronRight, MapPin, TrendingUp,
@@ -216,6 +216,10 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
           <LogOut size={15} />
           <span>{t("nav_signout")}</span>
         </button>
+      </div>
+      {/* Required by Clerk to enable openUserProfile() modal */}
+      <div className="hidden">
+        <UserButton />
       </div>
     </div>
   );

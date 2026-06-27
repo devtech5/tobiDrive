@@ -223,7 +223,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
           </Button>
 
           {searchOpen && (
-            <div className="absolute right-0 top-11 w-80 bg-white border border-border rounded-2xl shadow-xl overflow-hidden">
+            <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-[60px] sm:top-11 w-auto sm:w-80 bg-white border border-border rounded-2xl shadow-xl overflow-hidden z-50">
               <div className="p-3 border-b border-border">
                 <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-xl">
                   <Search size={13} className="text-muted-foreground flex-shrink-0" />
@@ -291,7 +291,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
           </Button>
 
           {notifOpen && (
-            <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white border border-border rounded-2xl shadow-xl overflow-hidden">
+            <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-[60px] sm:top-11 w-auto sm:w-96 bg-white border border-border rounded-2xl shadow-xl overflow-hidden z-50">
               {/* Header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <div className="flex items-center gap-2">
@@ -378,7 +378,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 top-12 w-64 bg-white border border-border rounded-2xl shadow-xl overflow-hidden">
+            <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-[60px] sm:top-12 w-auto sm:w-64 bg-white border border-border rounded-2xl shadow-xl overflow-hidden z-50">
               {/* User card */}
               <div className="px-4 py-4 border-b border-border">
                 <div className="flex items-center gap-3">

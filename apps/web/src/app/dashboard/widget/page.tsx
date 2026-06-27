@@ -5,7 +5,7 @@ import { useStore } from "@/contexts/StoreContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock } from "lucide-react";
+import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock, Monitor, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ModuleId = "vtc" | "location" | "delivery";
@@ -55,19 +55,20 @@ const MODULES: {
 export default function WidgetPage() {
   const { data } = useStore();
   const [activeModule, setActiveModule] = useState<ModuleId>("vtc");
+  const [viewMode, setViewMode] = useState<"desktop" | "mobile">("desktop");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const token = "demo-token-operator-123";
-  const modes: string[] = (data as { tenant?: { mode?: string[] } }).tenant?.mode ?? ["VTC"];
+  const token = data.tenant?.widget_token || "";
+  const modes: string[] = data.tenant?.mode ?? ["VTC"];
 
   const current = MODULES.find(m => m.id === activeModule)!;
   const isLocked = !modes.includes(current.mode);
 
-  const baseUrl = "https://tobidrive.com";
+  const baseUrl  = typeof window !== "undefined" ? window.location.origin : "https://tobidrive.com";
   const localUrl = "http://localhost:5173";
 
   const widgetUrl    = `${baseUrl}/widget/${token}${current.previewPath}`;
-  const localPreview = `${localUrl}${current.previewPath}`;
+  const localPreview = `${localUrl}${current.previewPath ? current.previewPath + "&" : "?"}token=${token}&api_url=${baseUrl}`;
 
   const iframeCode = `<iframe
   src="${widgetUrl}"
@@ -160,42 +161,90 @@ export default function WidgetPage() {
         {!isLocked && (
           <Card className="border-0 shadow-sm overflow-hidden">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <CardTitle className="text-base font-semibold">
                     Aperçu — Widget {current.label}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-0.5">{current.description}</p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={() => window.open(localPreview, "_blank")}
-                >
-                  <ExternalLink size={13} /> Plein écran
-                </Button>
+                <div className="flex items-center gap-2">
+                  {/* Toggle Desktop / Mobile */}
+                  <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+                    <button
+                      onClick={() => setViewMode("desktop")}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                        viewMode === "desktop"
+                          ? "bg-white shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Monitor size={13} /> Desktop
+                    </button>
+                    <button
+                      onClick={() => setViewMode("mobile")}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                        viewMode === "mobile"
+                          ? "bg-white shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Smartphone size={13} /> Mobile
+                    </button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => window.open(localPreview, "_blank")}
+                  >
+                    <ExternalLink size={13} /> Plein écran
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-0 bg-gray-100 dark:bg-zinc-900">
-              <div className="hidden xl:flex items-center justify-center py-8 px-6">
-                <iframe
-                  key={activeModule}
-                  src={localPreview}
-                  width="500"
-                  height="820"
-                  className="rounded-2xl shadow-xl border-0"
-                  title={`Aperçu widget ${current.label}`}
-                />
-              </div>
-              <div className="xl:hidden flex flex-col items-center justify-center py-12 px-6 text-center gap-4">
-                <p className="text-sm text-muted-foreground">
-                  L&apos;aperçu est disponible sur les grands écrans (≥ 1280px).
-                </p>
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => window.open(localPreview, "_blank")}>
-                  <ExternalLink size={13} /> Ouvrir dans un nouvel onglet
-                </Button>
-              </div>
+              {viewMode === "desktop" ? (
+                /* ── Vue Desktop ── */
+                <div className="flex items-center justify-center py-8 px-6 overflow-x-auto">
+                  <iframe
+                    key={`desktop-${activeModule}`}
+                    src={localPreview}
+                    width="500"
+                    height="820"
+                    className="rounded-2xl shadow-xl border-0 flex-shrink-0"
+                    title={`Aperçu widget ${current.label}`}
+                  />
+                </div>
+              ) : (
+                /* ── Vue Mobile — mockup téléphone ── */
+                <div className="flex items-center justify-center py-10 px-6">
+                  <div className="relative flex-shrink-0" style={{ width: 375 }}>
+                    {/* Coque téléphone */}
+                    <div className="absolute inset-0 rounded-[44px] border-[10px] border-slate-800 shadow-2xl pointer-events-none z-10" />
+                    {/* Notch */}
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-6 bg-slate-800 rounded-b-2xl z-20" />
+                    {/* Boutons latéraux */}
+                    <div className="absolute -left-3.5 top-20 w-1.5 h-8 bg-slate-700 rounded-l-sm" />
+                    <div className="absolute -left-3.5 top-32 w-1.5 h-12 bg-slate-700 rounded-l-sm" />
+                    <div className="absolute -right-3.5 top-28 w-1.5 h-14 bg-slate-700 rounded-r-sm" />
+                    {/* Écran iframe */}
+                    <div className="overflow-hidden rounded-[34px] bg-white" style={{ height: 760 }}>
+                      <iframe
+                        key={`mobile-${activeModule}`}
+                        src={localPreview}
+                        width="375"
+                        height="760"
+                        className="border-0"
+                        title={`Aperçu mobile widget ${current.label}`}
+                        style={{ display: "block" }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

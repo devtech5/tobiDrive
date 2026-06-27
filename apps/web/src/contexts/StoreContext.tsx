@@ -135,11 +135,12 @@ function normalizeCurrency(raw: string | null | undefined): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function adaptTenant(t: any): Tenant {
   return {
-    nom:   t.nom   ?? "",
-    email: t.email ?? "",
-    type:  t.type  ?? "PARTICULAR",
-    plan:  t.plan  ?? "STARTER",
-    mode:  t.mode  ?? ["VTC"],
+    nom:          t.nom          ?? "",
+    email:        t.email        ?? "",
+    type:         t.type         ?? "PARTICULAR",
+    plan:         t.plan         ?? "STARTER",
+    mode:         t.mode         ?? ["VTC"],
+    widget_token: t.widget_token ?? "",
   };
 }
 

@@ -101,11 +101,12 @@ export type AccountType = "PARTICULAR" | "COMPANY";
 export type PlanType    = "STARTER" | "PRO" | "ENTERPRISE";
 
 export interface Tenant {
-  nom:   string;       // last name (PARTICULAR) or company name (COMPANY)
-  email: string;
-  type:  AccountType;
-  plan:  PlanType;
-  mode:  string[];     // ["VTC", "LOCATION", "DELIVERY"]
+  nom:          string;
+  email:        string;
+  type:         AccountType;
+  plan:         PlanType;
+  mode:         string[];
+  widget_token: string;
 }
 
 export interface StoreData {
@@ -156,11 +157,12 @@ export const PIECE_IDENTITE_LABELS: Record<PieceIdentite, string> = {
 
 export const INITIAL_DATA: StoreData = {
   tenant: {
-    nom:   "",
-    email: "",
-    type:  "PARTICULAR",
-    plan:  "STARTER",
-    mode:  ["VTC"],
+    nom:          "",
+    email:        "",
+    type:         "PARTICULAR",
+    plan:         "STARTER",
+    mode:         ["VTC"],
+    widget_token: "",
   },
   vehicles: [
     { id: "v1", nom: "Berline Confort", type: "BERLINE", passagers: 4, bagages: 3, tarif_base: 2000, tarif_km: 500, tarif_minimum: 3000, actif: true, courses: 18 },

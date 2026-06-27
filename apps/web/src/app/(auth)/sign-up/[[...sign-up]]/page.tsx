@@ -1,18 +1,22 @@
 import { SignUp } from "@clerk/nextjs";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 export default function SignUpPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       <div className="flex flex-col items-center gap-8">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
-              <span className="text-white font-bold text-lg">T</span>
-            </div>
-            <span className="text-white text-2xl font-bold">Tobi Drive</span>
+
+        {/* Logo cliquable */}
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
+            <span className="text-white font-bold text-lg">T</span>
           </div>
-          <p className="text-slate-400 text-sm">Essai gratuit 14 jours — sans carte bancaire</p>
-        </div>
+          <span className="text-white text-2xl font-bold group-hover:text-blue-400 transition-colors">
+            Tobi Drive
+          </span>
+        </Link>
+
         <SignUp
           appearance={{
             elements: {
@@ -30,6 +34,16 @@ export default function SignUpPage() {
             },
           }}
         />
+
+        {/* Retour à l'accueil */}
+        <Link
+          href="/"
+          className="flex items-center gap-1.5 text-slate-500 hover:text-slate-300 text-sm transition-colors"
+        >
+          <ArrowLeft size={14} />
+          Retour à l'accueil
+        </Link>
+
       </div>
     </div>
   );
