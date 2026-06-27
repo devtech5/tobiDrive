@@ -159,6 +159,8 @@ function adaptSettings(s: any, tenantNom?: string): Settings {
     couleur_icones:     s.couleur_icones   ?? "#2563EB",
     paiement_chauffeur: s.paiement_chauffeur ?? true,
     paiement_en_ligne:  s.paiement_en_ligne  ?? false,
+    mode_vacances:      s.mode_vacances      ?? false,
+    msg_mode_vacances:  s.msg_mode_vacances  ?? "",
   };
 }
 
@@ -534,6 +536,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       couleur_icones:     s.couleur_icones,
       paiement_chauffeur: s.paiement_chauffeur,
       paiement_en_ligne:  s.paiement_en_ligne,
+      mode_vacances:      s.mode_vacances,
+      msg_mode_vacances:  s.msg_mode_vacances,
     }) });
   }
 

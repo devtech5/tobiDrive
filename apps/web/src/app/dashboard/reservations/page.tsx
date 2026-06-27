@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CheckCircle, XCircle, AlertCircle, Clock, Download, Play,
   User, MapPin, Car, Phone, Plus, Pencil, Trash2, Printer,
-  CalendarDays, Navigation,
+  CalendarDays, Navigation, Share2, Loader2,
 } from "lucide-react";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -200,6 +200,37 @@ export default function ReservationsPage() {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null);
+
+  // Sous-traitance
+  const [subOpen, setSubOpen] = useState(false);
+  const [subTarget, setSubTarget] = useState<Booking | null>(null);
+  const [subForm, setSubForm] = useState({ nom: "", email: "", telephone: "", message: "" });
+  const [subLoading, setSubLoading] = useState(false);
+
+  async function handleSubcontract() {
+    if (!subTarget) return;
+    if (!subForm.email && !subForm.telephone) {
+      toast.error("Renseignez un email ou un téléphone");
+      return;
+    }
+    setSubLoading(true);
+    try {
+      const res = await fetch(`/api/bookings/${subTarget.id}/subcontract`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(subForm),
+      });
+      if (!res.ok) throw new Error();
+      toast.success("Course transmise au sous-traitant");
+      setSubOpen(false);
+      setSubTarget(null);
+      setSubForm({ nom: "", email: "", telephone: "", message: "" });
+    } catch {
+      toast.error("Erreur lors de l'envoi");
+    } finally {
+      setSubLoading(false);
+    }
+  }
 
   // Auto-compute distance + price when addresses or vehicle change
   useEffect(() => {
@@ -571,7 +602,10 @@ export default function ReservationsPage() {
                   <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setDetailId(null); setDeleteTarget(activeBooking); }}>
                     <Trash2 size={13} /> Supprimer
                   </Button>
-                  <div className="flex gap-2 ml-auto">
+                  <div className="flex gap-2 ml-auto flex-wrap">
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { setSubTarget(activeBooking); setSubOpen(true); }}>
+                      <Share2 size={13} /> Sous-traiter
+                    </Button>
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printBooking(activeBooking)}>
                       <Printer size={13} /> Imprimer
                     </Button>
@@ -784,6 +818,52 @@ export default function ReservationsPage() {
             <Button variant="outline" onClick={() => setFormOpen(false)}>Annuler</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" onClick={submitForm}>
               {editingId ? "Enregistrer les modifications" : "Créer la réservation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Dialog Sous-traitance ───────────────────────────────────────────── */}
+      <Dialog open={subOpen} onOpenChange={open => { if (!open) { setSubOpen(false); setSubTarget(null); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Share2 size={16} className="text-blue-600" /> Sous-traiter la course
+            </DialogTitle>
+          </DialogHeader>
+          {subTarget && (
+            <div className="space-y-4">
+              <div className="bg-muted/40 rounded-xl p-3 text-xs space-y-1">
+                <p className="font-mono text-muted-foreground">{subTarget.id}</p>
+                <p className="font-semibold text-sm">{subTarget.client_prenom} {subTarget.client_nom}</p>
+                <p className="text-muted-foreground">{subTarget.trajet}</p>
+                <p className="font-semibold text-blue-700">{subTarget.montant.toLocaleString()} {subTarget.devise}</p>
+              </div>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label>Nom du sous-traitant</Label>
+                  <Input placeholder="Ex : Alpha Transports" value={subForm.nom} onChange={e => setSubForm(f => ({ ...f, nom: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Email <span className="text-muted-foreground font-normal">(requis pour envoi)</span></Label>
+                  <Input type="email" placeholder="contact@alpha-transports.com" value={subForm.email} onChange={e => setSubForm(f => ({ ...f, email: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Téléphone / WhatsApp</Label>
+                  <Input placeholder="+225 07 00 00 00" value={subForm.telephone} onChange={e => setSubForm(f => ({ ...f, telephone: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Message personnalisé <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
+                  <Textarea placeholder="Ex : Tarif convenu 8 500 FCFA. Merci de confirmer." value={subForm.message} onChange={e => setSubForm(f => ({ ...f, message: e.target.value }))} rows={2} className="resize-none" />
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setSubOpen(false); setSubTarget(null); }}>Annuler</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700 gap-1.5" onClick={handleSubcontract} disabled={subLoading}>
+              {subLoading ? <Loader2 size={13} className="animate-spin" /> : <Share2 size={13} />}
+              Envoyer la course
             </Button>
           </DialogFooter>
         </DialogContent>

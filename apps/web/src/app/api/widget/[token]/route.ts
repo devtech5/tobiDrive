@@ -90,6 +90,8 @@ export async function GET(
     logo_url:         s?.logo_url         ?? null,
     remove_branding:  s?.remove_branding  ?? false,
     devise:           s?.devise           ?? "XOF",
+    mode_vacances:      s?.mode_vacances      ?? false,
+    msg_mode_vacances:  s?.msg_mode_vacances  ?? null,
     paiement_chauffeur: s?.paiement_chauffeur ?? true,
     paiement_en_ligne:  s?.paiement_en_ligne  ?? false,
     country_code:     countryCode,

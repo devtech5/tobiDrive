@@ -6,7 +6,6 @@ import { useClerk } from "@clerk/nextjs";
 import {
   LayoutDashboard,
   Building2,
-  ShieldCheck,
   Layers,
   LogOut,
   ChevronRight,
@@ -50,11 +49,10 @@ function NavLink({
 }
 
 interface AdminSidebarProps {
-  pendingKyc?: number;
   pendingModes?: number;
 }
 
-export function AdminSidebar({ pendingKyc = 0, pendingModes = 0 }: AdminSidebarProps) {
+export function AdminSidebar({ pendingModes = 0 }: AdminSidebarProps) {
   const path = usePathname();
   const router = useRouter();
   const { signOut } = useClerk();
@@ -62,7 +60,6 @@ export function AdminSidebar({ pendingKyc = 0, pendingModes = 0 }: AdminSidebarP
   const NAV: NavItem[] = [
     { href: "/admin",         label: "Dashboard",            icon: LayoutDashboard },
     { href: "/admin/tenants", label: "Abonnés",              icon: Building2 },
-    { href: "/admin/kyc",     label: "KYC en attente",       icon: ShieldCheck,  badge: pendingKyc },
     { href: "/admin/modes",   label: "Changements de mode",  icon: Layers,       badge: pendingModes },
   ];
 

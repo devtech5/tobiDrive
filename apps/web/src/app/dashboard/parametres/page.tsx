@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Save, CheckCircle2, Upload, X, Building2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Save, CheckCircle2, Upload, X, Building2, Moon } from "lucide-react";
 
 // Build unique currencies from countries list
 const DEVISES = Array.from(
@@ -320,6 +321,50 @@ export default function ParametresPage() {
               </Card>
             </div>
           </div>
+
+          {/* ── Mode Vacances ── */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Moon size={16} className="text-blue-600" />
+                Mode vacances
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+                <div>
+                  <p className="text-sm font-medium">Activer le mode vacances</p>
+                  <p className="text-xs text-muted-foreground">
+                    Suspend temporairement la prise de réservations sur votre widget
+                  </p>
+                </div>
+                <Switch
+                  checked={form.mode_vacances}
+                  onCheckedChange={v => set("mode_vacances", v)}
+                />
+              </div>
+              {form.mode_vacances && (
+                <div className="space-y-1.5">
+                  <Label>Message affiché aux clients</Label>
+                  <Textarea
+                    placeholder="Ex : Nous sommes en congés jusqu'au 15 janvier. Réservations reprises le 16."
+                    value={form.msg_mode_vacances}
+                    onChange={e => set("msg_mode_vacances", e.target.value)}
+                    rows={3}
+                    className="resize-none"
+                  />
+                </div>
+              )}
+              {form.mode_vacances && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                  <Moon size={14} className="text-amber-600 flex-shrink-0" />
+                  <p className="text-xs text-amber-800">
+                    Le widget affiche votre message et bloque les nouvelles réservations.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* ── Bouton enregistrer ── */}
           <div className="flex items-center justify-between">

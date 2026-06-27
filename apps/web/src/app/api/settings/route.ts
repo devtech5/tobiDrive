@@ -56,6 +56,7 @@ export async function PUT(req: NextRequest) {
   if (raw.paiement_chauffeur     !== undefined) settingsBody.paiement_chauffeur     = Boolean(raw.paiement_chauffeur);
   if (raw.paiement_en_ligne      !== undefined) settingsBody.paiement_en_ligne      = Boolean(raw.paiement_en_ligne);
   if (raw.mode_vacances          !== undefined) settingsBody.mode_vacances          = Boolean(raw.mode_vacances);
+  if (raw.msg_mode_vacances      !== undefined) settingsBody.msg_mode_vacances      = raw.msg_mode_vacances;
   if (raw.notif_email            !== undefined) settingsBody.notif_email            = Boolean(raw.notif_email);
   if (raw.notif_sms              !== undefined) settingsBody.notif_sms              = Boolean(raw.notif_sms);
   if (raw.notif_whatsapp         !== undefined) settingsBody.notif_whatsapp         = Boolean(raw.notif_whatsapp);

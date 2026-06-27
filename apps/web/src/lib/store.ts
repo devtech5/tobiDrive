@@ -97,6 +97,8 @@ export interface Settings {
   couleur_icones: string;
   paiement_chauffeur: boolean;
   paiement_en_ligne: boolean;
+  mode_vacances: boolean;
+  msg_mode_vacances: string;
 }
 
 export type AccountType = "PARTICULAR" | "COMPANY";
@@ -177,5 +179,6 @@ export const INITIAL_DATA: StoreData = {
     devise: "XOF", pays: "CI", couleur_principale: "#0F172A",
     couleur_boutons: "#2563EB", couleur_icones: "#2563EB",
     paiement_chauffeur: true, paiement_en_ligne: false,
+    mode_vacances: false, msg_mode_vacances: "",
   },
 };
