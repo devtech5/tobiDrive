@@ -1,0 +1,631 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum AccountType {
+  PARTICULAR
+  COMPANY
+}
+
+enum OperationMode {
+  VTC
+  LOCATION
+  DELIVERY
+}
+
+enum PlanType {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum AccountStatus {
+  PENDING_KYC
+  ACTIVE
+  SUSPENDED
+}
+
+enum VehicleType {
+  BERLINE
+  VAN
+  LIMOUSINE
+  MOTO
+  TRICYCLE
+  CAMIONNETTE
+}
+
+enum DriverType {
+  CHAUFFEUR
+  LIVREUR
+}
+
+enum DriverStatus {
+  DISPONIBLE
+  EN_COURSE
+  INDISPONIBLE
+  SUSPENDU
+}
+
+enum PaymentMode {
+  ONLINE
+  DRIVER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TripType {
+  ONE_WAY
+  ROUND_TRIP
+}
+
+enum DeliveryStatus {
+  PENDING
+  ASSIGNED
+  COLLECTING
+  COLLECTED
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  RETURNED
+}
+
+enum PackageSize {
+  SMALL
+  MEDIUM
+  LARGE
+  OVERSIZED
+}
+
+enum DeliveryType {
+  STANDARD
+  EXPRESS
+}
+
+enum RentalStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CautionStatus {
+  PENDING
+  BLOCKED
+  RELEASED
+}
+
+enum SubStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotifChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum NotifStatus {
+  UNREAD
+  READ
+}
+
+enum ExtraOptionType {
+  FIXE
+  PAR_PASSAGER
+  PAR_HEURE
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id                 String        @id @default(cuid())
+  clerk_org_id       String?       @unique
+  clerk_user_id      String        @unique
+  email              String        @unique
+  nom                String
+  telephone          String?
+  phone_verified     Boolean       @default(false)
+  phone_otp          String?
+  phone_otp_expires  DateTime?
+  type               AccountType   @default(PARTICULAR)
+  mode               OperationMode[]
+  stripe_customer_id String?
+  plan               PlanType      @default(STARTER)
+  statut             AccountStatus @default(PENDING_KYC)
+  widget_token       String        @unique @default(cuid())
+  slug               String        @unique
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+
+  vehicles       Vehicle[]
+  drivers        Driver[]
+  bookings       Booking[]
+  packages       DeliveryOrder[]
+  rentals        RentalOrder[]
+  supervisors    Supervisor[]
+  settings       Settings?
+  subscription   Subscription?
+  kyc            KycDocument[]
+  forfaits       Forfait[]
+  majorations    Majoration[]
+  options        ExtraOption[]
+  promo_codes    PromoCode[]
+  notifications  Notification[]
+  mode_requests  ModeChangeRequest[]
+
+  @@map("tenants")
+}
+
+model Settings {
+  id                       String   @id @default(cuid())
+  tenant_id                String   @unique
+  url_site                 String?
+  titre                    String?
+  logo_url                 String?
+  favicon_url              String?
+  cover_url                String?
+  slogan                   String?
+  description              String?
+  // Branding
+  couleur_principale       String?
+  couleur_bouton           String?
+  couleur_icones           String?
+  couleur_texte            String?
+  couleur_fond             String?
+  police                   String?
+  police_custom_url        String?
+  // Widget
+  afficher_carte           Boolean  @default(true)
+  google_maps_key          String?
+  widget_largeur           Int      @default(500)
+  widget_hauteur           Int      @default(948)
+  // Paramètres opérationnels
+  timezone                 String   @default("Africa/Abidjan")
+  devise                   String   @default("XOF")
+  pays_restriction         String?
+  delai_reservation_minutes Int     @default(30)
+  distance_min_km          Float?
+  distance_max_km          Float?
+  zone_acceptation         Json?
+  frais_approche           Json?
+  arrondir_tarifs          Boolean  @default(false)
+  // Messages
+  msg_mode_vacances        String?
+  msg_vehicule_reserve     String?
+  // Paiements
+  paiement_chauffeur       Boolean  @default(true)
+  paiement_en_ligne        Boolean  @default(false)
+  stripe_account_id        String?
+  // Add-ons
+  mode_vacances            Boolean  @default(false)
+  remove_branding          Boolean  @default(false)
+  custom_subdomain         String?
+  custom_domain            String?
+  // Notifications
+  notif_email              Boolean  @default(true)
+  notif_sms                Boolean  @default(true)
+  notif_whatsapp           Boolean  @default(true)
+  // Réseaux sociaux
+  facebook_url             String?
+  instagram_url            String?
+  twitter_url              String?
+  whatsapp_number          String?
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("settings")
+}
+
+model Vehicle {
+  id              String        @id @default(cuid())
+  tenant_id       String
+  nom             String
+  type            VehicleType
+  module          OperationMode
+  passagers       Int?
+  bagages         Int?
+  quantite        Int           @default(1)
+  // Tarifs VTC
+  tarif_base      Float         @default(0)
+  tarif_km        Float?
+  tarif_minute    Float?
+  tarif_passager  Float?
+  tarif_minimum   Float?
+  // Tarifs Location
+  prix_jour       Float?
+  prix_semaine    Float?
+  prix_mois       Float?
+  caution         Float?
+  km_inclus       Int?
+  supplement_km   Float?
+  // Médias
+  photos          String[]
+  actif           Boolean       @default(true)
+  ordre           Int           @default(0)
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+  rentals   RentalOrder[]
+  deliveries DeliveryOrder[]
+  forfaits  Forfait[]
+
+  @@map("vehicles")
+}
+
+model Driver {
+  id              String       @id @default(cuid())
+  tenant_id       String
+  prenom          String
+  nom             String
+  telephone       String
+  email           String?
+  photo           String?
+  numero_licence  String?
+  type            DriverType   @default(CHAUFFEUR)
+  statut          DriverStatus @default(DISPONIBLE)
+  note_moyenne    Float?
+  nb_courses      Int          @default(0)
+  zone            String?
+  vehicle_types   VehicleType[]
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  tenant     Tenant          @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  bookings   Booking[]
+  deliveries DeliveryOrder[]
+
+  @@map("drivers")
+}
+
+model Supervisor {
+  id          String   @id @default(cuid())
+  tenant_id   String
+  clerk_user_id String? @unique
+  prenom      String
+  nom         String
+  email       String
+  telephone   String?
+  actif       Boolean  @default(true)
+  created_at  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("supervisors")
+}
+
+model Booking {
+  id                String        @id @default(cuid())
+  tenant_id         String
+  vehicle_id        String
+  driver_id         String?
+  // Client
+  client_prenom     String
+  client_nom        String
+  client_email      String
+  client_telephone  String
+  client_entreprise String?
+  client_notes      String?
+  // Trajet
+  depart_adresse    String
+  depart_lat        Float
+  depart_lng        Float
+  arrivee_adresse   String
+  arrivee_lat       Float
+  arrivee_lng       Float
+  distance_km       Float
+  duree_minutes     Int
+  // Tarif
+  tarif_total       Float
+  devise            String        @default("XOF")
+  paiement_mode     PaymentMode   @default(DRIVER)
+  paiement_statut   PaymentStatus @default(PENDING)
+  code_promo        String?
+  remise            Float?
+  // Options
+  passagers         Int           @default(1)
+  bagages           Int           @default(0)
+  siege_auto        Json?
+  pmr               Json?
+  options           Json?
+  // Statut
+  statut            BookingStatus @default(PENDING)
+  type_trajet       TripType      @default(ONE_WAY)
+  date_aller        DateTime
+  date_retour       DateTime?
+  // Avis client
+  note_client       Int?
+  avis_client       String?
+  avis_at           DateTime?
+  // Meta
+  numero_vol        String?
+  stripe_payment_id String?
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle Vehicle  @relation(fields: [vehicle_id], references: [id])
+  driver  Driver?  @relation(fields: [driver_id], references: [id])
+
+  @@map("bookings")
+}
+
+model DeliveryOrder {
+  id                  String         @id @default(cuid())
+  tenant_id           String
+  vehicle_id          String
+  driver_id           String?
+  // Commanditaire
+  cmd_prenom          String
+  cmd_nom             String
+  cmd_telephone       String
+  cmd_email           String
+  // Expéditeur
+  exp_prenom          String
+  exp_nom             String
+  exp_telephone       String
+  exp_adresse         String
+  exp_lat             Float
+  exp_lng             Float
+  exp_instructions    String?
+  // Destinataire
+  dest_prenom         String
+  dest_nom            String
+  dest_telephone      String
+  dest_adresse        String
+  dest_lat            Float
+  dest_lng            Float
+  dest_instructions   String?
+  // Colis
+  description         String
+  poids_kg            Float?
+  taille              PackageSize?
+  fragile             Boolean        @default(false)
+  valeur_declaree     Float?
+  photos_colis        String[]
+  // Livraison
+  date_collecte       DateTime
+  type_livraison      DeliveryType   @default(STANDARD)
+  // Preuves
+  photo_collecte      String?
+  photo_livraison     String?
+  signature           String?
+  // Tarif
+  tarif_total         Float
+  devise              String         @default("XOF")
+  paiement_mode       PaymentMode    @default(DRIVER)
+  paiement_statut     PaymentStatus  @default(PENDING)
+  // Statut
+  statut              DeliveryStatus @default(PENDING)
+  nb_tentatives       Int            @default(0)
+  created_at          DateTime       @default(now())
+  updated_at          DateTime       @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle Vehicle  @relation(fields: [vehicle_id], references: [id])
+  driver  Driver?  @relation(fields: [driver_id], references: [id])
+
+  @@map("delivery_orders")
+}
+
+model RentalOrder {
+  id                    String        @id @default(cuid())
+  tenant_id             String
+  vehicle_id            String
+  // Conducteur
+  conducteur_prenom     String
+  conducteur_nom        String
+  conducteur_telephone  String
+  conducteur_email      String?
+  conducteur_permis     String
+  // Dates et lieux
+  pickup_datetime       DateTime
+  return_datetime       DateTime
+  pickup_adresse        String
+  pickup_lat            Float
+  pickup_lng            Float
+  return_adresse        String
+  return_lat            Float
+  return_lng            Float
+  meme_lieu_retour      Boolean       @default(true)
+  // Tarif
+  duree_jours           Int
+  tarif_total           Float
+  caution               Float?
+  caution_statut        CautionStatus @default(PENDING)
+  devise                String        @default("XOF")
+  paiement_mode         PaymentMode   @default(ONLINE)
+  paiement_statut       PaymentStatus @default(PENDING)
+  // Contrat
+  contrat_pdf_url       String?
+  stripe_caution_id     String?
+  // Statut
+  statut                RentalStatus  @default(PENDING)
+  created_at            DateTime      @default(now())
+  updated_at            DateTime      @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicle_id], references: [id])
+
+  @@map("rental_orders")
+}
+
+model Forfait {
+  id          String        @id @default(cuid())
+  tenant_id   String
+  vehicle_id  String?
+  nom         String
+  depart      String
+  arrivee     String
+  depart_lat  Float?
+  depart_lng  Float?
+  arrivee_lat Float?
+  arrivee_lng Float?
+  prix        Float
+  devise      String        @default("XOF")
+  sens        String        @default("BOTH")
+  actif       Boolean       @default(true)
+  created_at  DateTime      @default(now())
+
+  tenant  Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle Vehicle? @relation(fields: [vehicle_id], references: [id])
+
+  @@map("forfaits")
+}
+
+model Majoration {
+  id          String   @id @default(cuid())
+  tenant_id   String
+  nom         String
+  type        String   @default("MULTIPLICATEUR")
+  valeur      Float
+  heure_debut String?
+  heure_fin   String?
+  jours       String[]
+  actif       Boolean  @default(true)
+  created_at  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("majorations")
+}
+
+model ExtraOption {
+  id          String          @id @default(cuid())
+  tenant_id   String
+  nom         String
+  description String?
+  prix        Float
+  type        ExtraOptionType @default(FIXE)
+  devise      String          @default("XOF")
+  icone       String?
+  ordre       Int             @default(0)
+  actif       Boolean         @default(true)
+  created_at  DateTime        @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("extra_options")
+}
+
+model PromoCode {
+  id              String   @id @default(cuid())
+  tenant_id       String
+  code            String
+  type            String   @default("PERCENT")
+  valeur          Float
+  max_utilisations Int?
+  utilisations    Int      @default(0)
+  date_expiration DateTime?
+  actif           Boolean  @default(true)
+  created_at      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@unique([tenant_id, code])
+  @@map("promo_codes")
+}
+
+model KycDocument {
+  id          String    @id @default(cuid())
+  tenant_id   String
+  type        String
+  url         String
+  statut      KycStatus @default(PENDING)
+  admin_note  String?
+  created_at  DateTime  @default(now())
+  reviewed_at DateTime?
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("kyc_documents")
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  tenant_id            String    @unique
+  stripe_sub_id        String?   @unique
+  stripe_price_id      String?
+  plan                 PlanType  @default(STARTER)
+  statut               SubStatus @default(TRIALING)
+  trial_ends_at        DateTime?
+  current_period_start DateTime?
+  current_period_end   DateTime?
+  cancelled_at         DateTime?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model Notification {
+  id         String      @id @default(cuid())
+  tenant_id  String
+  title      String
+  body       String
+  type       String
+  href       String?
+  statut     NotifStatus @default(UNREAD)
+  created_at DateTime    @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model ModeChangeRequest {
+  id           String        @id @default(cuid())
+  tenant_id    String
+  mode_actuel  OperationMode[]
+  mode_demande OperationMode[]
+  message      String?
+  statut       RequestStatus @default(PENDING)
+  admin_message String?
+  created_at   DateTime      @default(now())
+  resolved_at  DateTime?
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("mode_change_requests")
+}
