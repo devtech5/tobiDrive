@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTenant } from "@/lib/auth";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5 Mo
@@ -35,7 +30,7 @@ export async function POST(req: NextRequest) {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  const { error: upErr } = await supabaseAdmin.storage
+  const { error: upErr } = await getSupabaseAdmin().storage
     .from("documents")
     .upload(path, buffer, { contentType: file.type, upsert: true });
 
@@ -43,7 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Erreur de stockage : " + upErr.message }, { status: 502 });
   }
 
-  const { data: { publicUrl } } = supabaseAdmin.storage.from("documents").getPublicUrl(path);
+  const { data: { publicUrl } } = getSupabaseAdmin().storage.from("documents").getPublicUrl(path);
 
   return NextResponse.json({ url: publicUrl });
 }
