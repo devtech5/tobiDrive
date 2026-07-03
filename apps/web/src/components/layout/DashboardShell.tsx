@@ -7,7 +7,7 @@ import { StoreProvider, useStore } from "@/contexts/StoreContext";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { DashboardSidebar } from "./DashboardSidebar";
-import { Loader2, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { Loader2, ShieldAlert } from "lucide-react";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { loading } = useStore();
@@ -15,7 +15,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { user, isLoaded: clerkLoaded } = useUser();
   const pathname = usePathname();
   const [checking, setChecking] = useState(true);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  const emailVerified = clerkLoaded && user?.primaryEmailAddress?.verification?.status === "verified";
 
   useEffect(() => {
     fetch("/api/me")
@@ -26,9 +27,12 @@ function Shell({ children }: { children: React.ReactNode }) {
       .catch(() => setChecking(false));
   }, [router]);
 
+  // Dès que l'email est vérifié, on active le compte (PENDING_KYC → ACTIVE) — idempotent côté serveur.
   useEffect(() => {
-    if (pathname !== "/dashboard/kyc") setBannerDismissed(false);
-  }, [pathname]);
+    if (emailVerified) {
+      fetch("/api/me/activate", { method: "POST" }).catch(() => {});
+    }
+  }, [emailVerified]);
 
   if (checking) {
     return (
@@ -41,12 +45,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const emailVerified = clerkLoaded && user?.primaryEmailAddress?.verification?.status === "verified";
-  const twoFactorMissing = clerkLoaded && user?.twoFactorEnabled === false;
   const onKycPage = pathname === "/dashboard/kyc";
-
   const blockAccess = clerkLoaded && !emailVerified && !onKycPage;
-  const showSecurityBanner = emailVerified && twoFactorMissing && !onKycPage && !bannerDismissed;
 
   return (
     <div className="flex min-h-screen">
@@ -82,29 +82,6 @@ function Shell({ children }: { children: React.ReactNode }) {
                 Vérifier mon email
               </Link>
             </div>
-          </div>
-        )}
-
-        {/* Bannière persistante — 2FA non activée */}
-        {showSecurityBanner && (
-          <div className="flex-shrink-0 flex items-center gap-3 px-4 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-sm">
-            <ShieldCheck size={16} className="text-amber-500 flex-shrink-0" />
-            <span className="flex-1">
-              <strong>Sécurité recommandée :</strong> Activez la double authentification (2FA) pour mieux protéger votre compte.
-            </span>
-            <Link
-              href="/dashboard/kyc"
-              className="flex-shrink-0 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs transition-colors"
-            >
-              Activer la 2FA
-            </Link>
-            <button
-              onClick={() => setBannerDismissed(true)}
-              className="flex-shrink-0 p-1 rounded hover:bg-amber-100 transition-colors text-amber-600"
-              aria-label="Fermer"
-            >
-              <X size={14} />
-            </button>
           </div>
         )}
 
