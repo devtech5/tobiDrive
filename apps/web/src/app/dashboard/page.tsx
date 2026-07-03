@@ -145,7 +145,9 @@ export default function DashboardPage() {
   const { data } = useStore();
   const devise = data.settings.devise || "XOF";
 
-  const revenu = data.bookings.filter(b => b.statut === "completed").reduce((s, b) => s + b.montant, 0);
+  // Même définition que la page Rapport : toutes les réservations non annulées comptent dans le revenu,
+  // pas seulement celles marquées "terminées" — sinon les chiffres divergent entre les deux pages.
+  const revenu = data.bookings.filter(b => b.statut !== "cancelled").reduce((s, b) => s + b.montant, 0);
   const chauffeursDispo = data.drivers.filter(d => d.statut === "DISPONIBLE").length;
   const vehiculesActifs = data.vehicles.filter(v => v.actif).length;
   const tauxAnnulation = data.bookings.length > 0
