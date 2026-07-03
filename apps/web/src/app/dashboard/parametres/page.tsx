@@ -148,10 +148,17 @@ export default function ParametresPage() {
     if (!userLoaded || !user) return;
     setProfileFirstName(user.firstName ?? "");
     setProfileNom(data.tenant.nom);
-    fetch("/api/me").then(r => r.json()).then(({ tenant: t }) => {
+    (async () => {
+      // Si l'email vient d'être vérifié, on (ré)active le compte avant de lire son statut
+      // pour éviter d'afficher un badge "en attente" périmé (idempotent côté serveur).
+      const emailVerified = user.primaryEmailAddress?.verification?.status === "verified";
+      if (emailVerified) {
+        await fetch("/api/me/activate", { method: "POST" }).catch(() => {});
+      }
+      const { tenant: t } = await fetch("/api/me").then(r => r.json());
       if (t?.telephone) setProfileTelephone(t.telephone);
       if (t?.statut)    setKycStatus(t.statut as KycStatus);
-    });
+    })();
   }, [userLoaded, user, data.tenant.nom]);
 
   async function handleProfileAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {

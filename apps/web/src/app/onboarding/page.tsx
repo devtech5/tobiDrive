@@ -86,6 +86,7 @@ export default function OnboardingPage() {
   const [checkingTenant, setCheckingTenant] = useState(true);
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const countryTouchedRef = useRef(false);
 
   const initialCountry = getCountry("CI");
   const [form, setForm] = useState<FormData>({
@@ -125,6 +126,18 @@ export default function OnboardingPage() {
     }));
   }, [user]);
 
+  // Détecte automatiquement le pays du visiteur (en-tête géo du reverse proxy) et applique
+  // sa devise par défaut — tant que l'utilisateur n'a pas lui-même changé le pays.
+  useEffect(() => {
+    fetch("/api/geo")
+      .then(r => r.json())
+      .then(({ country }: { country: string | null }) => {
+        if (country && !countryTouchedRef.current) handleCountryChange(country);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handleLogoUpload(file: File) {
     setLogoUploading(true);
     try {
@@ -146,6 +159,7 @@ export default function OnboardingPage() {
   }
 
   function handleCountryChange(code: string) {
+    countryTouchedRef.current = true;
     const country = getCountry(code);
     setForm(f => ({
       ...f,

@@ -14,6 +14,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/track/(.*)",
   "/api/widget/(.*)",
   "/api/currency/(.*)",
+  "/api/geo",
   "/api/chauffeur/(.*)",
   "/api/webhooks/(.*)",
 ]);
