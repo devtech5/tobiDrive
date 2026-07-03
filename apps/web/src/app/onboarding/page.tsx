@@ -105,13 +105,15 @@ export default function OnboardingPage() {
   const currentCountry = getCountry(form.pays);
   const totalPrice = form.modes.reduce((sum, id) => sum + (MODES.find(m => m.id === id)?.price ?? 0), 0);
 
-  // Sécurité : un utilisateur déjà onboardé (tenant existant) n'a rien à faire ici → dashboard
+  // Sécurité : un utilisateur déjà onboardé (tenant existant) n'a rien à faire ici → dashboard.
+  // On ne redirige que sur un vrai succès (200 = tenant trouvé) : toute autre réponse (404 = pas
+  // de tenant, ou une erreur transitoire) laisse l'accès à l'onboarding plutôt que de bloquer l'utilisateur.
   useEffect(() => {
     if (!userLoaded || !user) { setCheckingTenant(false); return; }
     fetch("/api/me")
       .then(r => {
-        if (r.status === 404) setCheckingTenant(false);
-        else router.replace("/dashboard");
+        if (r.ok) router.replace("/dashboard");
+        else setCheckingTenant(false);
       })
       .catch(() => setCheckingTenant(false));
   }, [userLoaded, user, router]);
