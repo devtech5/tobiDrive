@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
-  Car, Package, MapPin,
+  Car, Package, MapPin, Building2, Globe, Upload, X,
   CheckCircle2, ArrowRight, ArrowLeft, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,13 +20,16 @@ import { formatCurrency } from "@/lib/currency";
 type Mode = "VTC" | "LOCATION" | "DELIVERY";
 
 interface FormData {
-  prenom:       string;
-  nom:          string;
-  email:        string;
-  telephone:    string;
-  modes:        Mode[];
-  pays:         string;
-  devise:       string;
+  prenom:           string;
+  nom:              string;
+  email:            string;
+  telephone:        string;
+  modes:            Mode[];
+  pays:             string;
+  devise:           string;
+  nom_organisation: string;
+  url_site:         string;
+  logo_url:         string;
 }
 
 const MODES: { id: Mode; label: string; desc: string; icon: React.ElementType; color: string; price: number }[] = [
@@ -39,7 +42,7 @@ function formatModulePrice(price: number, devise: string): string {
   return price === 0 ? "Gratuit" : formatCurrency(price, devise);
 }
 
-const STEPS = ["Votre profil", "Vos activités", "Confirmation"];
+const STEPS = ["Votre profil", "Informations générales", "Vos activités", "Confirmation"];
 
 // ─── Phone input with dial code prefix ────────────────────────────────────────
 
@@ -77,23 +80,40 @@ function PhoneInput({
 
 export default function OnboardingPage() {
   const router   = useRouter();
-  const { user } = useUser();
+  const { user, isLoaded: userLoaded } = useUser();
   const [step, setStep]       = useState(0);
   const [loading, setLoading] = useState(false);
+  const [checkingTenant, setCheckingTenant] = useState(true);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const initialCountry = getCountry("CI");
   const [form, setForm] = useState<FormData>({
-    prenom:       "",
-    nom:          "",
-    email:        "",
-    telephone:    "",
-    modes:        [],
-    pays:         "CI",
-    devise:       initialCountry.currency,
+    prenom:           "",
+    nom:              "",
+    email:            "",
+    telephone:        "",
+    modes:            [],
+    pays:             "CI",
+    devise:           initialCountry.currency,
+    nom_organisation: "",
+    url_site:         "",
+    logo_url:         "",
   });
 
   const currentCountry = getCountry(form.pays);
   const totalPrice = form.modes.reduce((sum, id) => sum + (MODES.find(m => m.id === id)?.price ?? 0), 0);
+
+  // Sécurité : un utilisateur déjà onboardé (tenant existant) n'a rien à faire ici → dashboard
+  useEffect(() => {
+    if (!userLoaded || !user) { setCheckingTenant(false); return; }
+    fetch("/api/me")
+      .then(r => {
+        if (r.status === 404) setCheckingTenant(false);
+        else router.replace("/dashboard");
+      })
+      .catch(() => setCheckingTenant(false));
+  }, [userLoaded, user, router]);
 
   // Pré-remplit prénom/email depuis Clerk (le tenant peut ensuite les modifier)
   useEffect(() => {
@@ -104,6 +124,22 @@ export default function OnboardingPage() {
       email:  f.email  || user.primaryEmailAddress?.emailAddress || "",
     }));
   }, [user]);
+
+  async function handleLogoUpload(file: File) {
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/onboarding/upload-logo", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur upload");
+      set("logo_url", json.url);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur upload logo");
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm(f => ({ ...f, [key]: value }));
@@ -133,13 +169,22 @@ export default function OnboardingPage() {
       form.email.trim().includes("@") &&
       form.telephone.trim().length >= 6
     );
-    if (step === 1) return form.modes.length >= 1;
+    if (step === 1) return form.nom_organisation.trim().length >= 2;
+    if (step === 2) return form.modes.length >= 1;
     return true;
   }
 
   async function submit() {
     setLoading(true);
     try {
+      // Synchronise le prénom/nom personnel sur le profil Clerk (identité), distinct du nom
+      // de l'organisation qui devient le nom public du tenant.
+      try {
+        await user?.update({ firstName: form.prenom.trim(), lastName: form.nom.trim() });
+      } catch {
+        // non-bloquant — le compte peut être créé même si la synchro Clerk échoue
+      }
+
       const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -165,6 +210,14 @@ export default function OnboardingPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checkingTenant) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+        <Loader2 size={28} className="animate-spin text-blue-500" />
+      </div>
+    );
   }
 
   return (
@@ -299,8 +352,93 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── Étape 1 : Activités (cards avec prix) ── */}
+          {/* ── Étape 1 : Informations générales ── */}
           {step === 1 && (
+            <div className="space-y-4">
+              <div className="flex flex-col items-center gap-3">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (file) handleLogoUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+                <div
+                  className="w-20 h-20 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-800/50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-500 transition-colors relative"
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  {form.logo_url ? (
+                    <img src={form.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
+                  ) : (
+                    <Upload size={20} className="text-slate-500" />
+                  )}
+                  {logoUploading && (
+                    <div className="absolute inset-0 bg-slate-900/70 flex items-center justify-center">
+                      <Loader2 size={16} className="animate-spin text-blue-400" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="text-xs h-7 border-slate-700 bg-slate-800 text-white hover:bg-slate-700"
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={logoUploading}
+                  >
+                    {form.logo_url ? "Changer le logo" : "Ajouter un logo"}
+                  </Button>
+                  {form.logo_url && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-xs h-7 text-red-400 hover:text-red-300"
+                      onClick={() => set("logo_url", "")}
+                    >
+                      <X size={12} className="mr-1" /> Retirer
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">Optionnel — PNG, JPG, SVG, max 5 Mo</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-slate-300 text-sm flex items-center gap-1.5">
+                  <Building2 size={13} /> Nom de l&apos;organisation *
+                </Label>
+                <Input
+                  placeholder="Koné Transfers"
+                  value={form.nom_organisation}
+                  onChange={e => set("nom_organisation", e.target.value)}
+                  className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                />
+                <p className="text-xs text-slate-500">
+                  Ce nom apparaîtra sur votre page de réservation publique et dans les emails envoyés à vos clients.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-slate-300 text-sm flex items-center gap-1.5">
+                  <Globe size={13} /> Adresse du site (optionnel)
+                </Label>
+                <Input
+                  placeholder="https://mon-site.com"
+                  value={form.url_site}
+                  onChange={e => set("url_site", e.target.value)}
+                  className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* ── Étape 2 : Activités (cards avec prix) ── */}
+          {step === 2 && (
             <div className="space-y-3">
               <p className="text-slate-400 text-sm">Sélectionnez un ou plusieurs modules. Chaque module choisi vous donne un accès illimité à ses fonctionnalités.</p>
               {MODES.map(({ id, label, desc, icon: Icon, color, price }) => {
@@ -369,14 +507,16 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── Étape 2 : Confirmation ── */}
-          {step === 2 && (
+          {/* ── Étape 3 : Confirmation ── */}
+          {step === 3 && (
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
                 {[
-                  { label: "Nom",        value: `${form.prenom} ${form.nom}`.trim() },
+                  { label: "Organisation", value: form.nom_organisation || "—" },
+                  { label: "Contact",    value: `${form.prenom} ${form.nom}`.trim() },
                   { label: "Email",      value: form.email },
                   { label: "Téléphone",  value: form.telephone ? `${currentCountry.dialCode} ${form.telephone}` : "—" },
+                  { label: "Site web",   value: form.url_site || "—" },
                   { label: "Pays",       value: `${currentCountry.flag} ${currentCountry.name}` },
                   { label: "Modules",    value: form.modes.map(m => MODES.find(x => x.id === m)?.label).join(", ") || "—" },
                   { label: "Total",      value: formatModulePrice(totalPrice, form.devise) },
