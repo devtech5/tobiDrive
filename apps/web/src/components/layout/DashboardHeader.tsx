@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useUser } from "@clerk/nextjs";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useLang, type TKey } from "@/contexts/LanguageContext";
@@ -98,7 +97,6 @@ interface DashboardHeaderProps {
 export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
   const { toggle } = useMobileNav();
   const { data } = useStore();
-  const { user } = useUser();
   const pathname = usePathname();
   const { lang, setLang, t } = useLang();
 
@@ -164,12 +162,8 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
       ).slice(0, 5)
     : [];
 
-  // Nom affiché : prénom Clerk + nom DB (particulier) ou nom société (entreprise)
   const tenant = data.tenant;
-  const firstName = user?.firstName ?? "";
-  const displayName = tenant.type === "COMPANY"
-    ? tenant.nom
-    : [firstName, tenant.nom].filter(Boolean).join(" ") || "Opérateur";
+  const displayName = tenant.nom || "Opérateur";
   const planLabel = tenant.plan;
   const operatorInitials = displayName
     .split(/\s+/)
@@ -389,9 +383,6 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
                     <p className="text-sm font-semibold truncate">{displayName}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-[10px] font-medium px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded-full border border-blue-100">{planLabel}</span>
-                      {tenant.type === "COMPANY" && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 bg-violet-50 text-violet-700 rounded-full border border-violet-100">Entreprise</span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -400,7 +391,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
               {/* Menu */}
               <div className="py-1.5">
                 {[
-                  { icon: User,       label: "Mon profil",       href: "/dashboard/profil" },
+                  { icon: User,       label: "Mon profil",       href: "/dashboard/parametres?tab=profil" },
                   { icon: Settings,   label: "Paramètres",       href: "/dashboard/parametres" },
                   { icon: Code2,      label: "Lien de réservation", href: "/dashboard/widget" },
                   { icon: BarChart2,  label: "Rapport",          href: "/dashboard/rapport" },

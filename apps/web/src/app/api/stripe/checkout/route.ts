@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 
 const PRICE_MAP: Record<string, string | undefined> = {
@@ -22,6 +22,7 @@ export async function POST(req: Request) {
 
   const priceId = PRICE_MAP[plan]!;
   const appUrl  = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const stripe  = getStripe();
 
   let customerId = tenant.stripe_customer_id;
 

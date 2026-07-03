@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 export async function POST() {
   const { tenant, error } = await requireTenant();
   if (error) return error;
+
+  const stripe = getStripe();
 
   if (!tenant.stripe_customer_id) {
     return NextResponse.json(

@@ -107,6 +107,7 @@ export type PlanType    = "STARTER" | "PRO" | "ENTERPRISE";
 export interface Tenant {
   nom:          string;
   email:        string;
+  telephone:    string | null;
   type:         AccountType;
   plan:         PlanType;
   mode:         string[];
@@ -163,6 +164,7 @@ export const INITIAL_DATA: StoreData = {
   tenant: {
     nom:          "",
     email:        "",
+    telephone:    null,
     type:         "PARTICULAR",
     plan:         "STARTER",
     mode:         ["VTC"],

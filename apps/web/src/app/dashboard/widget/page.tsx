@@ -7,7 +7,7 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock, Share2 } from "lucide-react";
+import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock, Share2, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ModuleId = "vtc" | "location" | "livraison";
@@ -22,6 +22,9 @@ interface Module {
   bg:          string;
   border:      string;
   query:       string;
+  // Le widget embarqué ne sait aujourd'hui gérer que le flow VTC — les autres modules
+  // ne doivent pas afficher de lien de réservation partageable tant qu'ils ne sont pas construits.
+  implemented: boolean;
 }
 
 const MODULES: Module[] = [
@@ -35,6 +38,7 @@ const MODULES: Module[] = [
     bg:          "bg-blue-50",
     border:      "border-blue-200",
     query:       "",
+    implemented: true,
   },
   {
     id:          "location",
@@ -46,6 +50,7 @@ const MODULES: Module[] = [
     bg:          "bg-violet-50",
     border:      "border-violet-200",
     query:       "?module=location",
+    implemented: false,
   },
   {
     id:          "livraison",
@@ -57,6 +62,7 @@ const MODULES: Module[] = [
     bg:          "bg-emerald-50",
     border:      "border-emerald-200",
     query:       "?module=livraison",
+    implemented: false,
   },
 ];
 
@@ -145,13 +151,25 @@ export default function LiensReservationPage() {
                           Module non activé
                         </Badge>
                       )}
+                      {!locked && !mod.implemented && (
+                        <Badge variant="outline" className="text-xs text-amber-600 border-amber-200 gap-1">
+                          <Clock size={10} /> Bientôt disponible
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground">{mod.description}</p>
                   </div>
                 </div>
 
+                {/* Module pas encore disponible dans le widget */}
+                {!locked && !mod.implemented && (
+                  <p className="text-xs text-muted-foreground">
+                    La réservation en ligne pour ce module est en cours de développement. Le module est activé sur votre compte, mais aucun lien de réservation n&apos;est disponible pour le moment.
+                  </p>
+                )}
+
                 {/* Lien */}
-                {!locked && token && (
+                {!locked && mod.implemented && token && (
                   <>
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
                       <p className="flex-1 text-xs font-mono text-muted-foreground truncate">

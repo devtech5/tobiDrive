@@ -44,6 +44,7 @@ export async function PUT(req: NextRequest) {
   if (raw.google_maps_key        !== undefined) settingsBody.google_maps_key        = raw.google_maps_key;
   if (raw.timezone               !== undefined) settingsBody.timezone               = raw.timezone;
   if (raw.devise                 !== undefined) settingsBody.devise                 = raw.devise;
+  if (raw.pays                   !== undefined) settingsBody.pays                   = raw.pays;
   if (raw.pays_restriction       !== undefined) settingsBody.pays_restriction       = raw.pays_restriction;
   if (raw.delai_reservation_minutes !== undefined) settingsBody.delai_reservation_minutes = Number(raw.delai_reservation_minutes);
   if (raw.distance_min_km        !== undefined) settingsBody.distance_min_km        = raw.distance_min_km !== null ? Number(raw.distance_min_km) : null;

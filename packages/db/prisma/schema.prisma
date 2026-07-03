@@ -190,8 +190,32 @@ model Tenant {
   promo_codes    PromoCode[]
   notifications  Notification[]
   mode_requests  ModeChangeRequest[]
+  payment_gateways PaymentGateway[]
 
   @@map("tenants")
+}
+
+enum PaymentGatewayType {
+  PAYSTACK
+  AFRIBAPAY
+  PAYTECH
+}
+
+model PaymentGateway {
+  id              String             @id @default(cuid())
+  tenant_id       String
+  type            PaymentGatewayType
+  actif           Boolean            @default(false)
+  sandbox         Boolean            @default(true)
+  titre           String?
+  credentials_enc String?
+  created_at      DateTime           @default(now())
+  updated_at      DateTime           @updatedAt
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@unique([tenant_id, type])
+  @@map("payment_gateways")
 }
 
 model Settings {
@@ -220,6 +244,7 @@ model Settings {
   // Paramètres opérationnels
   timezone                 String   @default("Africa/Abidjan")
   devise                   String   @default("XOF")
+  pays                     String?
   pays_restriction         String?
   delai_reservation_minutes Int     @default(30)
   distance_min_km          Float?

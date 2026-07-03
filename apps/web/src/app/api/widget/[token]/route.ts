@@ -72,6 +72,10 @@ export async function GET(
         where: { actif: true },
         orderBy: { ordre: "asc" },
       },
+      payment_gateways: {
+        where: { actif: true },
+        select: { id: true },
+      },
     },
   });
 
@@ -80,8 +84,10 @@ export async function GET(
   }
 
   const s = tenant.settings;
-  const countryCode = s?.pays_restriction ?? "CI";
+  const countryCode = s?.pays ?? s?.pays_restriction ?? "CI";
   const mapCenter   = COUNTRY_MAP_CENTER[countryCode] ?? COUNTRY_MAP_CENTER["CI"];
+  // Le paiement en ligne dépend désormais des passerelles réellement connectées, plus d'un simple interrupteur manuel
+  const paiementEnLigne = !!s?.stripe_account_id || tenant.payment_gateways.length > 0;
 
   const config = {
     token,
@@ -93,7 +99,7 @@ export async function GET(
     mode_vacances:      s?.mode_vacances      ?? false,
     msg_mode_vacances:  s?.msg_mode_vacances  ?? null,
     paiement_chauffeur: s?.paiement_chauffeur ?? true,
-    paiement_en_ligne:  s?.paiement_en_ligne  ?? false,
+    paiement_en_ligne:  paiementEnLigne,
     country_code:     countryCode,
     map_center:       mapCenter,
     delai_reservation_minutes: s?.delai_reservation_minutes ?? 30,

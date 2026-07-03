@@ -1,83 +1,337 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { Settings } from "@/lib/store";
-import { COUNTRIES, getCountry } from "@/lib/countries";
+import { getCountry } from "@/lib/countries";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { GATEWAY_META, type GatewayType } from "@/lib/payment-gateways";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Save, CheckCircle2, Upload, X, Building2, Moon, Layers } from "lucide-react";
+  Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
+  Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
+  User, Phone, Camera, AlertCircle, ChevronRight, Trash2,
+} from "lucide-react";
 
-// Build unique currencies from countries list
-const DEVISES = Array.from(
-  new Map(COUNTRIES.map(c => [c.currency, { value: c.currency, label: c.currencyLabel }])).values()
-);
+const SUPPORT_EMAIL = "support@tobidrive.com";
 
-// Build unique timezones from countries list
-const TIMEZONES = Array.from(new Set(COUNTRIES.map(c => c.timezone)));
+interface GatewayStatus {
+  type: GatewayType;
+  actif: boolean;
+  sandbox: boolean;
+  titre: string;
+  values: Record<string, string | boolean>;
+}
 
-const ALL_MODES = [
-  { value: "VTC",      label: "VTC (Véhicule avec Chauffeur)" },
-  { value: "LOCATION", label: "Location de véhicules" },
-  { value: "DELIVERY", label: "Livraison" },
+interface GatewayForm {
+  titre: string;
+  sandbox: boolean;
+  values: Record<string, string>;
+}
+
+const TABS = [
+  { value: "profil",        label: "Profil",        icon: User },
+  { value: "general",       label: "Général",       icon: Building2 },
+  { value: "paiements",     label: "Paiements",      icon: Wallet },
+  { value: "disponibilite", label: "Disponibilité",  icon: Moon },
+  { value: "modules",       label: "Modules",        icon: Layers },
 ] as const;
+type TabValue = typeof TABS[number]["value"];
 
-const MODE_BADGE_LABELS: Record<string, string> = {
-  VTC:      "VTC",
-  LOCATION: "Location",
-  DELIVERY: "Livraison",
+type KycStatus = "PENDING_KYC" | "ACTIVE" | "SUSPENDED";
+
+const KYC_CONFIG: Record<KycStatus, { label: string; color: string; bg: string }> = {
+  PENDING_KYC: { label: "Vérification en attente", color: "text-amber-700",   bg: "bg-amber-50 border-amber-200" },
+  ACTIVE:      { label: "Compte vérifié",           color: "text-emerald-700", bg: "bg-emerald-50 border-emerald-200" },
+  SUSPENDED:   { label: "Compte suspendu",          color: "text-red-700",     bg: "bg-red-50 border-red-200" },
 };
 
-interface ModeChangeRequest {
-  id: string;
-  statut: string;
-  mode_demande: string[];
-  created_at: string;
+const MODULE_INFO = [
+  {
+    value: "VTC",
+    label: "VTC",
+    description: "Véhicule avec chauffeur",
+    icon: Car,
+    advantages: [
+      "Réservations avec calcul tarifaire automatique",
+      "Suivi GPS en temps réel du chauffeur",
+      "Gestion des chauffeurs, forfaits et majorations",
+      "Notifications email, SMS et WhatsApp automatiques",
+    ],
+  },
+  {
+    value: "LOCATION",
+    label: "Location",
+    description: "Location de véhicules",
+    icon: KeyRound,
+    advantages: [
+      "Calendrier de disponibilité par véhicule",
+      "Gestion des cautions via Stripe",
+      "Contrat de location PDF généré automatiquement",
+      "Tarifs jour / semaine / mois avec km inclus",
+    ],
+  },
+  {
+    value: "DELIVERY",
+    label: "Livraison",
+    description: "Livraison de colis",
+    icon: Package,
+    advantages: [
+      "Suivi de livraison en temps réel",
+      "Preuves de livraison : photos et signature électronique",
+      "Gestion multi-livreurs et affectation des commandes",
+      "Statuts détaillés (collecte, transit, livré)",
+    ],
+  },
+] as const;
+
+interface StripeConnectStatus {
+  connected: boolean;
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
 }
 
 export default function ParametresPage() {
-  const { data, saveSettings } = useStore();
+  const { data, saveSettings, refresh } = useStore();
+  const { user, isLoaded: userLoaded } = useUser();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [form, setForm] = useState<Settings>(data.settings);
   const [dirty, setDirty] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
-  const [modeDialogOpen, setModeDialogOpen] = useState(false);
-  const [pendingModeRequest, setPendingModeRequest] = useState<ModeChangeRequest | null>(null);
-  const [selectedModes, setSelectedModes] = useState<string[]>([]);
-  const [modeMessage, setModeMessage] = useState("");
-  const [modeSubmitting, setModeSubmitting] = useState(false);
+  const [connectStatus, setConnectStatus] = useState<StripeConnectStatus | null>(null);
+  const [connectActionLoading, setConnectActionLoading] = useState(false);
+
+  // ── Profil ──
+  const [profileFirstName, setProfileFirstName] = useState("");
+  const [profileNom, setProfileNom] = useState("");
+  const [profileTelephone, setProfileTelephone] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileDirty, setProfileDirty] = useState(false);
+  const profileAvatarRef = useRef<HTMLInputElement>(null);
+  const [profileAvatarUploading, setProfileAvatarUploading] = useState(false);
+  const [kycStatus, setKycStatus] = useState<KycStatus>("PENDING_KYC");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const [gateways, setGateways] = useState<GatewayStatus[]>([]);
+  const [expandedGateway, setExpandedGateway] = useState<string | null>(null);
+  const [gatewayForms, setGatewayForms] = useState<Record<string, GatewayForm>>({});
+  const [gatewaySaving, setGatewaySaving] = useState<string | null>(null);
+
+  const tabParam = searchParams.get("tab");
+  const activeTab: TabValue = TABS.some(t => t.value === tabParam) ? (tabParam as TabValue) : "general";
+
+  function handleTabChange(value: string) {
+    router.replace(`/dashboard/parametres?tab=${value}`, { scroll: false });
+  }
 
   useEffect(() => {
     setForm(data.settings);
   }, [data.settings]);
 
-  const fetchModeRequest = useCallback(async () => {
+  useEffect(() => {
+    if (!userLoaded || !user) return;
+    setProfileFirstName(user.firstName ?? "");
+    setProfileNom(data.tenant.nom);
+    fetch("/api/me").then(r => r.json()).then(({ tenant: t }) => {
+      if (t?.telephone) setProfileTelephone(t.telephone);
+      if (t?.statut)    setKycStatus(t.statut as KycStatus);
+    });
+  }, [userLoaded, user, data.tenant.nom]);
+
+  async function handleProfileAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { toast.error("Image trop volumineuse (max 10 Mo)"); return; }
+    setProfileAvatarUploading(true);
     try {
-      const res = await fetch("/api/me/modes");
+      await user?.setProfileImage({ file });
+      toast.success("Photo de profil mise à jour");
+    } catch {
+      toast.error("Erreur lors du changement de photo");
+    } finally {
+      setProfileAvatarUploading(false);
+      if (profileAvatarRef.current) profileAvatarRef.current.value = "";
+    }
+  }
+
+  async function saveProfile() {
+    setProfileSaving(true);
+    try {
+      await user?.update({ firstName: profileFirstName });
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nom: profileNom, telephone: profileTelephone }),
+      });
+      if (!res.ok) throw new Error();
+      await refresh();
+      setProfileDirty(false);
+      toast.success("Profil enregistré");
+    } catch {
+      toast.error("Erreur lors de la sauvegarde");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true);
+    try {
+      await user?.delete();
+      router.push("/");
+    } catch {
+      toast.error("Erreur lors de la suppression du compte");
+      setDeletingAccount(false);
+    }
+  }
+
+  const fetchConnectStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/stripe/connect/status");
       if (!res.ok) return;
-      const data = await res.json();
-      setPendingModeRequest(data);
+      setConnectStatus(await res.json());
     } catch {
       // silent
     }
   }, []);
 
   useEffect(() => {
-    fetchModeRequest();
-  }, [fetchModeRequest]);
+    fetchConnectStatus();
+  }, [fetchConnectStatus]);
+
+  useEffect(() => {
+    const flag = searchParams.get("stripe_connect");
+    if (!flag) return;
+    if (flag === "return") {
+      toast.success("Configuration Stripe mise à jour");
+    } else if (flag === "refresh") {
+      toast.info("Le lien Stripe a expiré, veuillez réessayer");
+    }
+    fetchConnectStatus();
+    router.replace("/dashboard/parametres?tab=paiements");
+  }, [searchParams, fetchConnectStatus, router]);
+
+  const fetchGateways = useCallback(async () => {
+    try {
+      const res = await fetch("/api/payment-gateways");
+      if (!res.ok) return;
+      setGateways(await res.json());
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchGateways();
+  }, [fetchGateways]);
+
+  function gatewayForm(type: GatewayType): GatewayForm {
+    const status = gateways.find(g => g.type === type);
+    return gatewayForms[type] ?? { titre: status?.titre ?? "", sandbox: status?.sandbox ?? true, values: {} };
+  }
+
+  function setGatewayTitre(type: GatewayType, titre: string) {
+    setGatewayForms(prev => ({ ...prev, [type]: { ...gatewayForm(type), titre } }));
+  }
+
+  function setGatewaySandbox(type: GatewayType, sandbox: boolean) {
+    setGatewayForms(prev => ({ ...prev, [type]: { ...gatewayForm(type), sandbox } }));
+  }
+
+  function setGatewayValue(type: GatewayType, key: string, value: string) {
+    const f = gatewayForm(type);
+    setGatewayForms(prev => ({ ...prev, [type]: { ...f, values: { ...f.values, [key]: value } } }));
+  }
+
+  function upsertGatewayState(json: GatewayStatus) {
+    setGateways(prev => prev.some(g => g.type === json.type)
+      ? prev.map(g => g.type === json.type ? json : g)
+      : [...prev, json]);
+  }
+
+  async function toggleGateway(type: GatewayType, actif: boolean) {
+    try {
+      const res = await fetch(`/api/payment-gateways/${type}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actif }),
+      });
+      if (!res.ok) throw new Error();
+      upsertGatewayState(await res.json());
+      toast.success(actif ? "Passerelle activée" : "Passerelle désactivée");
+    } catch {
+      toast.error("Erreur lors de la mise à jour");
+    }
+  }
+
+  async function saveGatewayKeys(type: GatewayType) {
+    setGatewaySaving(type);
+    try {
+      const f = gatewayForm(type);
+      const res = await fetch(`/api/payment-gateways/${type}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titre:   f.titre,
+          sandbox: f.sandbox,
+          values:  f.values,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      upsertGatewayState(json);
+      setGatewayForms(prev => ({ ...prev, [type]: { titre: json.titre, sandbox: json.sandbox, values: {} } }));
+      toast.success("Identifiants enregistrés");
+    } catch {
+      toast.error("Erreur lors de l'enregistrement");
+    } finally {
+      setGatewaySaving(null);
+    }
+  }
+
+  async function handleConnectStripe() {
+    setConnectActionLoading(true);
+    try {
+      const res = await fetch("/api/stripe/connect", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur Stripe");
+      window.location.href = json.url;
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur lors de la connexion à Stripe");
+      setConnectActionLoading(false);
+    }
+  }
+
+  async function handleOpenStripeDashboard() {
+    setConnectActionLoading(true);
+    try {
+      const res = await fetch("/api/stripe/connect/login-link", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur Stripe");
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      setConnectActionLoading(false);
+    }
+  }
 
   async function handleLogoUpload(file: File) {
     setLogoUploading(true);
@@ -101,61 +355,13 @@ export default function ParametresPage() {
     setDirty(true);
   }
 
-  function handleCountryChange(code: string) {
-    const country = getCountry(code);
-    setForm(prev => ({
-      ...prev,
-      pays:     code,
-      devise:   country.currency,
-      timezone: country.timezone,
-    }));
-    setDirty(true);
-  }
-
   function submit() {
     saveSettings(form);
     setDirty(false);
     toast.success("Paramètres enregistrés");
   }
 
-  function openModeDialog() {
-    setSelectedModes([...data.tenant.mode]);
-    setModeMessage("");
-    setModeDialogOpen(true);
-  }
-
-  function toggleMode(mode: string) {
-    setSelectedModes(prev =>
-      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
-    );
-  }
-
-  async function handleModeSubmit() {
-    if (selectedModes.length === 0) {
-      toast.error("Sélectionnez au moins un mode");
-      return;
-    }
-    setModeSubmitting(true);
-    try {
-      const res = await fetch("/api/me/modes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode_demande: selectedModes, message: modeMessage || undefined }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Erreur");
-      toast.success("Demande envoyée — en attente de validation");
-      setPendingModeRequest(json);
-      setModeDialogOpen(false);
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setModeSubmitting(false);
-    }
-  }
-
   const currentCountry = getCountry(form.pays || "CI");
-  const currencyChanged = form.devise !== currentCountry.currency;
 
   return (
     <>
@@ -163,399 +369,710 @@ export default function ParametresPage() {
       <div className="flex-1 p-4 sm:p-6">
         <div className="max-w-6xl mx-auto space-y-6">
 
-          {/* ── Identité de l'organisation ── */}
-          <Card className="border-0 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Building2 size={16} className="text-blue-600" />
-                Identité de l&apos;organisation
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col sm:flex-row gap-6 items-start">
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
+            <TabsList className="w-full sm:w-auto overflow-x-auto">
+              {TABS.map(({ value, label, icon: Icon }) => (
+                <TabsTrigger key={value} value={value} className="gap-1.5">
+                  <Icon size={14} />
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-                {/* Logo upload */}
-                <div className="flex flex-col items-center gap-3 flex-shrink-0">
-                  <div
-                    className="w-24 h-24 rounded-2xl border-2 border-dashed border-border bg-muted/30 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-400 transition-colors relative"
-                    onClick={() => logoInputRef.current?.click()}
-                  >
-                    {form.logo_url ? (
-                      <img src={form.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
-                    ) : (
-                      <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                        <Upload size={20} />
-                        <span className="text-[10px] text-center leading-tight">Ajouter<br/>un logo</span>
-                      </div>
-                    )}
-                    {logoUploading && (
-                      <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
-                        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs h-7 px-2"
-                      onClick={() => logoInputRef.current?.click()}
-                      disabled={logoUploading}
-                    >
-                      <Upload size={11} className="mr-1" />
-                      {form.logo_url ? "Changer" : "Uploader"}
-                    </Button>
-                    {form.logo_url && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-xs h-7 px-2 text-red-500 hover:text-red-600"
-                        onClick={() => set("logo_url", "")}
-                      >
-                        <X size={11} />
-                      </Button>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground text-center">PNG, JPG, SVG<br/>max 5 Mo</p>
-                  <input
-                    ref={logoInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    className="hidden"
-                    onChange={e => {
-                      const file = e.target.files?.[0];
-                      if (file) handleLogoUpload(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </div>
-
-                {/* Nom organisation */}
-                <div className="flex-1 space-y-3 w-full">
-                  <div className="space-y-1.5">
-                    <Label>Nom de l&apos;organisation</Label>
-                    <Input
-                      placeholder="Ex : Koné Transfers"
-                      value={form.nom_organisation}
-                      onChange={e => set("nom_organisation", e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Ce nom apparaît en haut de votre page de réservation et dans les emails envoyés aux clients.
-                    </p>
-                  </div>
-
-                  {/* Aperçu mini reserve page */}
-                  {(form.nom_organisation || form.logo_url) && (
-                    <div className="rounded-xl border border-border p-3 bg-[#0F172A] flex items-center gap-3">
-                      {form.logo_url ? (
-                        <img src={form.logo_url} alt="Logo" className="h-8 w-auto object-contain flex-shrink-0" />
+            {/* ── Profil ── */}
+            <TabsContent value="profil" className="space-y-6 mt-6 max-w-3xl">
+              <Card className="border-0 shadow-sm">
+                <CardContent className="p-6">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <div className="relative flex-shrink-0">
+                      <input
+                        ref={profileAvatarRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        hidden
+                        onChange={handleProfileAvatarChange}
+                      />
+                      {user?.imageUrl ? (
+                        <img src={user.imageUrl} alt="avatar" className="w-20 h-20 rounded-2xl object-cover" />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                          {form.nom_organisation.charAt(0).toUpperCase()}
+                        <div className="w-20 h-20 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-2xl font-bold">
+                          {([profileFirstName, profileNom].filter(Boolean).join(" ") || "Opérateur")
+                            .split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "OP"}
                         </div>
                       )}
-                      <span className="text-white text-sm font-bold truncate">{form.nom_organisation}</span>
-                      <span className="ml-auto text-[10px] text-white/30 flex-shrink-0">Aperçu lien de réservation</span>
+                      <button
+                        onClick={() => profileAvatarRef.current?.click()}
+                        disabled={profileAvatarUploading}
+                        className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white border-2 border-border shadow-sm flex items-center justify-center hover:bg-muted/50 transition-colors disabled:opacity-50"
+                      >
+                        {profileAvatarUploading
+                          ? <Loader2 size={11} className="animate-spin text-muted-foreground" />
+                          : <Camera size={12} className="text-muted-foreground" />
+                        }
+                      </button>
                     </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* ── Ligne 1 : Infos générales + Charte graphique ── */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-
-            {/* Informations générales */}
-            <Card className="border-0 shadow-sm">
-              <CardHeader><CardTitle className="text-base">Informations générales</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label>URL de votre site</Label>
-                    <Input placeholder="https://mon-site.com" value={form.url_site} onChange={e => set("url_site", e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Titre du formulaire</Label>
-                    <Input value={form.titre} onChange={e => set("titre", e.target.value)} />
-                  </div>
-                </div>
-
-                {/* Pays → auto-fill devise + timezone */}
-                <div className="space-y-1.5">
-                  <Label>Pays d&apos;exploitation</Label>
-                  <select
-                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-border bg-background outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                    value={form.pays || "CI"}
-                    onChange={e => handleCountryChange(e.target.value)}
-                  >
-                    {COUNTRIES.map(c => (
-                      <option key={c.code} value={c.code}>
-                        {c.flag} {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-muted-foreground">
-                    Définit automatiquement la devise ({currentCountry.currency}) et le fuseau horaire ({currentCountry.timezone})
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label>Devise</Label>
-                    <select
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-border bg-background outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      value={form.devise}
-                      onChange={e => set("devise", e.target.value)}
-                    >
-                      {DEVISES.map(d => (
-                        <option key={d.value} value={d.value}>{d.label}</option>
-                      ))}
-                    </select>
-                    {!currencyChanged && (
-                      <p className="text-xs text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 size={11} /> Correspondant à {currentCountry.flag} {currentCountry.name}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label>Fuseau horaire</Label>
-                    <select
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-border bg-background outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                      value={form.timezone}
-                      onChange={e => set("timezone", e.target.value)}
-                    >
-                      {TIMEZONES.map(tz => <option key={tz} value={tz}>{tz}</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-muted/40 border border-border p-3 flex items-center gap-3">
-                  <span className="text-2xl leading-none">{currentCountry.flag}</span>
-                  <div>
-                    <p className="text-xs font-medium text-foreground">{currentCountry.name} — Format téléphone</p>
-                    <p className="text-sm font-mono text-muted-foreground">{currentCountry.dialCode} {currentCountry.phoneFormat}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Charte graphique + Paiements */}
-            <div className="space-y-6">
-              <Card className="border-0 shadow-sm">
-                <CardHeader><CardTitle className="text-base">Charte graphique</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {([
-                      { label: "Couleur principale", field: "couleur_principale" as const },
-                      { label: "Couleur boutons", field: "couleur_boutons" as const },
-                      { label: "Couleur icônes", field: "couleur_icones" as const },
-                    ]).map(({ label, field }) => (
-                      <div key={field} className="space-y-1.5">
-                        <Label>{label}</Label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={form[field]}
-                            onChange={e => set(field, e.target.value)}
-                            className="w-10 h-10 rounded-lg border border-border cursor-pointer"
-                          />
-                          <Input
-                            value={form[field]}
-                            onChange={e => set(field, e.target.value)}
-                            className="flex-1 font-mono text-sm"
-                            placeholder="#2563EB"
-                          />
-                        </div>
+                    <div className="flex-1 text-center sm:text-left">
+                      <h2 className="text-lg font-bold">
+                        {[profileFirstName, profileNom].filter(Boolean).join(" ") || "Opérateur"}
+                      </h2>
+                      {user?.primaryEmailAddress?.emailAddress && (
+                        <p className="text-sm text-muted-foreground">{user.primaryEmailAddress.emailAddress}</p>
+                      )}
+                      <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2">
+                        <Link href="/dashboard/abonnement">
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 font-medium cursor-pointer hover:bg-violet-100 transition-colors flex items-center gap-1">
+                            Plan {data.tenant.plan} <ChevronRight size={10} />
+                          </span>
+                        </Link>
                       </div>
-                    ))}
-                  </div>
+                    </div>
 
-                  <div className="rounded-xl border border-border p-4 space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Aperçu</p>
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_principale }} />
-                      <div className="flex-1 h-9 rounded-lg flex items-center justify-center text-white text-sm font-medium" style={{ backgroundColor: form.couleur_boutons }}>
-                        Réserver
-                      </div>
-                      <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_icones }} />
+                    <div className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium flex-shrink-0", KYC_CONFIG[kycStatus].bg, KYC_CONFIG[kycStatus].color)}>
+                      <AlertCircle size={13} />
+                      {KYC_CONFIG[kycStatus].label}
                     </div>
                   </div>
                 </CardContent>
               </Card>
+
+              <Card className="border-0 shadow-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <User size={16} className="text-blue-600" /> Informations générales
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label>Prénom</Label>
+                      <Input
+                        placeholder="Kouamé"
+                        value={profileFirstName}
+                        onChange={e => { setProfileFirstName(e.target.value); setProfileDirty(true); }}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Nom</Label>
+                      <Input
+                        placeholder="Bamba"
+                        value={profileNom}
+                        onChange={e => { setProfileNom(e.target.value); setProfileDirty(true); }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="flex items-center gap-1.5"><Phone size={12} /> Téléphone</Label>
+                    <Input
+                      placeholder="+225 07 00 00 00 00"
+                      value={profileTelephone}
+                      onChange={e => { setProfileTelephone(e.target.value); setProfileDirty(true); }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    {profileDirty && <p className="text-xs text-amber-600 font-medium">● Modifications non enregistrées</p>}
+                    <Button
+                      className={cn("gap-2 bg-blue-600 hover:bg-blue-700 ml-auto", !profileDirty && "opacity-60")}
+                      onClick={saveProfile}
+                      disabled={!profileDirty || profileSaving}
+                    >
+                      {profileSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                      Enregistrer
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border border-red-100 shadow-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base text-red-600 flex items-center gap-2">
+                    <AlertCircle size={16} /> Zone de danger
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium">Supprimer le compte</p>
+                      <p className="text-xs text-muted-foreground">Action irréversible — toutes vos données seront supprimées définitivement.</p>
+                    </div>
+                    {!showDeleteConfirm && (
+                      <Button size="sm" variant="outline"
+                        className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
+                        onClick={() => setShowDeleteConfirm(true)}>
+                        <Trash2 size={13} /> Supprimer
+                      </Button>
+                    )}
+                  </div>
+
+                  {showDeleteConfirm && (
+                    <div className="mt-4 space-y-3 border-t border-red-100 pt-4">
+                      <p className="text-sm text-red-600">
+                        Tapez <strong>SUPPRIMER</strong> pour confirmer la suppression définitive de votre compte :
+                      </p>
+                      <Input
+                        value={deleteText}
+                        onChange={e => setDeleteText(e.target.value)}
+                        placeholder="SUPPRIMER"
+                        className="border-red-200 focus-visible:ring-red-200 max-w-[240px]"
+                      />
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm"
+                          onClick={() => { setShowDeleteConfirm(false); setDeleteText(""); }}>
+                          Annuler
+                        </Button>
+                        <Button size="sm" className="bg-red-600 hover:bg-red-700 gap-1.5"
+                          disabled={deleteText !== "SUPPRIMER" || deletingAccount}
+                          onClick={handleDeleteAccount}>
+                          {deletingAccount ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                          Supprimer définitivement
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── Général ── */}
+            <TabsContent value="general" className="space-y-6 mt-6">
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Building2 size={16} className="text-blue-600" />
+                    Identité de l&apos;organisation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-col sm:flex-row gap-6 items-start">
+
+                    {/* Logo upload */}
+                    <div className="flex flex-col items-center gap-3 flex-shrink-0">
+                      <div
+                        className="w-24 h-24 rounded-2xl border-2 border-dashed border-border bg-muted/30 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-400 transition-colors relative"
+                        onClick={() => logoInputRef.current?.click()}
+                      >
+                        {form.logo_url ? (
+                          <img src={form.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
+                        ) : (
+                          <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                            <Upload size={20} />
+                            <span className="text-[10px] text-center leading-tight">Ajouter<br/>un logo</span>
+                          </div>
+                        )}
+                        {logoUploading && (
+                          <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+                            <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-xs h-7 px-2"
+                          onClick={() => logoInputRef.current?.click()}
+                          disabled={logoUploading}
+                        >
+                          <Upload size={11} className="mr-1" />
+                          {form.logo_url ? "Changer" : "Uploader"}
+                        </Button>
+                        {form.logo_url && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-xs h-7 px-2 text-red-500 hover:text-red-600"
+                            onClick={() => set("logo_url", "")}
+                          >
+                            <X size={11} />
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-muted-foreground text-center">PNG, JPG, SVG<br/>max 5 Mo</p>
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        className="hidden"
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          if (file) handleLogoUpload(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </div>
+
+                    {/* Nom organisation */}
+                    <div className="flex-1 space-y-3 w-full">
+                      <div className="space-y-1.5">
+                        <Label>Nom de l&apos;organisation</Label>
+                        <Input
+                          placeholder="Ex : Koné Transfers"
+                          value={form.nom_organisation}
+                          onChange={e => set("nom_organisation", e.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Ce nom apparaît en haut de votre page de réservation et dans les emails envoyés aux clients.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label>URL de votre site</Label>
+                          <Input placeholder="https://mon-site.com" value={form.url_site} onChange={e => set("url_site", e.target.value)} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Titre du formulaire</Label>
+                          <Input value={form.titre} onChange={e => set("titre", e.target.value)} />
+                        </div>
+                      </div>
+
+                      {/* Aperçu mini reserve page */}
+                      {(form.nom_organisation || form.logo_url) && (
+                        <div className="rounded-xl border border-border p-3 bg-[#0F172A] flex items-center gap-3">
+                          {form.logo_url ? (
+                            <img src={form.logo_url} alt="Logo" className="h-8 w-auto object-contain flex-shrink-0" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                              {form.nom_organisation.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="text-white text-sm font-bold truncate">{form.nom_organisation}</span>
+                          <span className="ml-auto text-[10px] text-white/30 flex-shrink-0">Aperçu lien de réservation</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <Card className="border-0 shadow-sm">
+                  <CardHeader><CardTitle className="text-base">Informations générales</CardTitle></CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                      <Mail size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-amber-800">
+                        Ces informations sont gérées par notre équipe pour garantir la cohérence de votre compte.
+                        Pour toute modification, contactez le support :{" "}
+                        <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline underline-offset-2">
+                          {SUPPORT_EMAIL}
+                        </a>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-muted-foreground">Pays d&apos;exploitation</Label>
+                        <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border flex items-center gap-2">
+                          <span>{currentCountry.flag}</span> {currentCountry.name}
+                        </p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-muted-foreground">Devise</Label>
+                        <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border">{form.devise}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-muted-foreground">Fuseau horaire</Label>
+                      <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border">{form.timezone}</p>
+                    </div>
+
+                    <div className="rounded-xl bg-muted/40 border border-border p-3 flex items-center gap-3">
+                      <span className="text-2xl leading-none">{currentCountry.flag}</span>
+                      <div>
+                        <p className="text-xs font-medium text-foreground">Téléphone du compte</p>
+                        <p className="text-sm font-mono text-muted-foreground">{data.tenant.telephone || "Non renseigné"}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-0 shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Palette size={16} className="text-blue-600" />
+                      Charte graphique
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {([
+                        { label: "Couleur principale", field: "couleur_principale" as const },
+                        { label: "Couleur boutons", field: "couleur_boutons" as const },
+                        { label: "Couleur icônes", field: "couleur_icones" as const },
+                      ]).map(({ label, field }) => (
+                        <div key={field} className="space-y-1.5">
+                          <Label>{label}</Label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={form[field]}
+                              onChange={e => set(field, e.target.value)}
+                              className="w-10 h-10 rounded-lg border border-border cursor-pointer"
+                            />
+                            <Input
+                              value={form[field]}
+                              onChange={e => set(field, e.target.value)}
+                              className="flex-1 font-mono text-sm"
+                              placeholder="#2563EB"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl border border-border p-4 space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Aperçu</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_principale }} />
+                        <div className="flex-1 h-9 rounded-lg flex items-center justify-center text-white text-sm font-medium" style={{ backgroundColor: form.couleur_boutons }}>
+                          Réserver
+                        </div>
+                        <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_icones }} />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            {/* ── Paiements ── */}
+            <TabsContent value="paiements" className="space-y-6 mt-6">
+              {/* KPI */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="p-5 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                      <CheckCircle2 size={18} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Passerelles actives</p>
+                      <p className="text-xl font-bold text-emerald-600">
+                        {gateways.filter(g => g.actif).length + (connectStatus?.charges_enabled ? 1 : 0)}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="p-5 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                      <CreditCard size={18} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Passerelles disponibles</p>
+                      <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length + 1}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="p-5 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0">
+                      <Plug size={18} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Méthodes de paiement</p>
+                      <p className="text-sm font-bold text-violet-600">
+                        {[
+                          form.paiement_chauffeur && "Chauffeur",
+                          (connectStatus?.charges_enabled || gateways.some(g => g.actif)) && "En ligne",
+                        ].filter(Boolean).join(", ") || "Aucune"}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
               <Card className="border-0 shadow-sm">
                 <CardHeader><CardTitle className="text-base">Paiements acceptés</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  {([
-                    { label: "Paiement au chauffeur", desc: "Espèces ou mobile money directement au chauffeur", field: "paiement_chauffeur" as const },
-                    { label: "Paiement en ligne", desc: "Stripe — carte bancaire sécurisée (nécessite configuration Stripe)", field: "paiement_en_ligne" as const },
-                  ]).map(({ label, desc, field }) => (
-                    <div key={field} className="flex items-center justify-between p-4 rounded-xl border border-border">
-                      <div>
-                        <p className="text-sm font-medium">{label}</p>
-                        <p className="text-xs text-muted-foreground">{desc}</p>
-                      </div>
-                      <Switch checked={form[field]} onCheckedChange={v => set(field, v)} />
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+                    <div>
+                      <p className="text-sm font-medium">Paiement au chauffeur</p>
+                      <p className="text-xs text-muted-foreground">Espèces ou mobile money directement au chauffeur</p>
                     </div>
-                  ))}
+                    <Switch checked={form.paiement_chauffeur} onCheckedChange={v => set("paiement_chauffeur", v)} />
+                  </div>
                 </CardContent>
               </Card>
-            </div>
-          </div>
 
-          {/* ── Mode Vacances ── */}
-          <Card className="border-0 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Moon size={16} className="text-blue-600" />
-                Mode vacances
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-xl border border-border">
-                <div>
-                  <p className="text-sm font-medium">Activer le mode vacances</p>
+              {/* Intégrations */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <CreditCard size={16} className="text-blue-600" />
+                    Intégrations
+                  </CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    Suspend temporairement la prise de réservations sur votre widget
+                    Connectez vos passerelles de paiement — activez le toggle et renseignez vos identifiants API.
                   </p>
-                </div>
-                <Switch
-                  checked={form.mode_vacances}
-                  onCheckedChange={v => set("mode_vacances", v)}
-                />
-              </div>
-              {form.mode_vacances && (
-                <div className="space-y-1.5">
-                  <Label>Message affiché aux clients</Label>
-                  <Textarea
-                    placeholder="Ex : Nous sommes en congés jusqu'au 15 janvier. Réservations reprises le 16."
-                    value={form.msg_mode_vacances}
-                    onChange={e => set("msg_mode_vacances", e.target.value)}
-                    rows={3}
-                    className="resize-none"
-                  />
-                </div>
-              )}
-              {form.mode_vacances && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <Moon size={14} className="text-amber-600 flex-shrink-0" />
-                  <p className="text-xs text-amber-800">
-                    Le widget affiche votre message et bloque les nouvelles réservations.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-          {/* ── Mode d'exploitation ── */}
-          <Card className="border-0 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Layers size={16} className="text-blue-600" />
-                Mode d&apos;exploitation
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-2">Mode(s) actuel(s)</p>
-                <div className="flex gap-2 flex-wrap">
-                  {data.tenant.mode.map(m => (
-                    <Badge key={m} className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-50">
-                      {MODE_BADGE_LABELS[m] ?? m}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+                    {/* ── Stripe (flow Connect réel) ── */}
+                    <div className="rounded-xl border border-border overflow-hidden">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="w-full flex items-center gap-3 p-4 text-left cursor-pointer"
+                        onClick={() => setExpandedGateway(p => p === "STRIPE" ? null : "STRIPE")}
+                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setExpandedGateway(p => p === "STRIPE" ? null : "STRIPE"); }}
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">ST</div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-foreground">Stripe</p>
+                          <p className="text-xs text-muted-foreground truncate">Passerelle internationale. Acceptez les cartes Visa, Mastercard et Apple Pay.</p>
+                        </div>
+                        <Switch checked={!!connectStatus?.charges_enabled} onCheckedChange={() => {}} disabled className="flex-shrink-0" />
+                        <ChevronDown size={16} className={cn("text-muted-foreground flex-shrink-0 transition-transform", expandedGateway === "STRIPE" && "rotate-180")} />
+                      </div>
+                      {expandedGateway === "STRIPE" && (
+                        <div className="p-4 pt-0 space-y-3 border-t border-border">
+                          {!connectStatus ? (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground pt-3">
+                              <Loader2 size={14} className="animate-spin" /> Vérification du statut…
+                            </div>
+                          ) : !connectStatus.connected ? (
+                            <Button onClick={handleConnectStripe} disabled={connectActionLoading} className="mt-3">
+                              {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
+                              Connecter mon compte Stripe
+                            </Button>
+                          ) : connectStatus.charges_enabled ? (
+                            <div className="flex items-center justify-between flex-wrap gap-3 pt-3">
+                              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-100 gap-1.5">
+                                <CheckCircle2 size={12} /> Compte connecté et actif
+                              </Badge>
+                              <Button variant="outline" size="sm" onClick={handleOpenStripeDashboard} disabled={connectActionLoading}>
+                                {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <ExternalLink size={14} className="mr-2" />}
+                                Ouvrir mon dashboard Stripe
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="space-y-3 pt-3">
+                              <Badge className="bg-amber-50 text-amber-700 border border-amber-100 gap-1.5">
+                                <AlertTriangle size={12} /> Configuration incomplète
+                              </Badge>
+                              <p className="text-xs text-muted-foreground">
+                                Stripe a besoin d&apos;informations supplémentaires avant d&apos;activer les paiements.
+                              </p>
+                              <Button onClick={handleConnectStripe} disabled={connectActionLoading}>
+                                {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
+                                Finaliser la configuration
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
-              {pendingModeRequest ? (
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <div className="flex-1">
-                    <p className="text-xs font-medium text-amber-800">Demande en cours de traitement</p>
-                    <p className="text-xs text-amber-600 mt-0.5">
-                      Vers : {pendingModeRequest.mode_demande.map(m => MODE_BADGE_LABELS[m] ?? m).join(", ")}
-                    </p>
+                    {/* ── Paystack / Afribapay / PayTech (identifiants propres à chaque passerelle) ── */}
+                    {GATEWAY_META.map(({ type, label, initials, color, description, defaultTitre, fields }) => {
+                      const status = gateways.find(g => g.type === type);
+                      const f = gatewayForm(type);
+                      const isOpen = expandedGateway === type;
+                      return (
+                        <div key={type} className="rounded-xl border border-border overflow-hidden">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            className="w-full flex items-center gap-3 p-4 text-left cursor-pointer"
+                            onClick={() => setExpandedGateway(p => p === type ? null : type)}
+                            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setExpandedGateway(p => p === type ? null : type); }}
+                          >
+                            <div className={cn("w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-xs flex-shrink-0", color)}>{initials}</div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold text-foreground">{status?.titre || label}</p>
+                              <p className="text-xs text-muted-foreground truncate">{description}</p>
+                            </div>
+                            <Switch
+                              checked={status?.actif ?? false}
+                              onCheckedChange={v => toggleGateway(type, v)}
+                              onClick={e => e.stopPropagation()}
+                              className="flex-shrink-0"
+                            />
+                            <ChevronDown size={16} className={cn("text-muted-foreground flex-shrink-0 transition-transform", isOpen && "rotate-180")} />
+                          </div>
+                          {isOpen && (
+                            <div className="p-4 pt-3 space-y-3 border-t border-border">
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">Titre</Label>
+                                <Input
+                                  value={f.titre}
+                                  onChange={e => setGatewayTitre(type, e.target.value)}
+                                  placeholder={status?.titre || defaultTitre}
+                                  className="text-xs"
+                                />
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <Switch checked={f.sandbox} onCheckedChange={v => setGatewaySandbox(type, v)} />
+                                <span className="text-xs text-muted-foreground">Mode Sandbox</span>
+                              </div>
+
+                              {fields.map(fieldDef => {
+                                const currentValue = status?.values[fieldDef.key];
+                                const alreadySet = fieldDef.type === "password" && currentValue === true;
+                                return (
+                                  <div key={fieldDef.key} className="space-y-1.5">
+                                    <Label className="text-xs">{fieldDef.label}</Label>
+                                    <Input
+                                      type={fieldDef.type}
+                                      value={f.values[fieldDef.key] ?? ""}
+                                      onChange={e => setGatewayValue(type, fieldDef.key, e.target.value)}
+                                      placeholder={
+                                        fieldDef.type === "password"
+                                          ? (alreadySet ? "•••••••••••••• (déjà enregistrée)" : fieldDef.placeholder)
+                                          : ((typeof currentValue === "string" && currentValue) || fieldDef.placeholder)
+                                      }
+                                      className="font-mono text-xs"
+                                    />
+                                  </div>
+                                );
+                              })}
+
+                              <div className="flex items-center justify-end pt-1">
+                                <Button size="sm" onClick={() => saveGatewayKeys(type)} disabled={gatewaySaving === type} className="gap-1.5">
+                                  {gatewaySaving === type && <Loader2 size={12} className="animate-spin" />}
+                                  Enregistrer les modifications
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <Badge className="bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-100 flex-shrink-0">
-                    En attente
-                  </Badge>
-                </div>
-              ) : (
-                <Button variant="outline" className="gap-2" onClick={openModeDialog}>
-                  <Layers size={14} />
-                  Demander un changement
-                </Button>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          {/* ── Bouton enregistrer ── */}
-          <div className="flex items-center justify-between">
-            {dirty && <p className="text-xs text-amber-600">Modifications non enregistrées</p>}
-            <div className="ml-auto">
-              <Button className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={submit}>
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
+                <ShieldAlert size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-900">Sécurité des clés API</p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Les clés secrètes sont stockées de façon chiffrée. Ne partagez jamais vos clés de production. Utilisez des clés de test (sandbox) pendant le développement.
+                  </p>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* ── Disponibilité ── */}
+            <TabsContent value="disponibilite" className="space-y-6 mt-6">
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Moon size={16} className="text-blue-600" />
+                    Mode vacances
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+                    <div>
+                      <p className="text-sm font-medium">Activer le mode vacances</p>
+                      <p className="text-xs text-muted-foreground">
+                        Suspend temporairement la prise de réservations sur votre widget
+                      </p>
+                    </div>
+                    <Switch
+                      checked={form.mode_vacances}
+                      onCheckedChange={v => set("mode_vacances", v)}
+                    />
+                  </div>
+                  {form.mode_vacances && (
+                    <div className="space-y-1.5">
+                      <Label>Message affiché aux clients</Label>
+                      <Textarea
+                        placeholder="Ex : Nous sommes en congés jusqu'au 15 janvier. Réservations reprises le 16."
+                        value={form.msg_mode_vacances}
+                        onChange={e => set("msg_mode_vacances", e.target.value)}
+                        rows={3}
+                        className="resize-none"
+                      />
+                    </div>
+                  )}
+                  {form.mode_vacances && (
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                      <Moon size={14} className="text-amber-600 flex-shrink-0" />
+                      <p className="text-xs text-amber-800">
+                        Le widget affiche votre message et bloque les nouvelles réservations.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── Modules ── */}
+            <TabsContent value="modules" className="space-y-6 mt-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {MODULE_INFO.map(({ value, label, description, icon: Icon, advantages }) => {
+                  const isActive = data.tenant.mode.includes(value);
+                  return (
+                    <Card key={value} className={`border-0 shadow-sm ${isActive ? "ring-2 ring-blue-500/40" : "opacity-90"}`}>
+                      <CardHeader>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${isActive ? "bg-blue-50 text-blue-600" : "bg-muted text-muted-foreground"}`}>
+                              <Icon size={16} />
+                            </div>
+                            <div>
+                              <CardTitle className="text-base">{label}</CardTitle>
+                              <p className="text-xs text-muted-foreground">{description}</p>
+                            </div>
+                          </div>
+                          {isActive ? (
+                            <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-100 gap-1 flex-shrink-0">
+                              <CheckCircle2 size={11} /> Actif
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-muted-foreground flex-shrink-0">Inactif</Badge>
+                          )}
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <ul className="space-y-2">
+                          {advantages.map(a => (
+                            <li key={a} className="flex items-start gap-2 text-xs text-muted-foreground">
+                              <CheckCircle2 size={13} className="text-blue-500 flex-shrink-0 mt-0.5" />
+                              {a}
+                            </li>
+                          ))}
+                        </ul>
+                        {!isActive && (
+                          <a
+                            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Activation module ${label}`)}`}
+                            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full gap-2")}
+                          >
+                            <Mail size={13} />
+                            Contacter le support pour l&apos;activer
+                          </a>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Un nouveau module est activé à distance par notre équipe après règlement effectué en dehors de la plateforme — contactez le support pour en discuter.
+              </p>
+            </TabsContent>
+          </Tabs>
+
+          {/* ── Bouton enregistrer (persistant sur tous les onglets sauf Profil, qui a son propre save) ── */}
+          {activeTab !== "profil" && (
+            <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-border bg-background/95 backdrop-blur-sm py-3 -mx-1 px-1">
+              {dirty ? <p className="text-xs text-amber-600">Modifications non enregistrées</p> : <span />}
+              <Button className="gap-2 bg-blue-600 hover:bg-blue-700 ml-auto" onClick={submit}>
                 <Save size={14} /> Enregistrer les paramètres
               </Button>
             </div>
-          </div>
+          )}
 
         </div>
       </div>
-
-      <Dialog open={modeDialogOpen} onOpenChange={setModeDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Demander un changement de mode</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-5 py-2">
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Sélectionnez le ou les modes souhaités :</p>
-              {ALL_MODES.map(({ value, label }) => (
-                <div key={value} className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id={`mode-${value}`}
-                    checked={selectedModes.includes(value)}
-                    onChange={() => toggleMode(value)}
-                    className="w-4 h-4 rounded border-border accent-blue-600 cursor-pointer"
-                  />
-                  <label
-                    htmlFor={`mode-${value}`}
-                    className="text-sm font-medium cursor-pointer select-none"
-                  >
-                    {label}
-                  </label>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Message (optionnel)</Label>
-              <Textarea
-                placeholder="Expliquez la raison de votre demande…"
-                value={modeMessage}
-                onChange={e => setModeMessage(e.target.value)}
-                rows={3}
-                className="resize-none"
-              />
-            </div>
-
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => setModeDialogOpen(false)} disabled={modeSubmitting}>
-                Annuler
-              </Button>
-              <Button
-                className="bg-blue-600 hover:bg-blue-700"
-                onClick={handleModeSubmit}
-                disabled={modeSubmitting || selectedModes.length === 0}
-              >
-                {modeSubmitting ? "Envoi…" : "Envoyer la demande"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

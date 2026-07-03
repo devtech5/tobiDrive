@@ -1,5 +1,6 @@
-import { Clock, Ruler, Users, Briefcase, ArrowRight, ChevronLeft, Tag } from 'lucide-react'
+import { Clock, Ruler, Users, Briefcase, ArrowRight, ChevronLeft, Tag, ArrowLeftRight } from 'lucide-react'
 import { formatDevise, formatDuration } from '../../lib/tariff'
+import { usePriceConverter, COMMON_DEVISES } from '../../lib/currency'
 import type { BookingFormData } from '../../types/booking'
 import type { WidgetConfig } from '../../types/widget-config'
 
@@ -14,6 +15,7 @@ interface Step2Props {
 
 export function Step2Estimation({ data, config, directionsLoading, onNext, onBack }: Step2Props) {
   const vehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
+  const { visitorDevise, setVisitorDevise, convertedRate } = usePriceConverter(config.api_url, config.devise)
 
   return (
     <div className="space-y-4">
@@ -116,9 +118,29 @@ export function Step2Estimation({ data, config, directionsLoading, onNext, onBac
                 <p className="text-xs opacity-70">Aller-retour (−10%)</p>
               )}
             </div>
-            <p className="text-2xl font-bold">{formatDevise(data.tarif_total, config.devise)}</p>
+            <div className="text-right">
+              <p className="text-2xl font-bold">{formatDevise(data.tarif_total, config.devise)}</p>
+              {visitorDevise !== config.devise && convertedRate != null && (
+                <p className="text-xs opacity-80">≈ {formatDevise(data.tarif_total * convertedRate, visitorDevise)}</p>
+              )}
+            </div>
           </div>
-          <p className="text-xs opacity-60 mt-1">Tarif définitif communiqué par le chauffeur</p>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/20">
+            <p className="text-xs opacity-60">Tarif définitif communiqué par le chauffeur</p>
+            <label className="flex items-center gap-1 text-xs opacity-80 flex-shrink-0">
+              <ArrowLeftRight size={11} />
+              <select
+                value={visitorDevise}
+                onChange={(e) => setVisitorDevise(e.target.value)}
+                className="bg-transparent border border-white/30 rounded px-1 py-0.5 text-xs focus:outline-none"
+                style={{ colorScheme: 'dark' }}
+              >
+                {COMMON_DEVISES.map((d) => (
+                  <option key={d} value={d} className="text-gray-900">{d}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       )}
 

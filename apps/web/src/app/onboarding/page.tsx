@@ -1,42 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
-  User, Building2, Car, Package, MapPin,
+  Car, Package, MapPin,
   CheckCircle2, ArrowRight, ArrowLeft, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COUNTRIES, getCountry } from "@/lib/countries";
+import { formatCurrency } from "@/lib/currency";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type AccountType = "PARTICULAR" | "COMPANY";
 type Mode = "VTC" | "LOCATION" | "DELIVERY";
 
 interface FormData {
+  prenom:       string;
   nom:          string;
+  email:        string;
   telephone:    string;
-  account_type: AccountType;
-  entreprise:   string;
-  rccm:         string;
   modes:        Mode[];
   pays:         string;
   devise:       string;
 }
 
-const MODES: { id: Mode; label: string; desc: string; icon: React.ElementType; color: string }[] = [
-  { id: "VTC",      label: "VTC / Taxi",    desc: "Réservation de véhicules avec chauffeur",  icon: Car,     color: "blue" },
-  { id: "LOCATION", label: "Location",      desc: "Location de véhicules sans chauffeur",      icon: MapPin,  color: "violet" },
-  { id: "DELIVERY", label: "Livraison",     desc: "Coursiers, colis, livraisons à domicile",   icon: Package, color: "emerald" },
+const MODES: { id: Mode; label: string; desc: string; icon: React.ElementType; color: string; price: number }[] = [
+  { id: "VTC",      label: "VTC / Taxi",    desc: "Réservation de véhicules avec chauffeur",  icon: Car,     color: "blue",    price: 0 },
+  { id: "LOCATION", label: "Location",      desc: "Location de véhicules sans chauffeur",      icon: MapPin,  color: "violet",  price: 0 },
+  { id: "DELIVERY", label: "Livraison",     desc: "Coursiers, colis, livraisons à domicile",   icon: Package, color: "emerald", price: 0 },
 ];
 
-const STEPS = ["Votre profil", "Type de compte", "Vos activités", "Confirmation"];
+function formatModulePrice(price: number, devise: string): string {
+  return price === 0 ? "Gratuit" : formatCurrency(price, devise);
+}
+
+const STEPS = ["Votre profil", "Vos activités", "Confirmation"];
 
 // ─── Phone input with dial code prefix ────────────────────────────────────────
 
@@ -80,17 +83,27 @@ export default function OnboardingPage() {
 
   const initialCountry = getCountry("CI");
   const [form, setForm] = useState<FormData>({
+    prenom:       "",
     nom:          "",
+    email:        "",
     telephone:    "",
-    account_type: "PARTICULAR",
-    entreprise:   "",
-    rccm:         "",
     modes:        [],
     pays:         "CI",
     devise:       initialCountry.currency,
   });
 
   const currentCountry = getCountry(form.pays);
+  const totalPrice = form.modes.reduce((sum, id) => sum + (MODES.find(m => m.id === id)?.price ?? 0), 0);
+
+  // Pré-remplit prénom/email depuis Clerk (le tenant peut ensuite les modifier)
+  useEffect(() => {
+    if (!user) return;
+    setForm(f => ({
+      ...f,
+      prenom: f.prenom || user.firstName || "",
+      email:  f.email  || user.primaryEmailAddress?.emailAddress || "",
+    }));
+  }, [user]);
 
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm(f => ({ ...f, [key]: value }));
@@ -114,9 +127,13 @@ export default function OnboardingPage() {
   }
 
   function canNext() {
-    if (step === 0) return form.nom.trim().length >= 2 && form.telephone.trim().length >= 6;
-    if (step === 1) return form.account_type === "PARTICULAR" || (form.entreprise.trim().length >= 2);
-    if (step === 2) return form.modes.length >= 1;
+    if (step === 0) return (
+      form.prenom.trim().length >= 2 &&
+      form.nom.trim().length >= 2 &&
+      form.email.trim().includes("@") &&
+      form.telephone.trim().length >= 6
+    );
+    if (step === 1) return form.modes.length >= 1;
     return true;
   }
 
@@ -132,7 +149,6 @@ export default function OnboardingPage() {
           telephone: form.telephone.startsWith("+")
             ? form.telephone
             : `${currentCountry.dialCode} ${form.telephone}`,
-          email: user?.primaryEmailAddress?.emailAddress,
           clerk_user_id: user?.id,
         }),
       });
@@ -195,9 +211,9 @@ export default function OnboardingPage() {
                   <Label className="text-slate-300 text-sm">Prénom *</Label>
                   <Input
                     placeholder="Jean"
-                    value={user?.firstName ?? ""}
-                    disabled
-                    className="bg-slate-800/50 border-slate-700 text-slate-400"
+                    value={form.prenom}
+                    onChange={e => set("prenom", e.target.value)}
+                    className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -212,11 +228,13 @@ export default function OnboardingPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Email</Label>
+                <Label className="text-slate-300 text-sm">Email *</Label>
                 <Input
-                  value={user?.primaryEmailAddress?.emailAddress ?? ""}
-                  disabled
-                  className="bg-slate-800/50 border-slate-700 text-slate-400"
+                  type="email"
+                  placeholder="jean.dupont@exemple.com"
+                  value={form.email}
+                  onChange={e => set("email", e.target.value)}
+                  className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                 />
               </div>
 
@@ -281,73 +299,18 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── Étape 1 : Type de compte ── */}
+          {/* ── Étape 1 : Activités (cards avec prix) ── */}
           {step === 1 && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                {([
-                  { id: "PARTICULAR", label: "Particulier", desc: "Je gère ma flotte personnellement", icon: User },
-                  { id: "COMPANY",    label: "Entreprise",  desc: "Société, agence ou groupe de flotte", icon: Building2 },
-                ] as const).map(({ id, label, desc, icon: Icon }) => (
-                  <button
-                    key={id}
-                    onClick={() => set("account_type", id)}
-                    className={cn(
-                      "p-4 rounded-xl border-2 text-left transition-all space-y-2",
-                      form.account_type === id
-                        ? "border-blue-500 bg-blue-500/10"
-                        : "border-slate-700 bg-slate-800/50 hover:border-slate-600"
-                    )}
-                  >
-                    <div className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center",
-                      form.account_type === id ? "bg-blue-500/20" : "bg-slate-700"
-                    )}>
-                      <Icon size={16} className={form.account_type === id ? "text-blue-400" : "text-slate-400"} />
-                    </div>
-                    <p className="text-sm font-semibold text-white">{label}</p>
-                    <p className="text-xs text-slate-400">{desc}</p>
-                  </button>
-                ))}
-              </div>
-
-              {form.account_type === "COMPANY" && (
-                <div className="space-y-3 pt-2 border-t border-slate-800">
-                  <div className="space-y-1.5">
-                    <Label className="text-slate-300 text-sm">Nom de l&apos;entreprise *</Label>
-                    <Input
-                      placeholder="ACME Transport SARL"
-                      value={form.entreprise}
-                      onChange={e => set("entreprise", e.target.value)}
-                      className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-slate-300 text-sm">RCCM / SIRET</Label>
-                    <Input
-                      placeholder="CI-ABJ-2024-B-XXXXX"
-                      value={form.rccm}
-                      onChange={e => set("rccm", e.target.value)}
-                      className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Étape 2 : Activités ── */}
-          {step === 2 && (
             <div className="space-y-3">
-              <p className="text-slate-400 text-sm">Sélectionnez une ou plusieurs activités. Vous pourrez en ajouter d&apos;autres plus tard.</p>
-              {MODES.map(({ id, label, desc, icon: Icon, color }) => {
+              <p className="text-slate-400 text-sm">Sélectionnez un ou plusieurs modules. Chaque module choisi vous donne un accès illimité à ses fonctionnalités.</p>
+              {MODES.map(({ id, label, desc, icon: Icon, color, price }) => {
                 const selected = form.modes.includes(id);
                 return (
                   <button
                     key={id}
                     onClick={() => toggleMode(id)}
                     className={cn(
-                      "w-full p-4 rounded-xl border-2 text-left flex items-center gap-4 transition-all",
+                      "w-full p-4 rounded-xl border-2 text-left transition-all",
                       selected
                         ? color === "blue"    ? "border-blue-500 bg-blue-500/10"
                         : color === "violet"  ? "border-violet-500 bg-violet-500/10"
@@ -355,49 +318,68 @@ export default function OnboardingPage() {
                         : "border-slate-700 bg-slate-800/50 hover:border-slate-600"
                     )}
                   >
-                    <div className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0",
-                      selected
-                        ? color === "blue"    ? "bg-blue-500/20"
-                        : color === "violet"  ? "bg-violet-500/20"
-                        :                       "bg-emerald-500/20"
-                        : "bg-slate-700"
-                    )}>
-                      <Icon size={18} className={
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0",
                         selected
-                          ? color === "blue"   ? "text-blue-400"
-                          : color === "violet" ? "text-violet-400"
-                          :                      "text-emerald-400"
-                          : "text-slate-400"
-                      } />
+                          ? color === "blue"    ? "bg-blue-500/20"
+                          : color === "violet"  ? "bg-violet-500/20"
+                          :                       "bg-emerald-500/20"
+                          : "bg-slate-700"
+                      )}>
+                        <Icon size={18} className={
+                          selected
+                            ? color === "blue"   ? "text-blue-400"
+                            : color === "violet" ? "text-violet-400"
+                            :                      "text-emerald-400"
+                            : "text-slate-400"
+                        } />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-white">{label}</p>
+                        <p className="text-xs text-slate-400">{desc}</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className={cn("text-sm font-bold", selected ? "text-emerald-400" : "text-slate-300")}>
+                          {formatModulePrice(price, form.devise)}
+                        </p>
+                      </div>
+                      <div className={cn(
+                        "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0",
+                        selected ? "border-blue-500 bg-blue-500" : "border-slate-600"
+                      )}>
+                        {selected && <CheckCircle2 size={12} className="text-white" />}
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-white">{label}</p>
-                      <p className="text-xs text-slate-400">{desc}</p>
-                    </div>
-                    <div className={cn(
-                      "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0",
-                      selected ? "border-blue-500 bg-blue-500" : "border-slate-600"
-                    )}>
-                      {selected && <CheckCircle2 size={12} className="text-white" />}
-                    </div>
+                    {selected && (
+                      <p className="text-xs text-emerald-400/80 mt-2 pt-2 border-t border-slate-700/60">
+                        Accès illimité inclus aux fonctionnalités {label}
+                      </p>
+                    )}
                   </button>
                 );
               })}
+
+              {form.modes.length >= 2 && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-blue-500/10 border border-blue-500/30">
+                  <span className="text-sm text-blue-300 font-medium">Total ({form.modes.length} modules)</span>
+                  <span className="text-sm font-bold text-white">{formatModulePrice(totalPrice, form.devise)}</span>
+                </div>
+              )}
             </div>
           )}
 
-          {/* ── Étape 3 : Confirmation ── */}
-          {step === 3 && (
+          {/* ── Étape 2 : Confirmation ── */}
+          {step === 2 && (
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
                 {[
-                  { label: "Nom",        value: `${user?.firstName ?? ""} ${form.nom}` },
-                  { label: "Email",      value: user?.primaryEmailAddress?.emailAddress ?? "" },
+                  { label: "Nom",        value: `${form.prenom} ${form.nom}`.trim() },
+                  { label: "Email",      value: form.email },
                   { label: "Téléphone",  value: form.telephone ? `${currentCountry.dialCode} ${form.telephone}` : "—" },
                   { label: "Pays",       value: `${currentCountry.flag} ${currentCountry.name}` },
-                  { label: "Compte",     value: form.account_type === "PARTICULAR" ? "Particulier" : `Entreprise — ${form.entreprise}` },
-                  { label: "Activités",  value: form.modes.map(m => MODES.find(x => x.id === m)?.label).join(", ") || "—" },
+                  { label: "Modules",    value: form.modes.map(m => MODES.find(x => x.id === m)?.label).join(", ") || "—" },
+                  { label: "Total",      value: formatModulePrice(totalPrice, form.devise) },
                   { label: "Devise",     value: `${form.devise} — ${currentCountry.currencyLabel.split(" — ")[1] ?? form.devise}` },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex justify-between text-sm">

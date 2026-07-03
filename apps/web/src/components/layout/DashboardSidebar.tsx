@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useUser } from "@clerk/nextjs";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useLang } from "@/contexts/LanguageContext";
 import { useStore } from "@/contexts/StoreContext";
@@ -78,13 +77,9 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
   const { signOut } = useClerk();
   const { t }    = useLang();
   const { data } = useStore();
-  const { user } = useUser();
 
   const tenant   = data.tenant;
-  const firstName = user?.firstName ?? "";
-  const displayName = tenant.type === "COMPANY"
-    ? tenant.nom
-    : [firstName, tenant.nom].filter(Boolean).join(" ") || "Opérateur";
+  const displayName = tenant.nom || "Opérateur";
   const initials = displayName
     .split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "OP";
 

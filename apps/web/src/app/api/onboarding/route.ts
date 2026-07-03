@@ -26,25 +26,24 @@ export async function POST(req: NextRequest) {
   if (!userId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   const body = await req.json();
-  const { nom, telephone, account_type, entreprise, rccm, modes, email, devise, pays } = body;
+  const { prenom, nom, telephone, modes, email, devise, pays } = body;
 
-  if (!nom || !telephone || !modes?.length || !email) {
+  if (!prenom || !nom || !telephone || !modes?.length || !email) {
     return NextResponse.json({ error: "Champs manquants" }, { status: 400 });
   }
 
   const existing = await prisma.tenant.findUnique({ where: { clerk_user_id: userId } });
   if (existing) return NextResponse.json({ error: "Compte déjà créé" }, { status: 409 });
 
-  const displayName = account_type === "COMPANY" ? entreprise : nom;
+  const displayName = `${prenom} ${nom}`.trim();
   const slug = await uniqueSlug(displayName);
 
   const tenant = await prisma.tenant.create({
     data: {
       clerk_user_id: userId,
       email,
-      nom:       account_type === "COMPANY" ? entreprise : nom,
+      nom:       displayName,
       telephone: telephone ?? null,
-      type:      account_type,
       mode:      modes,
       statut:    "PENDING_KYC",
       slug,
@@ -52,6 +51,7 @@ export async function POST(req: NextRequest) {
         create: {
           timezone: pays === "FR" || pays === "BE" ? "Europe/Paris" : "Africa/Abidjan",
           devise:   devise ?? "XOF",
+          pays:     pays ?? null,
           notif_email:     true,
           notif_sms:       true,
           notif_whatsapp:  true,

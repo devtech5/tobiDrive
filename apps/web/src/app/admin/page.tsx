@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Users,
   CheckCircle,
@@ -11,10 +11,21 @@ import {
   AlertCircle,
   Building2,
   User,
+  Wallet,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/currency";
+
+const REFERENCE_DEVISES = ["XOF", "XAF", "EUR", "USD", "GBP", "NGN", "GHS", "CAD"];
 
 interface Stats {
+  revenue: {
+    reference_devise: string;
+    total: number;
+    total_by_devise: { devise: string; amount: number; converted: number }[];
+    this_month: number;
+    this_month_by_devise: { devise: string; amount: number; converted: number }[];
+  };
   tenants: {
     total: number;
     particulier: number;
@@ -91,9 +102,11 @@ export default function AdminPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refDevise, setRefDevise] = useState("XOF");
 
-  useEffect(() => {
-    fetch("/api/admin/stats")
+  const loadStats = useCallback((devise: string) => {
+    setLoading(true);
+    fetch(`/api/admin/stats?ref=${devise}`)
       .then((r) => {
         if (r.status === 403) throw new Error("Accès refusé — vous n'êtes pas super admin.");
         if (!r.ok) throw new Error("Erreur lors du chargement des statistiques.");
@@ -103,6 +116,10 @@ export default function AdminPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadStats(refDevise);
+  }, [refDevise, loadStats]);
 
   if (loading) {
     return (
@@ -130,6 +147,13 @@ export default function AdminPage() {
     stats.subscriptions.cancelled;
 
   const KPI_CARDS = [
+    {
+      label: "Revenu total",
+      value: formatCurrency(stats.revenue.total, stats.revenue.reference_devise),
+      sub: `${formatCurrency(stats.revenue.this_month, stats.revenue.reference_devise)} ce mois-ci`,
+      icon: Wallet,
+      color: "bg-green-50 text-green-600",
+    },
     {
       label: "Total Abonnés",
       value: stats.tenants.total,
@@ -208,7 +232,7 @@ export default function AdminPage() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-foreground">Super Admin</h1>
@@ -218,7 +242,39 @@ export default function AdminPage() {
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">Vue globale de la plateforme Tobi Drive</p>
         </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-muted-foreground font-medium">Devise de référence</label>
+          <select
+            className="px-3 py-2 text-sm rounded-xl border border-border bg-background outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            value={refDevise}
+            onChange={(e) => setRefDevise(e.target.value)}
+          >
+            {REFERENCE_DEVISES.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      {/* Revenu par devise (si plusieurs devises actives sur la plateforme) */}
+      {stats.revenue.total_by_devise.length > 1 && (
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-2 pt-5 px-5">
+            <CardTitle className="text-sm font-semibold">Revenu par devise (converti en {refDevise})</CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {stats.revenue.total_by_devise.map((b) => (
+                <div key={b.devise} className="rounded-xl border border-border p-3">
+                  <p className="text-xs text-muted-foreground">{b.devise}</p>
+                  <p className="text-sm font-semibold text-foreground">{formatCurrency(b.amount, b.devise)}</p>
+                  <p className="text-xs text-muted-foreground">≈ {formatCurrency(b.converted, refDevise)}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Users, Briefcase, Pencil, Power, Trash2, Search, Loader2 } from "lucide-react";
+import { Plus, Users, Briefcase, Pencil, Power, Trash2, Search, Loader2, Upload, X } from "lucide-react";
 
 type VehicleType = "BERLINE" | "VAN" | "LIMOUSINE" | "MOTO" | "TRICYCLE" | "CAMIONNETTE";
 
@@ -34,6 +34,7 @@ type Vehicle = {
   tarif_minimum: number | null;
   actif: boolean;
   module: string;
+  photos: string[];
 };
 
 type FormData = {
@@ -45,11 +46,12 @@ type FormData = {
   tarif_km: string;
   tarif_minimum: string;
   actif: boolean;
+  photo: string;
 };
 
 const EMPTY_FORM: FormData = {
   nom: "", type: "BERLINE", passagers: "4", bagages: "3",
-  tarif_base: "", tarif_km: "", tarif_minimum: "", actif: true,
+  tarif_base: "", tarif_km: "", tarif_minimum: "", actif: true, photo: "",
 };
 
 function toForm(v: Vehicle): FormData {
@@ -61,6 +63,7 @@ function toForm(v: Vehicle): FormData {
     tarif_km: String(v.tarif_km ?? ""),
     tarif_minimum: String(v.tarif_minimum ?? ""),
     actif: v.actif,
+    photo: v.photos?.[0] ?? "",
   };
 }
 
@@ -84,6 +87,8 @@ export default function VehiculesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Vehicle | null>(null);
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [error, setError] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   async function load() {
     try {
@@ -120,6 +125,22 @@ export default function VehiculesPage() {
     setForm(prev => ({ ...prev, [field]: value }));
   }
 
+  async function handlePhotoUpload(file: File) {
+    setPhotoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await fetch("/api/vehicles/upload-photo", { method: "POST", body: fd });
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.error ?? "Erreur upload");
+      set("photo", json.url);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erreur upload photo");
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
+
   async function submit() {
     if (!form.nom.trim() || !form.tarif_base) {
       setError("Nom et tarif de base sont obligatoires."); return;
@@ -135,6 +156,7 @@ export default function VehiculesPage() {
       tarif_base: parseFloat(form.tarif_base) || 0,
       tarif_km: parseFloat(form.tarif_km) || null,
       tarif_minimum: parseFloat(form.tarif_minimum) || null,
+      photos: form.photo ? [form.photo] : [],
       actif: form.actif,
     };
     try {
@@ -285,6 +307,59 @@ export default function VehiculesPage() {
             <DialogTitle>{editing ? "Modifier le véhicule" : "Ajouter un véhicule"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>Photo du véhicule</Label>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-20 h-20 rounded-xl border-2 border-dashed border-border bg-muted/30 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-400 transition-colors relative flex-shrink-0"
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  {form.photo ? (
+                    <img src={form.photo} alt="Véhicule" className="w-full h-full object-cover" />
+                  ) : (
+                    <Upload size={18} className="text-muted-foreground" />
+                  )}
+                  {photoUploading && (
+                    <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+                      <Loader2 size={16} className="animate-spin text-blue-500" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs h-7 px-2 w-fit"
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={photoUploading}
+                  >
+                    <Upload size={11} className="mr-1" />
+                    {form.photo ? "Changer" : "Ajouter une image"}
+                  </Button>
+                  {form.photo && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-xs h-7 px-2 w-fit text-red-500 hover:text-red-600"
+                      onClick={() => set("photo", "")}
+                    >
+                      <X size={11} className="mr-1" /> Retirer
+                    </Button>
+                  )}
+                </div>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (file) handlePhotoUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
             <div className="space-y-1.5">
               <Label>Nom du véhicule *</Label>
               <Input placeholder="ex. Berline Executive" value={form.nom} onChange={e => set("nom", e.target.value)} />

@@ -1,9 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
-import { Phone, Mail, MessageCircle, MapPin, Car, Star, CheckCircle2, Loader2, ArrowRight, ArrowLeft, Users, Briefcase } from "lucide-react";
+import { Phone, Mail, MessageCircle, MapPin, Car, Star, CheckCircle2, Loader2, ArrowRight, ArrowLeft, Users, Briefcase, ArrowLeftRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/currency";
+import { COUNTRIES } from "@/lib/countries";
+
+const VISITOR_DEVISES = Array.from(new Set(COUNTRIES.map(c => c.currency))).sort();
+
+// Convertit un montant (dans la devise de l'opérateur) vers la devise choisie par le visiteur, à titre indicatif uniquement — la facturation réelle reste dans la devise de l'opérateur.
+function usePriceConverter(operatorDevise: string) {
+  const [visitorDevise, setVisitorDevise] = useState(operatorDevise);
+  const [rate, setRate] = useState<number | null>(1);
+
+  useEffect(() => {
+    if (visitorDevise === operatorDevise) { setRate(1); return; }
+    let cancelled = false;
+    setRate(null);
+    fetch(`/api/currency/rates?base=${operatorDevise}`)
+      .then(r => r.json())
+      .then(data => { if (!cancelled) setRate(data.rates?.[visitorDevise] ?? null); })
+      .catch(() => { if (!cancelled) setRate(null); });
+    return () => { cancelled = true; };
+  }, [visitorDevise, operatorDevise]);
+
+  function displayPrice(amount: number) {
+    const real = formatCurrency(amount, operatorDevise);
+    if (visitorDevise === operatorDevise) return real;
+    if (rate == null) return real;
+    return `${real} · ≈ ${formatCurrency(amount * rate, visitorDevise)}`;
+  }
+
+  return { visitorDevise, setVisitorDevise, displayPrice };
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,7 +95,7 @@ interface BookingFormData {
   notes: string;
 }
 
-function BookingForm({ tenant, devise }: { tenant: Tenant; devise: string }) {
+function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise: string; displayPrice: (amount: number) => string }) {
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -178,7 +208,7 @@ function BookingForm({ tenant, devise }: { tenant: Tenant; devise: string }) {
                     <Car size={18} className="text-gray-500 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold">{v.nom}</p>
-                      <p className="text-xs text-gray-500">{v.passagers} pass. • À partir de {v.tarif_base.toLocaleString()} {devise}</p>
+                      <p className="text-xs text-gray-500">{v.passagers} pass. • À partir de {displayPrice(v.tarif_base)}</p>
                     </div>
                     {form.vehicle_id === v.id && <CheckCircle2 size={16} className="text-blue-600 flex-shrink-0" />}
                   </button>
@@ -316,6 +346,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
   const devise = s?.devise ?? "XOF";
   const primaryColor = s?.couleur_principale ?? "#1e293b";
   const btnColor = s?.couleur_bouton ?? "#2563EB";
+  const { visitorDevise, setVisitorDevise, displayPrice } = usePriceConverter(devise);
 
   return (
     <div className="min-h-screen bg-gray-50" style={{ fontFamily: `${s?.police ?? "Inter"}, system-ui, sans-serif` }}>
@@ -378,9 +409,24 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
             {/* Véhicules */}
             {tenant.vehicles.length > 0 && (
               <div className="space-y-3">
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <Car size={18} /> Nos véhicules
-                </h2>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <Car size={18} /> Nos véhicules
+                  </h2>
+                  <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                    <ArrowLeftRight size={12} />
+                    Voir les prix en
+                    <select
+                      value={visitorDevise}
+                      onChange={e => setVisitorDevise(e.target.value)}
+                      className="border border-gray-200 rounded-lg px-1.5 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      {VISITOR_DEVISES.map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {tenant.vehicles.map(v => (
                     <div key={v.id} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
@@ -403,10 +449,10 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
                       </div>
                       <div className="pt-1 border-t border-gray-100">
                         <p className="text-sm font-bold" style={{ color: btnColor }}>
-                          À partir de {v.tarif_base.toLocaleString()} {devise}
+                          À partir de {displayPrice(v.tarif_base)}
                         </p>
                         {v.tarif_km && v.tarif_km > 0 && (
-                          <p className="text-xs text-gray-400">+ {v.tarif_km.toLocaleString()} {devise}/km</p>
+                          <p className="text-xs text-gray-400">+ {displayPrice(v.tarif_km)}/km</p>
                         )}
                       </div>
                     </div>
@@ -478,7 +524,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
               {tenant.vehicles.length === 0 ? (
                 <p className="text-sm text-gray-400 text-center py-6">Aucun véhicule disponible pour le moment.</p>
               ) : (
-                <BookingForm tenant={tenant} devise={devise} />
+                <BookingForm tenant={tenant} devise={devise} displayPrice={displayPrice} />
               )}
             </div>
           </div>

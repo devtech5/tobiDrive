@@ -138,6 +138,7 @@ function adaptTenant(t: any): Tenant {
   return {
     nom:          t.nom          ?? "",
     email:        t.email        ?? "",
+    telephone:    t.telephone    ?? null,
     type:         t.type         ?? "PARTICULAR",
     plan:         t.plan         ?? "STARTER",
     mode:         t.mode         ?? ["VTC"],
