@@ -56,7 +56,7 @@ export default async function ReservePage({
   const apiUrlEncoded = encodeURIComponent(apiUrl);
   const widgetSrc = isDev
     ? `http://localhost:5173/?token=${token}&api_url=${apiUrlEncoded}`
-    : `/widget/?token=${token}&api_url=${apiUrlEncoded}`;
+    : `/widget/index.html?token=${token}&api_url=${apiUrlEncoded}`;
 
   return (
     /*
