@@ -216,8 +216,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       setLoading(true);
-      const [meRes, vehicles, drivers, bookings, forfaits, majorations, settings] = await Promise.all([
-        api<{ tenant: unknown }>("/api/me"),
+
+      // Un utilisateur authentifié Clerk sans tenant (onboarding jamais terminé,
+      // navigation directe vers /dashboard, etc.) doit repartir sur l'onboarding
+      // plutôt que de voir un dashboard vide avec une erreur générique.
+      const meProbe = await fetch("/api/me");
+      if (meProbe.status === 404) {
+        window.location.href = "/onboarding";
+        return;
+      }
+      if (!meProbe.ok) throw new Error(await meProbe.text());
+      const meRes = (await meProbe.json()) as { tenant: unknown };
+
+      const [vehicles, drivers, bookings, forfaits, majorations, settings] = await Promise.all([
         api<unknown[]>("/api/vehicles"),
         api<unknown[]>("/api/drivers"),
         api<unknown[]>("/api/bookings"),
