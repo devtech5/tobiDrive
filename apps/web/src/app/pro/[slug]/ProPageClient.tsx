@@ -6,6 +6,7 @@ import { Phone, Mail, MessageCircle, MapPin, Car, Star, CheckCircle2, Loader2, A
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/currency";
 import { COUNTRIES } from "@/lib/countries";
+import { APP_URL } from "@/lib/constants";
 
 const VISITOR_DEVISES = Array.from(new Set(COUNTRIES.map(c => c.currency))).sort();
 
@@ -534,7 +535,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
       {/* Footer */}
       {!s?.remove_branding && (
         <footer className="text-center py-4 text-xs text-gray-400 border-t border-gray-100">
-          Propulsé par <a href="https://tobidrive.com" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Tobi Drive</a>
+          Propulsé par <a href={APP_URL} className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Tobi Drive</a>
         </footer>
       )}
     </div>

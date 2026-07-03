@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import type { Metadata } from "next";
+import { APP_DOMAIN } from "@/lib/constants";
 
 interface TenantConfig {
   nom?: string;
@@ -23,7 +24,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const h = await headers();
-  const host = h.get("host") ?? "tobidrive.com";
+  const host = h.get("host") ?? APP_DOMAIN;
   const proto = process.env.NODE_ENV === "development" ? "http" : "https";
   const config = await fetchConfig(`${proto}://${host}`, token);
   const nom = config.nom ?? "Tobi Drive";
@@ -40,7 +41,7 @@ export default async function ReservePage({
 }) {
   const { token } = await params;
   const h = await headers();
-  const host = h.get("host") ?? "tobidrive.com";
+  const host = h.get("host") ?? APP_DOMAIN;
   const isDev = process.env.NODE_ENV === "development";
   const proto = isDev ? "http" : "https";
   const apiUrl = `${proto}://${host}`;

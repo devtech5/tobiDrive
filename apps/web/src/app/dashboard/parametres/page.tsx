@@ -18,13 +18,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { GATEWAY_META, type GatewayType } from "@/lib/payment-gateways";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import {
   Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
   User, Phone, Camera, AlertCircle, ChevronRight, Trash2,
 } from "lucide-react";
-
-const SUPPORT_EMAIL = "support@tobidrive.com";
 
 interface GatewayStatus {
   type: GatewayType;

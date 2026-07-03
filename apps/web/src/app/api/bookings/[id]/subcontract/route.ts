@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Resend } from "resend";
+import { NOREPLY_EMAIL } from "@/lib/constants";
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY ?? "placeholder");
 }
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
+const FROM = process.env.RESEND_FROM_EMAIL ?? NOREPLY_EMAIL;
 
 // POST /api/bookings/[id]/subcontract — envoie la course à un sous-traitant
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -1,6 +1,7 @@
 import { Resend } from "resend";
+import { NOREPLY_EMAIL, APP_DOMAIN } from "./constants";
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
+const FROM = process.env.RESEND_FROM_EMAIL ?? NOREPLY_EMAIL;
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY ?? "placeholder");
@@ -63,7 +64,7 @@ function bookingConfirmationHtml(d: BookingEmailData): string {
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f1f5f9;padding:16px 32px;">
-          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — tobidrive.com</p>
+          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — ${APP_DOMAIN}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -104,7 +105,7 @@ function operatorNotificationHtml(d: BookingEmailData): string {
           <p style="margin:20px 0 0;font-size:13px;color:#64748b;">Connectez-vous à votre dashboard pour affecter un chauffeur.</p>
         </td></tr>
         <tr><td style="background:#f1f5f9;padding:14px 32px;">
-          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Tobi Drive — tobidrive.com</p>
+          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Tobi Drive — ${APP_DOMAIN}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -163,7 +164,7 @@ function bookingConfirmedByOperatorHtml(d: BookingEmailData): string {
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f1f5f9;padding:16px 32px;">
-          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — tobidrive.com</p>
+          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — ${APP_DOMAIN}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -202,7 +203,7 @@ function bookingCancelledHtml(d: BookingEmailData): string {
           </p>
         </td></tr>
         <tr><td style="background:#f1f5f9;padding:16px 32px;">
-          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — tobidrive.com</p>
+          <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">Propulsé par <strong>Tobi Drive</strong> — ${APP_DOMAIN}</p>
         </td></tr>
       </table>
     </td></tr>

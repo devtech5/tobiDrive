@@ -9,6 +9,7 @@ import {
   BarChart3, Users, Smartphone, Bell, Clock,
   CreditCard, Headphones, FileText, MessageSquare, ChevronDown, Shield,
 } from "lucide-react";
+import { APP_DOMAIN, SUPPORT_EMAIL } from "@/lib/constants";
 
 // ─── Illustrations SVG ────────────────────────────────────────────────────────
 
@@ -526,7 +527,7 @@ export default function LandingPage() {
                 {/* Fake browser bar */}
                 <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/5">
                   <div className="flex gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-red-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-yellow-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-green-500/40" /></div>
-                  <div className="flex-1 bg-white/5 rounded-lg px-3 py-1 text-[11px] text-white/25 text-center">dashboard.tobidrive.com</div>
+                  <div className="flex-1 bg-white/5 rounded-lg px-3 py-1 text-[11px] text-white/25 text-center">dashboard.{APP_DOMAIN}</div>
                 </div>
                 {/* KPI row */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
@@ -770,7 +771,7 @@ export default function LandingPage() {
             {FAQ_ITEMS.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
           <div className="text-center mt-12 reveal">
-            <p className="text-white/25 text-sm">Une autre question ? <a href="mailto:support@tobidrive.com" className="text-green-500 hover:text-green-400 font-medium transition-colors">Contactez-nous</a></p>
+            <p className="text-white/25 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-500 hover:text-green-400 font-medium transition-colors">Contactez-nous</a></p>
           </div>
         </div>
       </section>
@@ -822,7 +823,7 @@ export default function LandingPage() {
             <p>© 2026 Tobi Drive. Tous droits réservés.</p>
             <div className="flex gap-5">
               {["Conditions générales","Confidentialité","Mentions légales"].map(l => <Link key={l} href="#" className="hover:text-white/60 transition-colors">{l}</Link>)}
-              <a href="mailto:support@tobidrive.com" className="hover:text-white/60 transition-colors">Contact</a>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white/60 transition-colors">Contact</a>
             </div>
           </div>
         </div>

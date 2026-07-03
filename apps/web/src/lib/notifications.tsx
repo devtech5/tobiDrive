@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { sendBookingCancelled } from "@/lib/email";
 import BookingConfirmation from "@/emails/BookingConfirmation";
 import NewBookingOperator from "@/emails/NewBookingOperator";
+import { NOREPLY_EMAIL } from "@/lib/constants";
 
 function getResend() { return new Resend(process.env.RESEND_API_KEY); }
 function getTwilio() { return twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN); }
 
-const FROM = () => process.env.RESEND_FROM_EMAIL ?? "Tobi Drive <noreply@tobidrive.com>";
+const FROM = () => process.env.RESEND_FROM_EMAIL ?? NOREPLY_EMAIL;
 const TWILIO_SMS = () => process.env.TWILIO_PHONE_NUMBER ?? "";
 const TWILIO_WA = () => process.env.TWILIO_WHATSAPP_NUMBER ?? "";
 const APP_URL = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
