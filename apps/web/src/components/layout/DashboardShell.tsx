@@ -45,8 +45,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const onKycPage = pathname === "/dashboard/kyc";
-  const blockAccess = clerkLoaded && !emailVerified && !onKycPage;
+  const onParametresPage = pathname === "/dashboard/parametres";
+  const blockAccess = clerkLoaded && !emailVerified && !onParametresPage;
 
   return (
     <div className="flex min-h-screen">
@@ -76,7 +76,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 Rendez-vous sur la page de vérification pour continuer.
               </p>
               <Link
-                href="/dashboard/kyc"
+                href="/dashboard/parametres?tab=profil"
                 className="inline-flex items-center justify-center w-full px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition-colors"
               >
                 Vérifier mon email

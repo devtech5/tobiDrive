@@ -6,7 +6,7 @@ import { useClerk, UserButton } from "@clerk/nextjs";
 import {
   LayoutDashboard, Calendar, Car, Users, Share2,
   Settings, LogOut, ChevronRight, MapPin, TrendingUp,
-  BarChart2, ShieldCheck, Package, Key, Lock, Zap, Tag,
+  BarChart2, Package, Key, Lock, Zap, Tag,
   CalendarDays, UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -138,7 +138,6 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
         { href: "/dashboard/rapport",    label: t("nav_rapport"),    icon: BarChart2 },
         { href: "/dashboard/widget",     label: "Liens de réservation", icon: Share2 },
         { href: "/dashboard/parametres", label: t("nav_parametres"), icon: Settings },
-        { href: "/dashboard/kyc",        label: t("nav_kyc"),        icon: ShieldCheck },
       ],
     },
   ];

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser, useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
@@ -22,7 +22,7 @@ import { SUPPORT_EMAIL } from "@/lib/constants";
 import {
   Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
-  User, Phone, Camera, AlertCircle, ChevronRight, Trash2,
+  User, Phone, Camera, AlertCircle, ChevronRight, Trash2, Lock, LogOut, Eye, EyeOff,
 } from "lucide-react";
 
 interface GatewayStatus {
@@ -105,6 +105,7 @@ interface StripeConnectStatus {
 export default function ParametresPage() {
   const { data, saveSettings, refresh } = useStore();
   const { user, isLoaded: userLoaded } = useUser();
+  const { signOut } = useClerk();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [form, setForm] = useState<Settings>(data.settings);
@@ -127,6 +128,23 @@ export default function ParametresPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  // ── Vérification email + Sécurité (ex-page KYC) ──
+  const emailAddress  = user?.primaryEmailAddress?.emailAddress ?? "";
+  const emailVerified = user?.primaryEmailAddress?.verification?.status === "verified";
+  const [emailStep, setEmailStep]     = useState<"idle" | "sent">("idle");
+  const [emailCode, setEmailCode]     = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [emailStepOpen, setEmailStepOpen] = useState(!emailVerified);
+
+  const [showPasswordForm, setShowPasswordForm]   = useState(false);
+  const [currentPassword, setCurrentPassword]     = useState("");
+  const [newPassword, setNewPassword]             = useState("");
+  const [confirmPassword, setConfirmPassword]     = useState("");
+  const [showCurrent, setShowCurrent]             = useState(false);
+  const [showNew, setShowNew]                     = useState(false);
+  const [changingPassword, setChangingPassword]   = useState(false);
+  const [signingOut, setSigningOut]               = useState(false);
 
   const [gateways, setGateways] = useState<GatewayStatus[]>([]);
   const [expandedGateway, setExpandedGateway] = useState<string | null>(null);
@@ -176,6 +194,55 @@ export default function ParametresPage() {
       if (profileAvatarRef.current) profileAvatarRef.current.value = "";
     }
   }
+
+  async function sendEmailCode() {
+    setEmailLoading(true);
+    try {
+      await user?.primaryEmailAddress?.prepareVerification({ strategy: "email_code" });
+      setEmailStep("sent");
+      toast.success("Code envoyé à " + emailAddress);
+    } catch { toast.error("Erreur d'envoi du code"); }
+    finally { setEmailLoading(false); }
+  }
+
+  async function verifyEmailCode() {
+    if (emailCode.length < 6) return;
+    setEmailLoading(true);
+    try {
+      const result = await user?.primaryEmailAddress?.attemptVerification({ code: emailCode });
+      if (result?.verification.status === "verified") {
+        toast.success("Email vérifié !");
+        setEmailStep("idle");
+        setEmailStepOpen(false);
+        await fetch("/api/me/activate", { method: "POST" }).catch(() => {});
+        setKycStatus("ACTIVE");
+      } else { toast.error("Code incorrect ou expiré"); }
+    } catch { toast.error("Erreur de vérification"); }
+    finally { setEmailLoading(false); }
+  }
+
+  async function handlePasswordChange() {
+    if (newPassword !== confirmPassword) { toast.error("Les mots de passe ne correspondent pas"); return; }
+    if (newPassword.length < 8) { toast.error("Le mot de passe doit contenir au moins 8 caractères"); return; }
+    setChangingPassword(true);
+    try {
+      await user?.updatePassword({ currentPassword, newPassword, signOutOfOtherSessions: false });
+      toast.success("Mot de passe modifié avec succès");
+      setShowPasswordForm(false);
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+    } catch (err: unknown) {
+      const msg = (err as { errors?: Array<{ message: string }> })?.errors?.[0]?.message;
+      toast.error(msg ?? "Mot de passe actuel incorrect");
+    } finally { setChangingPassword(false); }
+  }
+
+  async function handleSignOutAll() {
+    setSigningOut(true);
+    try { await signOut(); router.push("/sign-in"); }
+    catch { toast.error("Erreur lors de la déconnexion"); setSigningOut(false); }
+  }
+
+  const passwordValid = currentPassword.length > 0 && newPassword.length >= 8 && newPassword === confirmPassword;
 
   async function saveProfile() {
     setProfileSaving(true);
@@ -442,6 +509,68 @@ export default function ParametresPage() {
                 </CardContent>
               </Card>
 
+              {/* ── Vérification email ── */}
+              <Card className="border-0 shadow-sm overflow-hidden">
+                <button
+                  className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+                  onClick={() => setEmailStepOpen(v => !v)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0",
+                      emailVerified ? "bg-emerald-100" : "bg-blue-50")}>
+                      <Mail size={16} className={emailVerified ? "text-emerald-600" : "text-blue-600"} />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-semibold">Vérification email</p>
+                      <p className={cn("text-xs", emailVerified ? "text-emerald-600 font-medium" : "text-muted-foreground")}>
+                        {emailVerified ? `✓ ${emailAddress}` : emailAddress || "Chargement…"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {emailVerified
+                      ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />Vérifiée</Badge>
+                      : <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">En attente</Badge>
+                    }
+                    <ChevronDown size={14} className={cn("text-muted-foreground transition-transform", emailStepOpen && "rotate-180")} />
+                  </div>
+                </button>
+
+                {emailStepOpen && !emailVerified && (
+                  <CardContent className="pt-0 pb-4 space-y-3 border-t border-border">
+                    <p className="text-sm text-muted-foreground pt-2">
+                      Nous allons envoyer un code de vérification à <strong>{emailAddress}</strong>.
+                    </p>
+                    {emailStep === "idle" ? (
+                      <Button className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={sendEmailCode} disabled={emailLoading}>
+                        {emailLoading ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+                        Envoyer le code de vérification
+                      </Button>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={emailCode}
+                            onChange={e => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                            placeholder="Code à 6 chiffres"
+                            className="h-10 text-base font-mono tracking-widest max-w-[200px]"
+                            maxLength={6}
+                          />
+                          <Button onClick={verifyEmailCode} disabled={emailCode.length < 6 || emailLoading}
+                            className="bg-blue-600 hover:bg-blue-700">
+                            {emailLoading ? <Loader2 size={14} className="animate-spin" /> : "Vérifier"}
+                          </Button>
+                        </div>
+                        <button onClick={() => { setEmailStep("idle"); setEmailCode(""); }}
+                          className="text-xs text-muted-foreground hover:text-foreground">
+                          Renvoyer un code
+                        </button>
+                      </div>
+                    )}
+                  </CardContent>
+                )}
+              </Card>
+
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
@@ -488,6 +617,107 @@ export default function ParametresPage() {
                       Enregistrer
                     </Button>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* ── Sécurité ── */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Lock size={16} className="text-blue-600" /> Sécurité
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+
+                  {/* Mot de passe */}
+                  <div className="border border-border rounded-xl overflow-hidden">
+                    <div className="flex items-center justify-between p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                          <Lock size={15} className="text-muted-foreground" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Mot de passe</p>
+                          <p className="text-xs text-muted-foreground">
+                            {showPasswordForm ? "Saisissez votre mot de passe actuel pour modifier" : "••••••••••••"}
+                          </p>
+                        </div>
+                      </div>
+                      <Button size="sm" variant="outline"
+                        onClick={() => {
+                          setShowPasswordForm(v => !v);
+                          setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+                        }}>
+                        {showPasswordForm ? <X size={13} /> : "Modifier"}
+                      </Button>
+                    </div>
+
+                    {showPasswordForm && (
+                      <div className="px-4 pb-4 space-y-3 border-t border-border pt-4">
+                        <div className="space-y-1.5">
+                          <Label>Mot de passe actuel</Label>
+                          <div className="relative">
+                            <Input type={showCurrent ? "text" : "password"} value={currentPassword}
+                              onChange={e => setCurrentPassword(e.target.value)}
+                              placeholder="••••••••" className="pr-9" />
+                            <button type="button" onClick={() => setShowCurrent(v => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                              {showCurrent ? <EyeOff size={14} /> : <Eye size={14} />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Nouveau mot de passe</Label>
+                          <div className="relative">
+                            <Input type={showNew ? "text" : "password"} value={newPassword}
+                              onChange={e => setNewPassword(e.target.value)}
+                              placeholder="Minimum 8 caractères" className="pr-9" />
+                            <button type="button" onClick={() => setShowNew(v => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                              {showNew ? <EyeOff size={14} /> : <Eye size={14} />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Confirmer le nouveau mot de passe</Label>
+                          <Input type="password" value={confirmPassword}
+                            onChange={e => setConfirmPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className={cn(confirmPassword && confirmPassword !== newPassword && "border-red-300 focus-visible:ring-red-200")} />
+                          {confirmPassword && confirmPassword !== newPassword && (
+                            <p className="text-xs text-red-500">Les mots de passe ne correspondent pas</p>
+                          )}
+                        </div>
+                        <div className="flex justify-end gap-2 pt-1">
+                          <Button variant="outline" size="sm" onClick={() => setShowPasswordForm(false)}>Annuler</Button>
+                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700"
+                            disabled={!passwordValid || changingPassword} onClick={handlePasswordChange}>
+                            {changingPassword ? <Loader2 size={13} className="animate-spin" /> : "Modifier le mot de passe"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Sessions */}
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                        <CreditCard size={15} className="text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Sessions actives</p>
+                        <p className="text-xs text-muted-foreground">Déconnecte toutes les sessions ouvertes</p>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="outline"
+                      className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
+                      onClick={handleSignOutAll} disabled={signingOut}>
+                      {signingOut ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
+                      Déconnecter tout
+                    </Button>
+                  </div>
+
                 </CardContent>
               </Card>
 
