@@ -23,6 +23,7 @@ import {
   Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
   User, Phone, Camera, AlertCircle, ChevronRight, Trash2, Lock, LogOut, Eye, EyeOff,
+  Copy, Check, Link2,
 } from "lucide-react";
 
 interface GatewayStatus {
@@ -115,6 +116,22 @@ export default function ParametresPage() {
 
   const [connectStatus, setConnectStatus] = useState<StripeConnectStatus | null>(null);
   const [connectActionLoading, setConnectActionLoading] = useState(false);
+
+  // ── Lien de réservation (raccourci) ──
+  const [origin, setOrigin] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const reservationLink = data.tenant?.widget_token ? `${origin}/reserve/${data.tenant.widget_token}` : "";
+  async function copyReservationLink() {
+    try {
+      await navigator.clipboard.writeText(reservationLink);
+      setLinkCopied(true);
+      toast.success("Lien copié !");
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      toast.error("Impossible de copier — sélectionnez manuellement.");
+    }
+  }
 
   // ── Profil ──
   const [profileFirstName, setProfileFirstName] = useState("");
@@ -880,6 +897,46 @@ export default function ParametresPage() {
                       )}
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* ── Lien de réservation (raccourci) ── */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Link2 size={16} className="text-blue-600" />
+                    Lien de réservation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {!data.tenant?.widget_token ? (
+                    <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+                      <Lock size={16} className="flex-shrink-0" />
+                      <span>Votre compte n&apos;a pas encore de token. Finalisez la configuration de votre profil.</span>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs text-muted-foreground">
+                        Copiez ce lien pour l&apos;intégrer à votre site ou le partager directement avec vos clients.
+                      </p>
+                      <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
+                        <p className="flex-1 text-xs font-mono text-muted-foreground truncate">
+                          {reservationLink}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={copyReservationLink}>
+                          {linkCopied ? <><Check size={13} /> Copié !</> : <><Copy size={13} /> Copier le lien</>}
+                        </Button>
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => window.open(reservationLink, "_blank")}>
+                          <ExternalLink size={13} /> Ouvrir
+                        </Button>
+                        <Link href="/dashboard/widget" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "gap-1.5 ml-auto")}>
+                          Voir tous les liens <ChevronRight size={13} />
+                        </Link>
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
 
