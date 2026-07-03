@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 
 function slugify(text: string) {
@@ -22,13 +22,20 @@ async function uniqueSlug(base: string): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
-  const { userId } = await auth();
-  if (!userId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  const userId = user.id;
+
+  // L'email du tenant vient uniquement de la session Clerk authentifiée, jamais du client :
+  // c'est ce champ qui sert de contrôle d'accès Super Admin (voir requireSuperAdmin()).
+  const email = user.primaryEmailAddress?.emailAddress;
+  if (!email) return NextResponse.json({ error: "Email introuvable" }, { status: 400 });
+  const emailVerified = user.primaryEmailAddress?.verification?.status === "verified";
 
   const body = await req.json();
-  const { prenom, nom, telephone, modes, email, devise, pays, nom_organisation, url_site, logo_url } = body;
+  const { prenom, nom, telephone, modes, devise, pays, nom_organisation, url_site, logo_url } = body;
 
-  if (!prenom || !nom || !telephone || !modes?.length || !email || !nom_organisation) {
+  if (!prenom || !nom || !telephone || !modes?.length || !nom_organisation) {
     return NextResponse.json({ error: "Champs manquants" }, { status: 400 });
   }
 
@@ -45,7 +52,7 @@ export async function POST(req: NextRequest) {
       nom:       orgName,
       telephone: telephone ?? null,
       mode:      modes,
-      statut:    "PENDING_KYC",
+      statut:    emailVerified ? "ACTIVE" : "PENDING_KYC",
       slug,
       settings: {
         create: {

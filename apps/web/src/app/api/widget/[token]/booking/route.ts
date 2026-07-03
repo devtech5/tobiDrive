@@ -28,6 +28,9 @@ export async function POST(
   if (!tenant) {
     return NextResponse.json({ error: "Token invalide" }, { status: 404, headers: CORS });
   }
+  if (tenant.statut !== "ACTIVE") {
+    return NextResponse.json({ error: "Ce compte n'est pas encore actif" }, { status: 403, headers: CORS });
+  }
 
   const body = await req.json();
   const {

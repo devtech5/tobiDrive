@@ -82,6 +82,9 @@ export async function GET(
   if (!tenant) {
     return NextResponse.json({ error: "Token invalide" }, { status: 404 });
   }
+  if (tenant.statut !== "ACTIVE") {
+    return NextResponse.json({ error: "Ce compte n'est pas encore actif" }, { status: 403 });
+  }
 
   const s = tenant.settings;
   const countryCode = s?.pays ?? s?.pays_restriction ?? "CI";

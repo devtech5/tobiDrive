@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       .catch(() => setCheckingTenant(false));
   }, [userLoaded, user, router]);
 
-  // Pré-remplit prénom/email depuis Clerk (le tenant peut ensuite les modifier)
+  // Pré-remplit prénom/email depuis Clerk — l'email n'est pas modifiable (identité vérifiée par Clerk)
   useEffect(() => {
     if (!user) return;
     setForm(f => ({
@@ -281,13 +281,12 @@ export default function OnboardingPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Email *</Label>
+                <Label className="text-slate-300 text-sm">Email</Label>
                 <Input
                   type="email"
-                  placeholder="jean.dupont@exemple.com"
                   value={form.email}
-                  onChange={e => set("email", e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                  disabled
+                  className="bg-slate-800/50 border-slate-700 text-slate-400"
                 />
               </div>
 
