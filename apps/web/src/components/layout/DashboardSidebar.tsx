@@ -33,7 +33,7 @@ function SectionLabel({ label, accent }: { label: string; accent?: string }) {
   return (
     <div className="flex items-center gap-2 px-3 pt-4 pb-1">
       {accent && <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", accent)} />}
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-white/30 select-none">
+      <span className="text-[10px] font-semibold uppercase tracking-widest text-white/50 select-none">
         {label}
       </span>
     </div>
@@ -45,10 +45,10 @@ function NavLink({
 }: NavItem & { active: boolean; onClick?: () => void }) {
   if (locked) {
     return (
-      <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/25 cursor-not-allowed select-none">
+      <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 cursor-not-allowed select-none">
         <Icon size={15} className="flex-shrink-0" />
         <span className="flex-1">{label}</span>
-        <Lock size={11} className="opacity-40" />
+        <Lock size={11} className="opacity-50" />
       </div>
     );
   }
@@ -58,15 +58,15 @@ function NavLink({
       href={href}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group",
         active
-          ? "bg-blue-600 text-white shadow-md shadow-blue-900/40"
+          ? "bg-brand text-white shadow-md shadow-black/20"
           : "text-white/60 hover:bg-white/8 hover:text-white"
       )}
     >
-      <Icon size={15} className="flex-shrink-0" />
+      <Icon size={15} className={cn("flex-shrink-0 transition-transform duration-200", !active && "group-hover:translate-x-0.5")} />
       <span className="flex-1">{label}</span>
-      {active && <ChevronRight size={13} className="opacity-50" />}
+      {active && <ChevronRight size={13} className="opacity-60" />}
     </Link>
   );
 }
@@ -154,7 +154,7 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
     <div className="flex flex-col h-full bg-[#0F172A] text-white">
       {/* Logo */}
       <div className="flex items-center gap-2 px-6 py-5 border-b border-white/8 flex-shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm flex-shrink-0">T</div>
+        <div className="w-8 h-8 rounded-lg bg-brand flex items-center justify-center font-bold text-sm flex-shrink-0">T</div>
         <span className="font-bold text-lg tracking-tight">Tobi Drive</span>
       </div>
 
@@ -174,7 +174,7 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
                 {group.items.map(item => (
                   <NavLink key={item.href} {...item} active={false} locked onClick={onLinkClick} />
                 ))}
-                <p className="text-[10px] text-white/20 px-3 pb-1">
+                <p className="text-[10px] text-white/35 px-3 pb-1">
                   Module non activé — configurez vos activités
                 </p>
               </div>
@@ -197,7 +197,7 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
       {/* Footer */}
       <div className="px-3 py-4 border-t border-white/8 space-y-1 flex-shrink-0">
         <div className="flex items-center gap-3 px-3 py-2 rounded-lg">
-          <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold flex-shrink-0">{initials}</div>
+          <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center text-xs font-bold flex-shrink-0">{initials}</div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-white truncate">{displayName}</p>
             <p className="text-xs text-white/40 truncate">{tenant.plan}</p>

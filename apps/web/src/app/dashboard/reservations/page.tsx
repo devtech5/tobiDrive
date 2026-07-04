@@ -135,7 +135,7 @@ const STATUS_ICON: Record<BookingStatus, React.ElementType> = {
 
 const STATUS_TRANSITIONS: Record<BookingStatus, { label: string; next: BookingStatus; class: string }[]> = {
   pending: [
-    { label: "Confirmer", next: "confirmed", class: "bg-blue-600 hover:bg-blue-700 text-white" },
+    { label: "Confirmer", next: "confirmed", class: "bg-brand hover:bg-brand/90 text-white" },
     { label: "Annuler", next: "cancelled", class: "bg-red-500 hover:bg-red-600 text-white" },
   ],
   confirmed: [
@@ -360,7 +360,7 @@ export default function ReservationsPage() {
                 <button
                   key={value}
                   onClick={() => setFilterStatut(value)}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${filterStatut === value ? "bg-blue-600 text-white" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${filterStatut === value ? "bg-brand text-white" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
                   <span className="ml-1 text-xs opacity-70">
@@ -374,7 +374,7 @@ export default function ReservationsPage() {
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { exportCSV(filtered); toast.success("Export CSV téléchargé"); }}>
               <Download size={14} /><span className="hidden sm:inline">CSV</span>
             </Button>
-            <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={openAdd}>
+            <Button size="sm" className="gap-1.5 bg-brand hover:bg-brand/90" onClick={openAdd}>
               <Plus size={14} /><span className="hidden sm:inline">Nouvelle réservation</span>
             </Button>
           </div>
@@ -398,7 +398,7 @@ export default function ReservationsPage() {
             )}
           </div>
           {hasDateFilter && (
-            <span className="text-xs text-blue-600 font-medium">
+            <span className="text-xs text-brand font-medium">
               {filtered.length} résultat{filtered.length !== 1 ? "s" : ""}
               {filterDateFrom && ` · depuis le ${htmlDateToDisplay(filterDateFrom)}`}
               {filterDateTo && ` · jusqu'au ${htmlDateToDisplay(filterDateTo)}`}
@@ -816,7 +816,7 @@ export default function ReservationsPage() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>Annuler</Button>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={submitForm}>
+            <Button className="bg-brand hover:bg-brand/90" onClick={submitForm}>
               {editingId ? "Enregistrer les modifications" : "Créer la réservation"}
             </Button>
           </DialogFooter>
@@ -828,7 +828,7 @@ export default function ReservationsPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Share2 size={16} className="text-blue-600" /> Sous-traiter la course
+              <Share2 size={16} className="text-brand" /> Sous-traiter la course
             </DialogTitle>
           </DialogHeader>
           {subTarget && (
@@ -861,7 +861,7 @@ export default function ReservationsPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setSubOpen(false); setSubTarget(null); }}>Annuler</Button>
-            <Button className="bg-blue-600 hover:bg-blue-700 gap-1.5" onClick={handleSubcontract} disabled={subLoading}>
+            <Button className="bg-brand hover:bg-brand/90 gap-1.5" onClick={handleSubcontract} disabled={subLoading}>
               {subLoading ? <Loader2 size={13} className="animate-spin" /> : <Share2 size={13} />}
               Envoyer la course
             </Button>

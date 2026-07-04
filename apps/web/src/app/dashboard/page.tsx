@@ -210,12 +210,12 @@ export default function DashboardPage() {
         {/* ── KPI Cards ── */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           {STATS.map((stat) => (
-            <Card key={stat.label} className="border-0 shadow-sm">
+            <Card key={stat.label} className="border-0 shadow-sm hover:shadow-md transition-shadow duration-200">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between">
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground font-medium mb-1 truncate">{stat.label}</p>
-                    <p className="text-xl sm:text-2xl font-bold text-foreground leading-tight">{stat.value}</p>
+                    <p className="text-xl sm:text-2xl font-bold text-foreground leading-tight tabular-nums">{stat.value}</p>
                     <p className="text-xs text-muted-foreground mt-1">{stat.delta}</p>
                   </div>
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ml-2 ${stat.color}`}>
@@ -238,7 +238,7 @@ export default function DashboardPage() {
               <CardHeader className="pb-1 pt-4 px-5">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-semibold">Réservations par jour</CardTitle>
-                  <Link href="/dashboard/rapport" className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                  <Link href="/dashboard/rapport" className="text-xs text-brand hover:underline flex items-center gap-1">
                     Rapport complet <ArrowRight size={11} />
                   </Link>
                 </div>
@@ -257,7 +257,7 @@ export default function DashboardPage() {
               <CardHeader className="pb-1 pt-4 px-5">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-semibold">Évolution des revenus ({devise})</CardTitle>
-                  <Link href="/dashboard/rapport" className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                  <Link href="/dashboard/rapport" className="text-xs text-brand hover:underline flex items-center gap-1">
                     Rapport complet <ArrowRight size={11} />
                   </Link>
                 </div>
@@ -337,7 +337,7 @@ export default function DashboardPage() {
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-2 pt-4 px-5">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Car size={13} className="text-blue-600" /> Top véhicules
+                  <Car size={13} className="text-brand" /> Top véhicules
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-4 space-y-3">
@@ -369,7 +369,7 @@ export default function DashboardPage() {
           <CardHeader className="pb-3 pt-4 px-5">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-semibold">Réservations récentes</CardTitle>
-              <Link href="/dashboard/reservations" className="text-xs text-blue-600 hover:underline font-medium flex items-center gap-1">
+              <Link href="/dashboard/reservations" className="text-xs text-brand hover:underline font-medium flex items-center gap-1">
                 Voir tout <ArrowRight size={11} />
               </Link>
             </div>

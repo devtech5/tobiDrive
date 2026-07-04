@@ -363,7 +363,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
             onClick={() => { setProfileOpen(v => !v); setNotifOpen(false); }}
             className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl hover:bg-muted/60 transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
               {operatorInitials}
             </div>
             <div className="hidden sm:block text-left">
@@ -378,7 +378,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
               {/* User card */}
               <div className="px-4 py-4 border-b border-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                     {operatorInitials}
                   </div>
                   <div className="min-w-0 flex-1">
