@@ -177,22 +177,28 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           max={selectedVehicle?.bagages ?? 8}
           onChange={(v) => onChange({ bagages: v })}
         />
-        <GridCounter
-          icon={<Baby size={13} />}
-          label="Réhausseur / Baby Seat"
-          value={data.rehausseur}
-          min={0}
-          max={3}
-          onChange={(v) => onChange({ rehausseur: v })}
-        />
-        <GridCounter
-          icon={<Baby size={13} />}
-          label="Siège auto"
-          value={data.siege_auto_qty}
-          min={0}
-          max={3}
-          onChange={(v) => onChange({ siege_auto_qty: v })}
-        />
+        {config.rehausseur_max > 0 && (
+          <GridCounter
+            icon={<Baby size={13} />}
+            label="Réhausseur / Baby Seat"
+            sublabel={config.rehausseur_prix > 0 ? `+ ${formatDevise(config.rehausseur_prix, config.devise)} / siège` : undefined}
+            value={data.rehausseur}
+            min={0}
+            max={config.rehausseur_max}
+            onChange={(v) => onChange({ rehausseur: v })}
+          />
+        )}
+        {config.siege_auto_max > 0 && (
+          <GridCounter
+            icon={<Baby size={13} />}
+            label="Siège auto"
+            sublabel={config.siege_auto_prix > 0 ? `+ ${formatDevise(config.siege_auto_prix, config.devise)} / siège` : undefined}
+            value={data.siege_auto_qty}
+            min={0}
+            max={config.siege_auto_max}
+            onChange={(v) => onChange({ siege_auto_qty: v })}
+          />
+        )}
       </div>
 
       {/* Code promo — juste avant le bouton */}

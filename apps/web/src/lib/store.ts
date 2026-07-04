@@ -99,6 +99,10 @@ export interface Settings {
   paiement_en_ligne: boolean;
   mode_vacances: boolean;
   msg_mode_vacances: string;
+  rehausseur_max: number;
+  rehausseur_prix: number;
+  siege_auto_max: number;
+  siege_auto_prix: number;
 }
 
 export type AccountType = "PARTICULAR" | "COMPANY";
@@ -182,5 +186,7 @@ export const INITIAL_DATA: StoreData = {
     couleur_boutons: "#2563EB", couleur_icones: "#2563EB",
     paiement_chauffeur: true, paiement_en_ligne: false,
     mode_vacances: false, msg_mode_vacances: "",
+    rehausseur_max: 3, rehausseur_prix: 0,
+    siege_auto_max: 3, siege_auto_prix: 0,
   },
 };

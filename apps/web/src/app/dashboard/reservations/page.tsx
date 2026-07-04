@@ -779,11 +779,11 @@ export default function ReservationsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Réhausseur / Baby Seat</Label>
-                  <Input type="number" min={0} max={5} value={form.rehausseur} onChange={e => set("rehausseur", e.target.value)} />
+                  <Input type="number" min={0} max={data.settings.rehausseur_max} value={form.rehausseur} onChange={e => set("rehausseur", e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Siège auto</Label>
-                  <Input type="number" min={0} max={5} value={form.siege_auto_qty} onChange={e => set("siege_auto_qty", e.target.value)} />
+                  <Input type="number" min={0} max={data.settings.siege_auto_max} value={form.siege_auto_qty} onChange={e => set("siege_auto_qty", e.target.value)} />
                 </div>
               </div>
             </section>

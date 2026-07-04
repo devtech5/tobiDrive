@@ -39,4 +39,8 @@ export interface WidgetConfig {
   remove_branding?: boolean
   country_code?: string
   map_center?: MapCenter
+  rehausseur_max: number
+  rehausseur_prix: number
+  siege_auto_max: number
+  siege_auto_prix: number
 }

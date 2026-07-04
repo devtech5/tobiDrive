@@ -252,6 +252,11 @@ model Settings {
   zone_acceptation         Json?
   frais_approche           Json?
   arrondir_tarifs          Boolean  @default(false)
+  // Sièges enfant (widget)
+  rehausseur_max           Int      @default(3)
+  rehausseur_prix          Float    @default(0)
+  siege_auto_max           Int      @default(3)
+  siege_auto_prix          Float    @default(0)
   // Messages
   msg_mode_vacances        String?
   msg_vehicule_reserve     String?

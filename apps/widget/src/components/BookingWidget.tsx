@@ -81,6 +81,10 @@ export function BookingWidget({ config }: BookingWidgetProps) {
       options_ids: formData.options,
       options_extras: config.options_extras,
       type_trajet: formData.type_trajet,
+      rehausseur_qty: formData.rehausseur,
+      rehausseur_prix: config.rehausseur_prix,
+      siege_auto_qty: formData.siege_auto_qty,
+      siege_auto_prix: config.siege_auto_prix,
     })
 
     setFormData((prev) => {
@@ -96,7 +100,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
         tarif_total: tarif,
       }
     })
-  }, [directionsResult, formData.vehicle_id, formData.options, formData.type_trajet, config])
+  }, [directionsResult, formData.vehicle_id, formData.options, formData.type_trajet, formData.rehausseur, formData.siege_auto_qty, config])
 
   const handleChange = useCallback((partial: Partial<BookingFormData>) => {
     setFormData((prev) => ({ ...prev, ...partial }))

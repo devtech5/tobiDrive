@@ -18,6 +18,10 @@ export const mockConfig: WidgetConfig = {
   paiement_chauffeur: true,
   paiement_en_ligne: false,
   delai_reservation_minutes: 30,
+  rehausseur_max: 3,
+  rehausseur_prix: 0,
+  siege_auto_max: 3,
+  siege_auto_prix: 0,
   options_extras: [
     { id: 'accueil', label: 'Accueil personnalisé', prix: 2000 },
     { id: 'bouquet', label: 'Bouquet de fleurs', prix: 5000 },

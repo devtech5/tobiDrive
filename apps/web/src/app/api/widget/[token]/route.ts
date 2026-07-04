@@ -107,6 +107,10 @@ export async function GET(
     map_center:       mapCenter,
     delai_reservation_minutes: s?.delai_reservation_minutes ?? 30,
     afficher_carte:   s?.afficher_carte   ?? true,
+    rehausseur_max:   s?.rehausseur_max   ?? 3,
+    rehausseur_prix:  s?.rehausseur_prix  ?? 0,
+    siege_auto_max:   s?.siege_auto_max   ?? 3,
+    siege_auto_prix:  s?.siege_auto_prix  ?? 0,
     google_maps_key:  s?.google_maps_key  ?? process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "",
     theme: {
       couleur_principale: s?.couleur_principale ?? "#0F172A",

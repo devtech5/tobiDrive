@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react'
 
 interface GridCounterProps {
   label: string
+  sublabel?: string
   icon: React.ReactNode
   value: number
   min?: number
@@ -9,13 +10,14 @@ interface GridCounterProps {
   onChange: (value: number) => void
 }
 
-export function GridCounter({ label, icon, value, min = 0, max = 99, onChange }: GridCounterProps) {
+export function GridCounter({ label, sublabel, icon, value, min = 0, max = 99, onChange }: GridCounterProps) {
   return (
     <div className="bg-gray-50 rounded-xl px-3 py-2.5 flex flex-col gap-2">
       <div className="flex items-center gap-1.5 text-xs text-gray-500">
         <span className="text-gray-400">{icon}</span>
         <span className="truncate">{label}</span>
       </div>
+      {sublabel && <p className="text-[10px] text-gray-400 -mt-1">{sublabel}</p>}
       <div className="flex items-center justify-between">
         <button
           type="button"

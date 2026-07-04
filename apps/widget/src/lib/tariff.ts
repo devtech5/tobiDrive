@@ -8,10 +8,17 @@ interface TariffInput {
   options_ids: string[]
   options_extras: ExtraOption[]
   type_trajet: 'ONE_WAY' | 'ROUND_TRIP'
+  rehausseur_qty?: number
+  rehausseur_prix?: number
+  siege_auto_qty?: number
+  siege_auto_prix?: number
 }
 
 export function calculateTariff(input: TariffInput): number {
-  const { vehicle, distance_km, duree_minutes: _duree_minutes, options_ids, options_extras, type_trajet } = input
+  const {
+    vehicle, distance_km, duree_minutes: _duree_minutes, options_ids, options_extras, type_trajet,
+    rehausseur_qty = 0, rehausseur_prix = 0, siege_auto_qty = 0, siege_auto_prix = 0,
+  } = input
 
   let tarif = vehicle.tarif_base
 
@@ -29,6 +36,8 @@ export function calculateTariff(input: TariffInput): number {
   }, 0)
 
   tarif += optionsCost
+  tarif += rehausseur_qty * rehausseur_prix
+  tarif += siege_auto_qty * siege_auto_prix
 
   if (type_trajet === 'ROUND_TRIP') {
     tarif = tarif * 2 * 0.9

@@ -162,6 +162,10 @@ function adaptSettings(s: any, tenantNom?: string): Settings {
     paiement_en_ligne:  s.paiement_en_ligne  ?? false,
     mode_vacances:      s.mode_vacances      ?? false,
     msg_mode_vacances:  s.msg_mode_vacances  ?? "",
+    rehausseur_max:     s.rehausseur_max     ?? 3,
+    rehausseur_prix:    s.rehausseur_prix    ?? 0,
+    siege_auto_max:     s.siege_auto_max     ?? 3,
+    siege_auto_prix:    s.siege_auto_prix    ?? 0,
   };
 }
 
@@ -550,6 +554,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       paiement_en_ligne:  s.paiement_en_ligne,
       mode_vacances:      s.mode_vacances,
       msg_mode_vacances:  s.msg_mode_vacances,
+      rehausseur_max:     s.rehausseur_max,
+      rehausseur_prix:    s.rehausseur_prix,
+      siege_auto_max:     s.siege_auto_max,
+      siege_auto_prix:    s.siege_auto_prix,
     }) });
   }
 

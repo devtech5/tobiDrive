@@ -52,6 +52,10 @@ export async function PUT(req: NextRequest) {
   if (raw.zone_acceptation       !== undefined) settingsBody.zone_acceptation       = raw.zone_acceptation;
   if (raw.frais_approche         !== undefined) settingsBody.frais_approche         = raw.frais_approche;
   if (raw.arrondir_tarifs        !== undefined) settingsBody.arrondir_tarifs        = Boolean(raw.arrondir_tarifs);
+  if (raw.rehausseur_max         !== undefined) settingsBody.rehausseur_max         = Number(raw.rehausseur_max);
+  if (raw.rehausseur_prix        !== undefined) settingsBody.rehausseur_prix        = Number(raw.rehausseur_prix);
+  if (raw.siege_auto_max         !== undefined) settingsBody.siege_auto_max         = Number(raw.siege_auto_max);
+  if (raw.siege_auto_prix        !== undefined) settingsBody.siege_auto_prix        = Number(raw.siege_auto_prix);
   if (raw.msg_mode_vacances      !== undefined) settingsBody.msg_mode_vacances      = raw.msg_mode_vacances;
   if (raw.msg_vehicule_reserve   !== undefined) settingsBody.msg_vehicule_reserve   = raw.msg_vehicule_reserve;
   if (raw.paiement_chauffeur     !== undefined) settingsBody.paiement_chauffeur     = Boolean(raw.paiement_chauffeur);
