@@ -280,7 +280,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
       </button>
       {open && (
         <div className="pb-5">
-          <p className="text-sm text-white/45 leading-relaxed">{a}</p>
+          <p className="text-sm text-white/60 leading-relaxed">{a}</p>
         </div>
       )}
     </div>
@@ -301,6 +301,20 @@ export default function LandingPage() {
   const cursorRef    = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Respecte prefers-reduced-motion : affiche directement le contenu final,
+    // sans les animations d'entrée/scroll/parallaxe (le contenu reste visible par défaut,
+    // aucune classe CSS ne le masque avant l'exécution de GSAP).
+    if (prefersReducedMotion) {
+      document.querySelectorAll<HTMLElement>(".stat-num").forEach(el => {
+        const target = parseFloat(el.getAttribute("data-val") ?? "0");
+        const suffix = el.getAttribute("data-suffix") ?? "";
+        el.textContent = Math.round(target) + suffix;
+      });
+      return;
+    }
+
     gsap.registerPlugin(ScrollTrigger);
     gsap.config({ autoSleep: 0 });     // Keep ticker alive even when tab is hidden
     gsap.ticker.lagSmoothing(0);       // Prevent lag catch-up on tab re-focus
@@ -419,14 +433,16 @@ export default function LandingPage() {
     };
   }, []);
 
-  // Magnetic button effect
+  // Magnetic button effect — désactivé si prefers-reduced-motion
   const handleMagnet = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left - rect.width / 2) * 0.25;
     const y = (e.clientY - rect.top - rect.height / 2) * 0.25;
     gsap.to(e.currentTarget, { x, y, duration: 0.3, ease: "power2.out" });
   };
   const handleMagnetLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gsap.to(e.currentTarget, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.5)" });
   };
 
@@ -445,13 +461,13 @@ export default function LandingPage() {
             </div>
             <span className="font-bold text-white text-lg tracking-tight">Tobi Drive</span>
           </div>
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-white/40">
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-white/55">
             {[["#modules","Modules"],["#comment","Comment ça marche"],["#tarifs","Tarifs"],["#faq","FAQ"]].map(([href, label]) => (
               <a key={href} href={href} className="hover:text-white transition-colors duration-200">{label}</a>
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-white/40 hover:text-white transition-colors px-3 py-1.5">
+            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-white/55 hover:text-white transition-colors px-3 py-1.5">
               Se connecter
             </Link>
             <Link
@@ -494,7 +510,7 @@ export default function LandingPage() {
                 </h1>
               </div>
 
-              <p className="hero-sub text-base sm:text-lg text-white/45 leading-relaxed max-w-md">
+              <p className="hero-sub text-base sm:text-lg text-white/60 leading-relaxed max-w-md">
                 La plateforme tout-en-un pour les opérateurs VTC, location et livraison. Widget personnalisable, dashboard temps réel, espace chauffeur.
               </p>
 
@@ -512,7 +528,7 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              <div className="hero-cta flex items-center gap-6 text-xs text-white/25 font-medium">
+              <div className="hero-cta flex items-center gap-6 text-xs text-white/40 font-medium">
                 {["✓ Sans carte bancaire", "✓ Accès immédiat", "✓ Annulable à tout moment"].map(t => (
                   <span key={t}>{t}</span>
                 ))}
@@ -596,13 +612,13 @@ export default function LandingPage() {
               <div key={i} className="bg-[#070d07] p-10 text-center group hover:bg-[#0a140a] transition-colors">
                 <p className="stat-num text-5xl sm:text-6xl font-black text-green-400 mb-3 tabular-nums" data-val={s.val} data-suffix={s.suffix}>0{s.suffix}</p>
                 <p className="text-base font-bold text-white/80 mb-1">{s.label}</p>
-                <p className="text-xs text-white/30">{s.sub}</p>
+                <p className="text-xs text-white/45">{s.sub}</p>
               </div>
             ))}
           </div>
           {/* Trust strip */}
           <div className="mt-16 reveal">
-            <div className="flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm text-white/25 font-medium">
+            <div className="flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm text-white/40 font-medium">
               {["✓ Aucun frais caché", "✓ Disponibilité 99.9%", "✓ Notifications garanties en temps réel", "✓ Mise en place en moins de 10 min"].map(t => (
                 <span key={t} className="hover:text-white/50 transition-colors">{t}</span>
               ))}
@@ -624,7 +640,7 @@ export default function LandingPage() {
                   <div className="reveal space-y-7">
                     <span className="text-xs font-bold uppercase tracking-[0.25em]" style={{ color: mod.accent }}>{mod.label}</span>
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">{mod.title}</h2>
-                    <p className="text-base text-white/45 leading-relaxed max-w-lg">{mod.desc}</p>
+                    <p className="text-base text-white/60 leading-relaxed max-w-lg">{mod.desc}</p>
                     <ul className="space-y-3 stagger-group">
                       {mod.features.map(f => (
                         <li key={f} className="stagger-item flex items-center gap-3 text-sm text-white/70">
@@ -679,7 +695,7 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-white text-xl mb-2">{s.title}</h3>
-                    <p className="text-sm text-white/40 leading-relaxed">{s.desc}</p>
+                    <p className="text-sm text-white/55 leading-relaxed">{s.desc}</p>
                   </div>
                 </div>
               ))}
@@ -722,7 +738,7 @@ export default function LandingPage() {
           <div className="text-center mb-14 reveal">
             <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">Tarifs</span>
             <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Choisissez votre module</h2>
-            <p className="text-white/35 mt-3 max-w-xl mx-auto text-sm sm:text-base">Activez uniquement ce dont vous avez besoin. Pack Tout-en-un pour l&apos;offre la plus complète.</p>
+            <p className="text-white/50 mt-3 max-w-xl mx-auto text-sm sm:text-base">Activez uniquement ce dont vous avez besoin. Pack Tout-en-un pour l&apos;offre la plus complète.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-group">
             {[
@@ -745,7 +761,7 @@ export default function LandingPage() {
                 </div>
                 <ul className="space-y-2.5 flex-1 mb-6">
                   {p.features.map(f => (
-                    <li key={f} className={`flex items-start gap-2 text-xs ${p.best ? "text-white/80" : "text-white/45"}`}>
+                    <li key={f} className={`flex items-start gap-2 text-xs ${p.best ? "text-white/80" : "text-white/60"}`}>
                       <CheckCircle2 size={12} className="flex-shrink-0 mt-0.5" style={{ color: p.best ? "white" : p.color }} />{f}
                     </li>
                   ))}
@@ -756,7 +772,7 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
-          <p className="text-center text-sm text-white/20 mt-8">Tarif communiqué à l&apos;inscription · Profil Particulier ou Entreprise au choix</p>
+          <p className="text-center text-sm text-white/35 mt-8">Tarif communiqué à l&apos;inscription · Profil Particulier ou Entreprise au choix</p>
         </div>
       </section>
 
@@ -771,7 +787,7 @@ export default function LandingPage() {
             {FAQ_ITEMS.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
           <div className="text-center mt-12 reveal">
-            <p className="text-white/25 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-500 hover:text-green-400 font-medium transition-colors">Contactez-nous</a></p>
+            <p className="text-white/40 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-500 hover:text-green-400 font-medium transition-colors">Contactez-nous</a></p>
           </div>
         </div>
       </section>
@@ -791,7 +807,7 @@ export default function LandingPage() {
               Prêt à digitaliser<br />
               <span className="text-green-400">votre flotte ?</span>
             </h2>
-            <p className="text-white/35 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
+            <p className="text-white/50 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
               Rejoignez des opérateurs en Afrique de l&apos;Ouest et dans le monde qui font confiance à Tobi Drive.
             </p>
             <Link
@@ -802,7 +818,7 @@ export default function LandingPage() {
             >
               Créer mon compte <ArrowRight size={18} />
             </Link>
-            <p className="text-xs text-white/20">Tarif selon les modules activés · Accès immédiat · Annulable à tout moment</p>
+            <p className="text-xs text-white/35">Tarif selon les modules activés · Accès immédiat · Annulable à tout moment</p>
           </div>
         </div>
       </section>
@@ -817,9 +833,9 @@ export default function LandingPage() {
               </div>
               <span className="font-bold text-white text-base">Tobi Drive</span>
             </div>
-            <p className="text-xs text-white/20 max-w-xs">La plateforme SaaS pour opérateurs VTC, location et livraison.</p>
+            <p className="text-xs text-white/35 max-w-xs">La plateforme SaaS pour opérateurs VTC, location et livraison.</p>
           </div>
-          <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/20">
+          <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/35">
             <p>© 2026 Tobi Drive. Tous droits réservés.</p>
             <div className="flex gap-5">
               {["Conditions générales","Confidentialité","Mentions légales"].map(l => <Link key={l} href="#" className="hover:text-white/60 transition-colors">{l}</Link>)}
