@@ -1,4 +1,4 @@
-import { Tag, Car, ChevronDown, Users, Briefcase, Baby, ArrowRight } from 'lucide-react'
+import { Tag, Car, ChevronDown, Users, Briefcase, Baby, ArrowRight, AlertCircle } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../lib/cn'
 import { formatDevise, formatDuration } from '../../lib/tariff'
@@ -106,7 +106,10 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           </div>
         </div>
         {(errors.date_aller || errors.heure_aller) && (
-          <p className="text-xs text-red-500">{errors.date_aller || errors.heure_aller}</p>
+          <p className="flex items-center gap-1 text-xs text-red-500">
+            <AlertCircle size={11} className="flex-shrink-0" />
+            {errors.date_aller || errors.heure_aller}
+          </p>
         )}
       </div>
 
@@ -129,7 +132,12 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
               className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none focus:border-primary transition-colors"
             />
           </div>
-          {errors.date_retour && <p className="text-xs text-red-500">{errors.date_retour}</p>}
+          {errors.date_retour && (
+            <p className="flex items-center gap-1 text-xs text-red-500">
+              <AlertCircle size={11} className="flex-shrink-0" />
+              {errors.date_retour}
+            </p>
+          )}
         </div>
       )}
 
@@ -156,7 +164,12 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           </select>
           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         </div>
-        {errors.vehicle && <p className="text-xs text-red-500">{errors.vehicle}</p>}
+        {errors.vehicle && (
+          <p className="flex items-center gap-1 text-xs text-red-500">
+            <AlertCircle size={11} className="flex-shrink-0" />
+            {errors.vehicle}
+          </p>
+        )}
       </div>
 
       {/* Grille 2×2 compteurs */}
@@ -204,7 +217,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
       {/* Code promo — juste avant le bouton */}
       <div className={cn(
         'flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-colors',
-        data.code_promo ? 'bg-pink-50 border-pink-200' : 'bg-gray-50 border-gray-200'
+        data.code_promo ? 'bg-pink-50 border-pink-200' : 'bg-gray-50 border-dashed border-gray-300'
       )}>
         <Tag size={13} className={data.code_promo ? 'text-pink-400' : 'text-gray-400'} />
         <input

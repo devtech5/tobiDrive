@@ -216,7 +216,9 @@ export function BookingWidget({ config }: BookingWidgetProps) {
           )}
 
           {/* Contenu du step */}
-          <div className="px-5 py-4 bg-white overflow-y-auto flex-1"
+          <div
+            key={step}
+            className="step-transition px-5 py-4 bg-white overflow-y-auto flex-1"
             style={{ maxHeight: 'calc(100vh - 120px)' }}
           >
             {step === 1 && (

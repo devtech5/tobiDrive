@@ -1,4 +1,4 @@
-import { ChevronLeft, ArrowRight, MapPin, Clock, CreditCard, Wallet } from 'lucide-react'
+import { ChevronLeft, ArrowRight, MapPin, Clock, CreditCard, Wallet, CheckCircle2, AlertCircle } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatDevise } from '../../lib/tariff'
 import type { BookingFormData } from '../../types/booking'
@@ -27,7 +27,12 @@ function Field({ label, required, error, children }: FieldProps) {
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       {children}
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && (
+        <p className="flex items-center gap-1 text-xs text-red-500">
+          <AlertCircle size={11} className="flex-shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   )
 }
@@ -160,35 +165,51 @@ export function Step3Client({ data, config, onChange, onNext, onBack, loading }:
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Mode de paiement</p>
         <div className="space-y-2">
           {config.paiement_chauffeur && (
-            <label className={cn('flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all', data.paiement_mode === 'DRIVER' ? 'border-primary bg-blue-50' : 'border-gray-200 hover:border-gray-300')}>
+            <label className={cn(
+              'relative flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all',
+              data.paiement_mode === 'DRIVER' ? 'border-primary-btn bg-primary-btn/5' : 'border-gray-200 hover:border-gray-300'
+            )}>
               <input
                 type="radio"
                 name="paiement"
                 checked={data.paiement_mode === 'DRIVER'}
                 onChange={() => onChange({ paiement_mode: 'DRIVER' })}
-                className="accent-primary"
+                className="sr-only"
               />
-              <Wallet size={16} className="text-gray-600 flex-shrink-0" />
-              <div>
+              <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0', data.paiement_mode === 'DRIVER' ? 'bg-primary-btn/15' : 'bg-gray-100')}>
+                <Wallet size={16} className={data.paiement_mode === 'DRIVER' ? 'text-primary-btn' : 'text-gray-500'} />
+              </div>
+              <div className="flex-1">
                 <p className="text-sm font-medium text-gray-800">Paiement au chauffeur</p>
                 <p className="text-xs text-gray-500">Espèces ou mobile money</p>
               </div>
+              {data.paiement_mode === 'DRIVER' && (
+                <CheckCircle2 size={18} className="text-primary-btn flex-shrink-0" />
+              )}
             </label>
           )}
           {config.paiement_en_ligne && (
-            <label className={cn('flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all', data.paiement_mode === 'ONLINE' ? 'border-primary bg-blue-50' : 'border-gray-200 hover:border-gray-300')}>
+            <label className={cn(
+              'relative flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all',
+              data.paiement_mode === 'ONLINE' ? 'border-primary-btn bg-primary-btn/5' : 'border-gray-200 hover:border-gray-300'
+            )}>
               <input
                 type="radio"
                 name="paiement"
                 checked={data.paiement_mode === 'ONLINE'}
                 onChange={() => onChange({ paiement_mode: 'ONLINE' })}
-                className="accent-primary"
+                className="sr-only"
               />
-              <CreditCard size={16} className="text-gray-600 flex-shrink-0" />
-              <div>
+              <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0', data.paiement_mode === 'ONLINE' ? 'bg-primary-btn/15' : 'bg-gray-100')}>
+                <CreditCard size={16} className={data.paiement_mode === 'ONLINE' ? 'text-primary-btn' : 'text-gray-500'} />
+              </div>
+              <div className="flex-1">
                 <p className="text-sm font-medium text-gray-800">Paiement en ligne</p>
                 <p className="text-xs text-gray-500">Carte bancaire sécurisée</p>
               </div>
+              {data.paiement_mode === 'ONLINE' && (
+                <CheckCircle2 size={18} className="text-primary-btn flex-shrink-0" />
+              )}
             </label>
           )}
         </div>

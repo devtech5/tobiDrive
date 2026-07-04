@@ -1,4 +1,4 @@
-import { MapPin, X } from 'lucide-react'
+import { MapPin, X, AlertCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef } from 'react'
 import { useAddressAutocomplete } from '../../hooks/useGoogleMaps'
 import { cn } from '../../lib/cn'
@@ -77,7 +77,12 @@ export function AddressInput({
         )}
         {!value && <MapPin size={14} className="absolute right-3 text-gray-300" />}
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && (
+        <p className="flex items-center gap-1 text-xs text-red-500">
+          <AlertCircle size={11} className="flex-shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   )
 }

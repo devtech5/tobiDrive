@@ -110,8 +110,8 @@ export function Step2Estimation({ data, config, directionsLoading, onNext, onBac
 
       {/* Prix total */}
       {data.tarif_total > 0 && (
-        <div className="bg-primary rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
+        <div key={data.tarif_total} className="price-pop-in bg-primary rounded-xl p-4 text-white">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm opacity-80">Tarif estimé</p>
               {data.type_trajet === 'ROUND_TRIP' && (
@@ -119,20 +119,20 @@ export function Step2Estimation({ data, config, directionsLoading, onNext, onBac
               )}
             </div>
             <div className="text-right">
-              <p className="text-2xl font-bold">{formatDevise(data.tarif_total, config.devise)}</p>
+              <p className="text-3xl font-black tracking-tight">{formatDevise(data.tarif_total, config.devise)}</p>
               {visitorDevise !== config.devise && convertedRate != null && (
-                <p className="text-xs opacity-80">≈ {formatDevise(data.tarif_total * convertedRate, visitorDevise)}</p>
+                <p className="text-xs opacity-80 mt-0.5">≈ {formatDevise(data.tarif_total * convertedRate, visitorDevise)}</p>
               )}
             </div>
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/20">
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/20">
             <p className="text-xs opacity-60">Tarif définitif communiqué par le chauffeur</p>
-            <label className="flex items-center gap-1 text-xs opacity-80 flex-shrink-0">
+            <label className="flex items-center gap-1.5 text-xs opacity-90 flex-shrink-0 bg-white/10 rounded-lg px-2 py-1">
               <ArrowLeftRight size={11} />
               <select
                 value={visitorDevise}
                 onChange={(e) => setVisitorDevise(e.target.value)}
-                className="bg-transparent border border-white/30 rounded px-1 py-0.5 text-xs focus:outline-none"
+                className="bg-transparent outline-none cursor-pointer"
                 style={{ colorScheme: 'dark' }}
               >
                 {COMMON_DEVISES.map((d) => (
