@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Car, Package, MapPin, CheckCircle2, ArrowRight, Zap, Globe,
   BarChart3, Users, Smartphone, Bell, Clock,
-  CreditCard, Headphones, FileText, MessageSquare, ChevronDown, Shield,
+  CreditCard, Headphones, FileText, MessageSquare, ChevronDown, Shield, ArrowUp,
 } from "lucide-react";
 import { APP_DOMAIN, SUPPORT_EMAIL } from "@/lib/constants";
 
@@ -276,7 +276,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
         className="w-full flex items-center justify-between py-5 text-left gap-6 group"
       >
         <span className="font-semibold text-white/80 text-sm sm:text-base group-hover:text-white transition-colors">{q}</span>
-        <ChevronDown size={16} className={`text-green-500 flex-shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={16} className={`text-green-600 flex-shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="pb-5">
@@ -299,6 +299,20 @@ export default function LandingPage() {
   const pricingRef   = useRef<HTMLElement>(null);
   const ctaRef       = useRef<HTMLElement>(null);
   const cursorRef    = useRef<HTMLDivElement>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  // ── Bouton retour en haut — apparaît après un peu de défilement ──────────
+  useEffect(() => {
+    const handleScroll = () => setShowBackToTop(window.scrollY > 600);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  };
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -450,13 +464,25 @@ export default function LandingPage() {
     <div className="bg-[#050a05] text-white overflow-x-hidden">
 
       {/* Cursor glow */}
-      <div ref={cursorRef} className="pointer-events-none fixed z-[9999] w-5 h-5 rounded-full bg-green-400/20 mix-blend-screen blur-sm hidden lg:block" style={{ top: 0, left: 0 }} />
+      <div ref={cursorRef} className="pointer-events-none fixed z-[9999] w-5 h-5 rounded-full bg-green-500/20 mix-blend-screen blur-sm hidden lg:block" style={{ top: 0, left: 0 }} />
+
+      {/* Retour en haut */}
+      <button
+        type="button"
+        onClick={scrollToTop}
+        aria-label="Retour en haut de page"
+        className={`fixed bottom-6 right-4 sm:right-6 z-40 w-11 h-11 rounded-full bg-green-500 hover:bg-green-400 text-white shadow-xl shadow-green-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer ${
+          showBackToTop ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-3 pointer-events-none"
+        }`}
+      >
+        <ArrowUp size={18} />
+      </button>
 
       {/* ── Nav ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[#050a05]/80 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/40">
+            <div className="w-8 h-8 rounded-xl bg-green-600 flex items-center justify-center shadow-lg shadow-green-600/40">
               <span className="text-white font-bold text-sm">T</span>
             </div>
             <span className="font-bold text-white text-lg tracking-tight">Tobi Drive</span>
@@ -472,7 +498,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/sign-up"
-              className="text-sm font-semibold bg-green-500 hover:bg-green-400 text-white px-5 py-2 rounded-full transition-all duration-200 shadow-lg shadow-green-500/30 hover:shadow-green-400/40"
+              className="text-sm font-semibold bg-green-600 hover:bg-green-500 text-white px-5 py-2 rounded-full transition-all duration-200 shadow-lg shadow-green-600/30 hover:shadow-green-500/40"
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
@@ -487,7 +513,7 @@ export default function LandingPage() {
         {/* Background grid */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute inset-0 opacity-[0.025]" style={{ backgroundImage: "radial-gradient(circle, #4ade80 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
-          <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-green-500/8 rounded-full blur-[120px]" />
+          <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-green-600/8 rounded-full blur-[120px]" />
           <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-emerald-400/5 rounded-full blur-[100px]" />
         </div>
 
@@ -496,17 +522,17 @@ export default function LandingPage() {
 
             {/* Left */}
             <div className="space-y-8 relative z-10">
-              <div className="hero-word inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-1.5 text-xs text-green-400 font-semibold tracking-wide uppercase">
-                <Zap size={11} className="text-green-400" />
+              <div className="hero-word inline-flex items-center gap-2 bg-green-600/10 border border-green-600/20 rounded-full px-4 py-1.5 text-xs text-green-500 font-semibold tracking-wide uppercase">
+                <Zap size={11} className="text-green-500" />
                 SaaS Gestion de flotte · Monde entier
               </div>
 
               <div className="overflow-hidden">
                 <h1 className="text-5xl sm:text-6xl xl:text-7xl font-black leading-[0.95] tracking-tighter">
                   <span className="hero-word block overflow-hidden"><span className="block">Gérez votre</span></span>
-                  <span className="hero-word block overflow-hidden"><span className="block text-green-400">flotte.</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">flotte.</span></span>
                   <span className="hero-word block overflow-hidden"><span className="block">Publiez vos</span></span>
-                  <span className="hero-word block overflow-hidden"><span className="block text-green-400">services.</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">services.</span></span>
                 </h1>
               </div>
 
@@ -517,7 +543,7 @@ export default function LandingPage() {
               <div className="hero-cta flex flex-col sm:flex-row gap-3">
                 <Link
                   href="/sign-up"
-                  className="inline-flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-white font-bold px-8 py-4 rounded-full transition-all duration-200 text-base shadow-2xl shadow-green-500/30 hover:shadow-green-400/40 hover:scale-[1.02]"
+                  className="inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold px-8 py-4 rounded-full transition-all duration-200 text-base shadow-2xl shadow-green-600/30 hover:shadow-green-500/40 hover:scale-[1.02]"
                   onMouseMove={handleMagnet}
                   onMouseLeave={handleMagnetLeave}
                 >
@@ -528,7 +554,7 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              <div className="hero-cta flex items-center gap-6 text-xs text-white/40 font-medium">
+              <div className="hero-cta flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-white/40 font-medium">
                 {["✓ Sans carte bancaire", "✓ Accès immédiat", "✓ Annulable à tout moment"].map(t => (
                   <span key={t}>{t}</span>
                 ))}
@@ -538,17 +564,17 @@ export default function LandingPage() {
             {/* Right — mockup */}
             <div className="hero-mockup relative hidden lg:block">
               {/* Glow behind mockup */}
-              <div className="absolute -inset-8 bg-green-500/5 rounded-3xl blur-2xl" />
+              <div className="absolute -inset-8 bg-green-600/5 rounded-3xl blur-2xl" />
               <div className="relative bg-[#0a140a] border border-white/8 rounded-3xl p-5 shadow-2xl">
                 {/* Fake browser bar */}
                 <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/5">
-                  <div className="flex gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-red-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-yellow-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-green-500/40" /></div>
+                  <div className="flex gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-red-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-yellow-500/40" /><div className="w-2.5 h-2.5 rounded-full bg-green-600/40" /></div>
                   <div className="flex-1 bg-white/5 rounded-lg px-3 py-1 text-[11px] text-white/25 text-center">dashboard.{APP_DOMAIN}</div>
                 </div>
                 {/* KPI row */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
                   {[
-                    { label: "Réservations", val: "147", color: "text-green-400" },
+                    { label: "Réservations", val: "147", color: "text-green-500" },
                     { label: "Revenus", val: "1.2M XOF", color: "text-emerald-400" },
                     { label: "Taux completion", val: "96%", color: "text-teal-400" },
                   ].map(k => (
@@ -561,7 +587,7 @@ export default function LandingPage() {
                 {/* Booking list */}
                 <div className="space-y-2">
                   {[
-                    { ref: "TBD-VTC-A3F8K2M", client: "Jean Kouassi", status: "Confirmée", color: "text-green-400 bg-green-400/10" },
+                    { ref: "TBD-VTC-A3F8K2M", client: "Jean Kouassi", status: "Confirmée", color: "text-green-500 bg-green-500/10" },
                     { ref: "TBD-LIV-B7C1D9E", client: "Aminata Diallo", status: "En transit", color: "text-blue-400 bg-blue-400/10" },
                     { ref: "TBD-VTC-Z4P2Q6R", client: "Ismaël Touré", status: "En attente", color: "text-amber-400 bg-amber-400/10" },
                   ].map(b => (
@@ -576,21 +602,21 @@ export default function LandingPage() {
                 </div>
               </div>
               {/* Notification badge */}
-              <div className="hero-badge absolute -top-4 -right-4 bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-2xl shadow-lg shadow-green-500/40 flex items-center gap-1.5">
+              <div className="hero-badge absolute -top-4 -right-4 bg-green-600 text-white text-xs font-bold px-3 py-2 rounded-2xl shadow-lg shadow-green-600/40 flex items-center gap-1.5">
                 <Bell size={11} /> Nouvelle réservation
               </div>
               <div className="absolute -bottom-4 -left-4 bg-[#0a140a] border border-white/10 rounded-2xl px-4 py-2.5 shadow-xl">
                 <p className="text-[10px] text-white/30">Widget actif</p>
-                <p className="text-xs font-semibold text-green-400 mt-0.5">3 sites connectés ●</p>
+                <p className="text-xs font-semibold text-green-500 mt-0.5">3 sites connectés ●</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/20">
+        {/* Scroll indicator — masqué sur mobile pour éviter le chevauchement avec le contenu du hero */}
+        <div className="hidden sm:flex absolute bottom-8 left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-white/30">
           <span className="text-xs font-medium tracking-widest uppercase">Scroll</span>
-          <div className="w-px h-12 bg-gradient-to-b from-white/20 to-transparent animate-pulse" />
+          <div className="w-px h-12 bg-gradient-to-b from-white/30 to-transparent animate-pulse" />
         </div>
       </section>
 
@@ -599,7 +625,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 pointer-events-none bg-[#070d07]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 w-full relative">
           <div className="text-center mb-20 reveal">
-            <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">Pourquoi Tobi Drive</span>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Pourquoi Tobi Drive</span>
             <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">La plateforme de référence<br />pour les opérateurs africains.</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/5">
@@ -610,7 +636,7 @@ export default function LandingPage() {
               { val: 10, suffix: " min", label: "Pour démarrer", sub: "Widget en ligne rapidement" },
             ].map((s, i) => (
               <div key={i} className="bg-[#070d07] p-10 text-center group hover:bg-[#0a140a] transition-colors">
-                <p className="stat-num text-5xl sm:text-6xl font-black text-green-400 mb-3 tabular-nums" data-val={s.val} data-suffix={s.suffix}>0{s.suffix}</p>
+                <p className="stat-num text-5xl sm:text-6xl font-black text-green-500 mb-3 tabular-nums" data-val={s.val} data-suffix={s.suffix}>0{s.suffix}</p>
                 <p className="text-base font-bold text-white/80 mb-1">{s.label}</p>
                 <p className="text-xs text-white/45">{s.sub}</p>
               </div>
@@ -678,18 +704,18 @@ export default function LandingPage() {
       <section ref={stepsRef} id="comment" className="relative min-h-screen flex items-center border-t border-white/5 bg-[#070d07]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-24 w-full">
           <div className="text-center mb-20 reveal">
-            <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">Simple</span>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Simple</span>
             <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">Lancez-vous en 3 étapes</h2>
           </div>
           <div className="relative">
             {/* Connector line */}
-            <div className="hidden md:block absolute top-16 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px bg-gradient-to-r from-transparent via-green-500/30 to-transparent" />
+            <div className="hidden md:block absolute top-16 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px bg-gradient-to-r from-transparent via-green-600/30 to-transparent" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 stagger-group">
               {HOW_IT_WORKS.map(s => (
                 <div key={s.n} className="stagger-item text-center space-y-5">
                   <div className="relative inline-flex">
-                    <div className="absolute inset-0 rounded-2xl bg-green-500/20 blur-xl" />
-                    <div className="relative w-16 h-16 rounded-2xl bg-green-500 flex items-center justify-center shadow-xl shadow-green-500/30 mx-auto">
+                    <div className="absolute inset-0 rounded-2xl bg-green-600/20 blur-xl" />
+                    <div className="relative w-16 h-16 rounded-2xl bg-green-600 flex items-center justify-center shadow-xl shadow-green-600/30 mx-auto">
                       <span className="text-white font-black text-xl">{s.n}</span>
                     </div>
                   </div>
@@ -704,7 +730,7 @@ export default function LandingPage() {
           <div className="mt-16 text-center reveal">
             <Link
               href="/sign-up"
-              className="inline-flex items-center gap-2 bg-green-500 hover:bg-green-400 text-white font-bold px-9 py-4 rounded-full transition-all duration-200 text-base shadow-2xl shadow-green-500/30 hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold px-9 py-4 rounded-full transition-all duration-200 text-base shadow-2xl shadow-green-600/30 hover:scale-[1.02]"
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
@@ -718,13 +744,13 @@ export default function LandingPage() {
       <section ref={benefitsRef} className="relative border-t border-white/5 bg-[#050a05] py-24 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">Tout inclus</span>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Tout inclus</span>
             <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Tout ce qu&apos;il vous faut, dès le départ</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 stagger-group">
             {BENEFITS.map(b => (
-              <div key={b.label} className="stagger-item flex items-center gap-3 bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-green-500/20 transition-all duration-200 rounded-xl px-4 py-3 group cursor-default">
-                <b.icon size={14} className="text-green-500 flex-shrink-0 group-hover:scale-110 transition-transform" />
+              <div key={b.label} className="stagger-item flex items-center gap-3 bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-green-600/20 transition-all duration-200 rounded-xl px-4 py-3 group cursor-default">
+                <b.icon size={14} className="text-green-600 flex-shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="text-sm font-medium text-white/55 group-hover:text-white/80 leading-tight transition-colors">{b.label}</span>
               </div>
             ))}
@@ -736,7 +762,7 @@ export default function LandingPage() {
       <section ref={pricingRef} id="tarifs" className="relative border-t border-white/5 bg-[#070d07] py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">Tarifs</span>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Tarifs</span>
             <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Choisissez votre module</h2>
             <p className="text-white/50 mt-3 max-w-xl mx-auto text-sm sm:text-base">Activez uniquement ce dont vous avez besoin. Pack Tout-en-un pour l&apos;offre la plus complète.</p>
           </div>
@@ -747,9 +773,9 @@ export default function LandingPage() {
               { icon: Package, title: "Module Livraison", color: "#2dd4bf", bg: "#2dd4bf15", border: "#2dd4bf25", features: ["Suivi GPS temps réel","Preuves photos + signature","Multi-livreurs","Statuts à chaque étape"] },
               { icon: null, title: "Pack Tout-en-un", color: "#4ade80", bg: "transparent", border: "transparent", best: true, features: ["Tous les modules inclus","1 seul abonnement","Particulier ou Entreprise","Tarif réduit vs séparés"] },
             ].map((p, i) => (
-              <div key={p.title} className={`stagger-item relative flex flex-col p-6 rounded-2xl border transition-all duration-200 hover:-translate-y-1 ${p.best ? "bg-green-500" : "bg-white/[0.025] hover:bg-white/[0.05]"}`} style={{ borderColor: p.best ? "transparent" : p.border }}>
+              <div key={p.title} className={`stagger-item relative flex flex-col p-6 rounded-2xl border transition-all duration-200 hover:-translate-y-1 ${p.best ? "bg-green-600" : "bg-white/[0.025] hover:bg-white/[0.05]"}`} style={{ borderColor: p.best ? "transparent" : p.border }}>
                 {p.best && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#050a05] text-green-400 text-[10px] font-bold px-3 py-1 rounded-full border border-green-500/30 whitespace-nowrap">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#050a05] text-green-500 text-[10px] font-bold px-3 py-1 rounded-full border border-green-600/30 whitespace-nowrap">
                     MEILLEURE VALEUR
                   </div>
                 )}
@@ -780,14 +806,14 @@ export default function LandingPage() {
       <section id="faq" className="relative border-t border-white/5 bg-[#050a05] py-24 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-500 uppercase tracking-[0.25em]">FAQ</span>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">FAQ</span>
             <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Questions fréquentes</h2>
           </div>
           <div className="reveal">
             {FAQ_ITEMS.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
           <div className="text-center mt-12 reveal">
-            <p className="text-white/40 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-500 hover:text-green-400 font-medium transition-colors">Contactez-nous</a></p>
+            <p className="text-white/40 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-600 hover:text-green-500 font-medium transition-colors">Contactez-nous</a></p>
           </div>
         </div>
       </section>
@@ -795,24 +821,24 @@ export default function LandingPage() {
       {/* ── CTA FINAL ── */}
       <section ref={ctaRef} className="relative min-h-screen flex items-center border-t border-white/5 bg-[#070d07] overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-green-500/6 rounded-full blur-[120px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-green-600/6 rounded-full blur-[120px]" />
           <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: "radial-gradient(circle, #4ade80 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
         </div>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-24 w-full text-center relative">
           <div className="cta-title space-y-6">
-            <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-1.5 text-xs text-green-400 font-semibold tracking-wide uppercase">
+            <div className="inline-flex items-center gap-2 bg-green-600/10 border border-green-600/20 rounded-full px-4 py-1.5 text-xs text-green-500 font-semibold tracking-wide uppercase">
               <Zap size={11} /> Démarrez en 10 minutes
             </div>
             <h2 className="text-4xl sm:text-6xl lg:text-7xl font-black leading-tight tracking-tighter">
               Prêt à digitaliser<br />
-              <span className="text-green-400">votre flotte ?</span>
+              <span className="text-green-500">votre flotte ?</span>
             </h2>
             <p className="text-white/50 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
               Rejoignez des opérateurs en Afrique de l&apos;Ouest et dans le monde qui font confiance à Tobi Drive.
             </p>
             <Link
               href="/sign-up"
-              className="inline-flex items-center gap-2 bg-green-500 hover:bg-green-400 text-white font-black px-10 py-5 rounded-full transition-all duration-200 text-lg shadow-2xl shadow-green-500/30 hover:shadow-green-400/40 hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-black px-10 py-5 rounded-full transition-all duration-200 text-lg shadow-2xl shadow-green-600/30 hover:shadow-green-500/40 hover:scale-[1.02]"
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
@@ -828,7 +854,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-8">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-green-500 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-green-600 flex items-center justify-center">
                 <span className="text-white font-bold text-xs">T</span>
               </div>
               <span className="font-bold text-white text-base">Tobi Drive</span>
