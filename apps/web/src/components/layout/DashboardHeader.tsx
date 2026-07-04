@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
 import {
   Bell, Search, Menu, Check, CheckCheck, Calendar, X,
   Settings, Code2, BarChart2, LogOut, ChevronRight, User, CreditCard, Globe,
@@ -97,6 +98,8 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
   const { toggle } = useMobileNav();
   const { data } = useStore();
   const pathname = usePathname();
+  const router = useRouter();
+  const { signOut } = useClerk();
   const { lang, setLang, t } = useLang();
 
   const pageConfig = PAGE_MAP[pathname];
@@ -421,7 +424,10 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
               <div className="border-t border-border py-1.5">
                 <button
                   className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors w-full"
-                  onClick={() => setProfileOpen(false)}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    signOut(() => router.push("/"));
+                  }}
                 >
                   <LogOut size={15} />
                   Se déconnecter
