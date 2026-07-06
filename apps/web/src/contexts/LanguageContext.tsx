@@ -15,7 +15,6 @@ const T = {
     nav_rapport:      "Rapport",
     nav_widget:       "Liens de réservation",
     nav_parametres:   "Paramètres",
-    nav_kyc:          "Vérification KYC",
     nav_signout:      "Se déconnecter",
     // Page titles
     title_dashboard:    "Tableau de bord",
@@ -36,8 +35,6 @@ const T = {
     sub_widget:         "Partagez votre lien de réservation avec vos clients",
     title_parametres:   "Paramètres",
     sub_parametres:     "Configurez votre module de réservation",
-    title_kyc:          "Vérification KYC",
-    sub_kyc:            "Vérifiez votre identité pour activer votre compte",
     title_abonnement:   "Abonnement",
     sub_abonnement:     "Gérez votre plan et votre facturation",
     // Common actions
@@ -150,7 +147,6 @@ const T = {
     nav_rapport:      "Report",
     nav_widget:       "Booking links",
     nav_parametres:   "Settings",
-    nav_kyc:          "KYC Verification",
     nav_signout:      "Sign out",
     title_dashboard:    "Dashboard",
     sub_dashboard:      "Overview of your activity",
@@ -170,8 +166,6 @@ const T = {
     sub_widget:         "Share your booking link with your clients",
     title_parametres:   "Settings",
     sub_parametres:     "Configure your booking module",
-    title_kyc:          "KYC Verification",
-    sub_kyc:            "Verify your identity to activate your account",
     title_abonnement:   "Subscription",
     sub_abonnement:     "Manage your plan and billing",
     btn_new:     "New",

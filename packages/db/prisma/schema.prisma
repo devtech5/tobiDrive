@@ -28,7 +28,7 @@ enum PlanType {
 }
 
 enum AccountStatus {
-  PENDING_KYC
+  PENDING
   ACTIVE
   SUSPENDED
 }
@@ -129,12 +129,6 @@ enum RequestStatus {
   REJECTED
 }
 
-enum KycStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
 enum NotifChannel {
   IN_APP
   EMAIL
@@ -169,7 +163,7 @@ model Tenant {
   mode               OperationMode[]
   stripe_customer_id String?
   plan               PlanType      @default(STARTER)
-  statut             AccountStatus @default(PENDING_KYC)
+  statut             AccountStatus @default(PENDING)
   widget_token       String        @unique @default(cuid())
   slug               String        @unique
   created_at         DateTime      @default(now())
@@ -183,7 +177,6 @@ model Tenant {
   supervisors    Supervisor[]
   settings       Settings?
   subscription   Subscription?
-  kyc            KycDocument[]
   forfaits       Forfait[]
   majorations    Majoration[]
   options        ExtraOption[]
@@ -598,21 +591,6 @@ model PromoCode {
 
   @@unique([tenant_id, code])
   @@map("promo_codes")
-}
-
-model KycDocument {
-  id          String    @id @default(cuid())
-  tenant_id   String
-  type        String
-  url         String
-  statut      KycStatus @default(PENDING)
-  admin_note  String?
-  created_at  DateTime  @default(now())
-  reviewed_at DateTime?
-
-  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
-
-  @@map("kyc_documents")
 }
 
 model Subscription {

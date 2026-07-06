@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       nom:       orgName,
       telephone: telephone ?? null,
       mode:      modes,
-      statut:    emailVerified ? "ACTIVE" : "PENDING_KYC",
+      statut:    emailVerified ? "ACTIVE" : "PENDING",
       slug,
       settings: {
         create: {

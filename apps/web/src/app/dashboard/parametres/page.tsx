@@ -49,12 +49,12 @@ const TABS = [
 ] as const;
 type TabValue = typeof TABS[number]["value"];
 
-type KycStatus = "PENDING_KYC" | "ACTIVE" | "SUSPENDED";
+type AccountStatus = "PENDING" | "ACTIVE" | "SUSPENDED";
 
-const KYC_CONFIG: Record<KycStatus, { label: string; color: string; bg: string }> = {
-  PENDING_KYC: { label: "Vérification en attente", color: "text-amber-700",   bg: "bg-amber-50 border-amber-200" },
-  ACTIVE:      { label: "Compte vérifié",           color: "text-emerald-700", bg: "bg-emerald-50 border-emerald-200" },
-  SUSPENDED:   { label: "Compte suspendu",          color: "text-red-700",     bg: "bg-red-50 border-red-200" },
+const ACCOUNT_STATUS_CONFIG: Record<AccountStatus, { label: string; color: string; bg: string }> = {
+  PENDING:   { label: "Vérification en attente", color: "text-amber-700",   bg: "bg-amber-50 border-amber-200" },
+  ACTIVE:    { label: "Compte vérifié",           color: "text-emerald-700", bg: "bg-emerald-50 border-emerald-200" },
+  SUSPENDED: { label: "Compte suspendu",          color: "text-red-700",     bg: "bg-red-50 border-red-200" },
 };
 
 const MODULE_INFO = [
@@ -141,12 +141,12 @@ export default function ParametresPage() {
   const [profileDirty, setProfileDirty] = useState(false);
   const profileAvatarRef = useRef<HTMLInputElement>(null);
   const [profileAvatarUploading, setProfileAvatarUploading] = useState(false);
-  const [kycStatus, setKycStatus] = useState<KycStatus>("PENDING_KYC");
+  const [accountStatus, setAccountStatus] = useState<AccountStatus>("PENDING");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
 
-  // ── Vérification email + Sécurité (ex-page KYC) ──
+  // ── Vérification email + Sécurité ──
   const emailAddress  = user?.primaryEmailAddress?.emailAddress ?? "";
   const emailVerified = user?.primaryEmailAddress?.verification?.status === "verified";
   const [emailStep, setEmailStep]     = useState<"idle" | "sent">("idle");
@@ -192,7 +192,7 @@ export default function ParametresPage() {
       }
       const { tenant: t } = await fetch("/api/me").then(r => r.json());
       if (t?.telephone) setProfileTelephone(t.telephone);
-      if (t?.statut)    setKycStatus(t.statut as KycStatus);
+      if (t?.statut)    setAccountStatus(t.statut as AccountStatus);
     })();
   }, [userLoaded, user, data.tenant.nom]);
 
@@ -232,7 +232,7 @@ export default function ParametresPage() {
         setEmailStep("idle");
         setEmailStepOpen(false);
         await fetch("/api/me/activate", { method: "POST" }).catch(() => {});
-        setKycStatus("ACTIVE");
+        setAccountStatus("ACTIVE");
       } else { toast.error("Code incorrect ou expiré"); }
     } catch { toast.error("Erreur de vérification"); }
     finally { setEmailLoading(false); }
@@ -518,9 +518,9 @@ export default function ParametresPage() {
                       </div>
                     </div>
 
-                    <div className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium flex-shrink-0", KYC_CONFIG[kycStatus].bg, KYC_CONFIG[kycStatus].color)}>
+                    <div className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium flex-shrink-0", ACCOUNT_STATUS_CONFIG[accountStatus].bg, ACCOUNT_STATUS_CONFIG[accountStatus].color)}>
                       <AlertCircle size={13} />
-                      {KYC_CONFIG[kycStatus].label}
+                      {ACCOUNT_STATUS_CONFIG[accountStatus].label}
                     </div>
                   </div>
                 </CardContent>

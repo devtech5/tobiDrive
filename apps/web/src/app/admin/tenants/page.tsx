@@ -23,7 +23,7 @@ interface Tenant {
   telephone: string | null;
   type: "PARTICULAR" | "COMPANY";
   plan: "STARTER" | "PRO" | "ENTERPRISE";
-  statut: "PENDING_KYC" | "ACTIVE" | "SUSPENDED";
+  statut: "PENDING" | "ACTIVE" | "SUSPENDED";
   mode: string[];
   slug: string;
   created_at: string;
@@ -38,7 +38,7 @@ interface Tenant {
 
 const STATUT_CONFIG: Record<string, { label: string; className: string }> = {
   ACTIVE:      { label: "Actif",       className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  PENDING_KYC: { label: "KYC pendg.",  className: "bg-amber-100 text-amber-700 border-amber-200" },
+  PENDING:     { label: "En attente",  className: "bg-amber-100 text-amber-700 border-amber-200" },
   SUSPENDED:   { label: "Suspendu",    className: "bg-red-100 text-red-700 border-red-200" },
 };
 
@@ -218,7 +218,7 @@ function TenantDetailPanel({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ACTIVE">Actif</SelectItem>
-                    <SelectItem value="PENDING_KYC">En attente KYC</SelectItem>
+                    <SelectItem value="PENDING">En attente</SelectItem>
                     <SelectItem value="SUSPENDED">Suspendu</SelectItem>
                   </SelectContent>
                 </Select>
@@ -361,7 +361,7 @@ export default function TenantsPage() {
               <SelectContent>
                 <SelectItem value="all">Tous les statuts</SelectItem>
                 <SelectItem value="ACTIVE">Actif</SelectItem>
-                <SelectItem value="PENDING_KYC">En attente KYC</SelectItem>
+                <SelectItem value="PENDING">En attente</SelectItem>
                 <SelectItem value="SUSPENDED">Suspendu</SelectItem>
               </SelectContent>
             </Select>

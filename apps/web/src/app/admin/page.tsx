@@ -31,7 +31,7 @@ interface Stats {
     particulier: number;
     entreprise: number;
     active: number;
-    pending_kyc: number;
+    pending: number;
     suspended: number;
   };
   subscriptions: {
@@ -169,8 +169,8 @@ export default function AdminPage() {
       color: "bg-emerald-50 text-emerald-600",
     },
     {
-      label: "En attente KYC",
-      value: stats.tenants.pending_kyc,
+      label: "En attente",
+      value: stats.tenants.pending,
       sub: `${stats.tenants.suspended} suspendu${stats.tenants.suspended > 1 ? "s" : ""}`,
       icon: Clock,
       color: "bg-amber-50 text-amber-600",
@@ -209,7 +209,7 @@ export default function AdminPage() {
 
   const statutData = [
     { label: "Actifs",       value: stats.tenants.active,      color: "bg-emerald-500" },
-    { label: "En att. KYC", value: stats.tenants.pending_kyc,  color: "bg-amber-500" },
+    { label: "En attente",  value: stats.tenants.pending,      color: "bg-amber-500" },
     { label: "Suspendus",    value: stats.tenants.suspended,    color: "bg-red-500" },
   ];
   const maxStatut = Math.max(...statutData.map((s) => s.value), 1);

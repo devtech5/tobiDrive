@@ -99,7 +99,6 @@ const PLANS: PlanConfig[] = [
       "API publique",
       "Facturation B2B groupée",
       "Intégration mobile money",
-      "KYC entreprise dédié",
       "Manager de compte dédié",
       "SLA 99,9% garanti",
     ],

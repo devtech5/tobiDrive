@@ -38,15 +38,13 @@
 | Paiement abonnements | **Stripe Billing** | Plans, essai gratuit, webhooks |
 | Paiement courses | **Stripe + Stripe Connect** | Marketplace |
 | Mobile Money | **CinetPay / Fedapay** | Orange Money, MTN, Wave (Afrique) |
-| KYC Afrique | **Smile ID** | Vérification CNI africaine automatisée |
-| KYC International | **Stripe Identity** | Vérification internationale |
 | Emails | **Resend** + React Email | Transactionnel, templates React |
 | SMS | **Twilio** | International + Afrique |
 | WhatsApp | **Twilio WhatsApp API** | Notifications WhatsApp Business |
 | Notifications push | **FCM (Firebase)** | App mobile native |
 | i18n | **next-intl** | Internationalisation Next.js |
 | Hébergement | **Vercel** | Next.js natif, CDN mondial |
-| Storage | **Supabase Storage** | Photos colis, logos, documents KYC |
+| Storage | **Supabase Storage** | Photos colis, logos |
 | Monitoring | **Sentry** | Erreurs frontend + backend |
 | Analytics produit | **PostHog** | Funnels, session recording, feature flags |
 | CI/CD | **GitHub Actions** | Tests + déploiement automatique |
@@ -112,7 +110,7 @@ model Tenant {
   mode            OperationMode[]  // VTC | LOCATION | DELIVERY
   stripe_customer_id String?
   plan            PlanType  // STARTER | PRO | ENTERPRISE
-  statut          AccountStatus // PENDING_KYC | ACTIVE | SUSPENDED
+  statut          AccountStatus // PENDING | ACTIVE | SUSPENDED
   widget_token    String   @unique @default(cuid())
   created_at      DateTime @default(now())
   
@@ -399,7 +397,6 @@ model ModeChangeRequest {
 | Rapports avancés | ✅ | ✅ (Enterprise) | ❌ | ❌ |
 | Facturation/abonnement | ✅ | ✅ | ❌ | ❌ |
 | Carte mondiale activité | ✅ | ❌ | ❌ | ❌ |
-| Approuver KYC | ✅ | ❌ | ❌ | ❌ |
 | Approuver changement de mode | ✅ | ❌ | ❌ | ❌ |
 
 ### Différences Particulier vs Entreprise
@@ -666,33 +663,27 @@ La charte graphique s'applique sur :
 
 ---
 
-## 9. SÉCURITÉ ET KYC
+## 9. SÉCURITÉ
 
 ### 9.1 Authentification à Double Facteur (2FA)
 - Géré par **Clerk** (natif)
 - **Obligatoire** à l'inscription — impossible de finaliser sans
 - Méthodes : SMS OTP / Email OTP / Authenticator (Google Authenticator, Authy)
 
-### 9.2 Vérification KYC
+### 9.2 Vérification de compte
 
-**Particulier :**
-- CNI recto + verso (photo/scan)
-- Selfie avec la CNI
-- Vérification automatique via **Smile ID** (Afrique) ou **Stripe Identity** (international)
-
-**Entreprise :**
-- Côte d'Ivoire : RCCM + Déclaration fiscale
-- France : SIRET + Kbis (moins de 3 mois)
-- Autres : Document d'enregistrement légal du pays
-- Examen manuel par le Super Admin
+Aucun KYC documentaire (pas de CNI, pas de Smile ID/Stripe Identity, pas d'examen manuel).
+La seule vérification est celle fournie nativement par **Clerk** : email vérifié + 2FA.
+L'activation du compte (`PENDING → ACTIVE`) se déclenche automatiquement dès que
+l'utilisateur confirme son adresse email via Clerk (`POST /api/me/activate`, idempotent).
 
 ### 9.3 États du compte
 ```
-PENDING_KYC → ACTIVE → SUSPENDED
+PENDING → ACTIVE → SUSPENDED
 ```
-- En attente : dashboard limité (lecture seule)
-- Actif : accès complet
-- Suspendu : accès bloqué
+- En attente : email non encore vérifié — dashboard limité (onglet Paramètres uniquement)
+- Actif : email vérifié via Clerk — accès complet
+- Suspendu : accès bloqué (action manuelle du Super Admin)
 
 ---
 
@@ -719,7 +710,6 @@ L'opérateur peut activer/désactiver chaque canal dans ses paramètres.
 | Course assignée (chauffeur) | ✅ | ❌ | ✅ | ✅ |
 | Colis collecté | ✅ | ✅ | ✅ | ✅ |
 | Colis livré + photo | ✅ | ✅ | ✅ | ✅ + Photo |
-| KYC approuvé/rejeté | ✅ | ✅ | ✅ | ❌ |
 | Paiement reçu | ✅ | ✅ | ❌ | ❌ |
 | Abonnement expirant (J-7) | ✅ | ✅ | ✅ | ✅ |
 | Compte suspendu | ✅ | ✅ | ✅ | ✅ |
@@ -756,10 +746,6 @@ L'opérateur peut activer/désactiver chaque canal dans ses paramètres.
 - Suspendre / Réactiver (opérateur, superviseur, chauffeur)
 - Modifier abonnement manuellement
 - Notifier tous les abonnés
-
-### KYC en Attente
-- File d'attente des vérifications manuelles (entreprises)
-- Voir documents, approuver ou rejeter avec motif
 
 ### Changements de Mode
 - File d'attente des demandes de changement VTC/Location/Livraison
@@ -857,7 +843,7 @@ Interface dédiée accessible sur mobile et web.
 - [x] Schema Prisma complet (`packages/db/prisma/schema.prisma`, 666 lignes)
 - [x] Authentification + 2FA (Clerk)
 - [x] Onboarding inscription (Particulier / Entreprise)
-- [~] KYC — upload/statuts en place, mais **pas de Smile ID** intégré (vérification manuelle uniquement pour l'instant)
+- [x] Vérification de compte — Clerk uniquement (email vérifié + 2FA), aucun KYC documentaire
 - [x] Dashboard opérateur — Gestion véhicules
 - [x] Dashboard opérateur — Gestion chauffeurs
 - [x] Dashboard opérateur — Paramètres module
@@ -884,7 +870,7 @@ Interface dédiée accessible sur mobile et web.
 
 ### Phase 3 — Différenciation (Mois 5-6)
 - [~] Rapports avancés (Entreprise) — page `dashboard/rapport` existe, fix récent sur cohérence revenus
-- [x] Super Admin dashboard (tenants, KYC, modes, stats, carte — `api/admin/*`)
+- [x] Super Admin dashboard (tenants, modes, stats, carte — `api/admin/*`)
 - [x] Tracking GPS temps réel (chauffeur → client, `api/chauffeur/position`, `api/track/[token]`)
 - [ ] Mobile Money (CinetPay/Fedapay) — pas de trace dans le code, passerelles génériques (`payment-gateways`) + Stripe Connect seulement
 - [ ] Multi-langues (EN + ES)

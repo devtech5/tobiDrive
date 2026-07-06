@@ -16,7 +16,7 @@ interface Operator {
   nom: string;
   email: string;
   plan: "STARTER" | "PRO" | "ENTERPRISE";
-  statut: "ACTIVE" | "PENDING_KYC" | "SUSPENDED";
+  statut: "ACTIVE" | "PENDING" | "SUSPENDED";
   mode: string[];
   slug: string;
   lat: number | null;
@@ -45,7 +45,7 @@ const PLAN_LABEL: Record<string, string> = {
 
 const STATUT_CONFIG: Record<string, { label: string; className: string }> = {
   ACTIVE:      { label: "Actif",       className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  PENDING_KYC: { label: "KYC pend.",   className: "bg-amber-100 text-amber-700 border-amber-200" },
+  PENDING:     { label: "En attente",  className: "bg-amber-100 text-amber-700 border-amber-200" },
   SUSPENDED:   { label: "Suspendu",    className: "bg-red-100 text-red-700 border-red-200" },
 };
 
@@ -264,7 +264,7 @@ export default function CarteMondialePage() {
     ? {
         total: data.operators.length,
         active: data.operators.filter((o) => o.statut === "ACTIVE").length,
-        pending: data.operators.filter((o) => o.statut === "PENDING_KYC").length,
+        pending: data.operators.filter((o) => o.statut === "PENDING").length,
         onMap: data.operators.filter((o) => o.lat !== null).length,
         totalCourses: data.operators.reduce((s, o) => s + o.bookings_count, 0),
       }
@@ -308,7 +308,7 @@ export default function CarteMondialePage() {
             {[
               { label: "Abonnés", value: stats.total, icon: Users, color: "text-blue-400" },
               { label: "Actifs", value: stats.active, icon: CheckCircle, color: "text-emerald-400" },
-              { label: "KYC pend.", value: stats.pending, icon: Clock, color: "text-amber-400" },
+              { label: "En attente", value: stats.pending, icon: Clock, color: "text-amber-400" },
               { label: "Courses", value: stats.totalCourses, icon: Layers, color: "text-violet-400" },
             ].map((s) => (
               <div key={s.label} className="bg-white/5 rounded-lg p-2.5">

@@ -545,7 +545,7 @@ export default function OnboardingPage() {
               </div>
               <p className="text-xs text-slate-500 text-center">
                 En continuant, vous acceptez nos conditions d&apos;utilisation et notre politique de confidentialité.
-                Votre compte sera en <strong className="text-slate-400">vérification KYC</strong> jusqu&apos;à validation.
+                Votre compte sera activé automatiquement dès que vous aurez <strong className="text-slate-400">vérifié votre adresse email</strong>.
               </p>
             </div>
           )}

@@ -27,7 +27,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       .catch(() => setChecking(false));
   }, [router]);
 
-  // Dès que l'email est vérifié, on active le compte (PENDING_KYC → ACTIVE) — idempotent côté serveur.
+  // Dès que l'email est vérifié, on active le compte (PENDING → ACTIVE) — idempotent côté serveur.
   useEffect(() => {
     if (emailVerified) {
       fetch("/api/me/activate", { method: "POST" }).catch(() => {});
