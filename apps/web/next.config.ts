@@ -12,14 +12,26 @@ const securityHeaders = [
   },
 ];
 
+// Mêmes headers de sécurité, mais sans X-Frame-Options : cette page est justement
+// conçue pour être embarquée en iframe sur le site externe de l'opérateur.
+// Content-Security-Policy frame-ancestors * remplace explicitement la restriction.
+const embeddableHeaders = [
+  ...securityHeaders.filter((h) => h.key !== "X-Frame-Options"),
+  { key: "Content-Security-Policy", value: "frame-ancestors *;" },
+];
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["twilio"],
   typescript: { ignoreBuildErrors: true },
   async headers() {
     return [
       {
-        source: "/(.*)",
+        source: "/((?!reserve).*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/reserve/:path*",
+        headers: embeddableHeaders,
       },
     ];
   },
