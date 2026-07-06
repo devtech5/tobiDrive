@@ -7,7 +7,7 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock, Share2, Clock } from "lucide-react";
+import { Copy, ExternalLink, Check, Car, MapPin, Package, Lock, Share2, Clock, Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ModuleId = "vtc" | "location" | "livraison";
@@ -80,6 +80,17 @@ export default function LiensReservationPage() {
 
   function reserveLink(mod: Module) {
     return `${origin}/reserve/${token}${mod.query}`;
+  }
+
+  function embedCode(mod: Module) {
+    return `<iframe
+  src="${reserveLink(mod)}"
+  width="100%"
+  height="900"
+  style="border:none;max-width:1020px;"
+  allow="geolocation"
+  title="Réservation ${mod.label}"
+></iframe>`;
   }
 
   async function copy(text: string, key: string) {
@@ -206,6 +217,27 @@ export default function LiensReservationPage() {
                         onClick={() => share(mod)}
                       >
                         <Share2 size={13} /> Partager
+                      </Button>
+                    </div>
+
+                    {/* Code iframe à intégrer sur un site externe */}
+                    <div className="space-y-1.5 pt-1">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <Code2 size={13} /> Intégrer sur votre site (iframe)
+                      </p>
+                      <pre className="p-3 rounded-xl bg-muted/40 border border-border text-[11px] font-mono text-muted-foreground overflow-x-auto whitespace-pre-wrap break-all">
+                        {embedCode(mod)}
+                      </pre>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5 w-full"
+                        onClick={() => copy(embedCode(mod), `embed-${mod.id}`)}
+                      >
+                        {copied === `embed-${mod.id}`
+                          ? <><Check size={13} /> Code copié !</>
+                          : <><Copy size={13} /> Copier le code iframe</>
+                        }
                       </Button>
                     </div>
                   </>

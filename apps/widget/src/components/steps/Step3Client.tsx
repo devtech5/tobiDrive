@@ -1,6 +1,7 @@
-import { ChevronLeft, ArrowRight, MapPin, Clock, CreditCard, Wallet, CheckCircle2, AlertCircle } from 'lucide-react'
+import { ChevronLeft, ArrowRight, MapPin, Clock, Ruler, CreditCard, Wallet, CheckCircle2, AlertCircle } from 'lucide-react'
 import { cn } from '../../lib/cn'
-import { formatDevise } from '../../lib/tariff'
+import { usePriceConverter } from '../../lib/currency'
+import { formatDevise, formatDuration } from '../../lib/tariff'
 import type { BookingFormData } from '../../types/booking'
 import type { WidgetConfig } from '../../types/widget-config'
 
@@ -61,6 +62,7 @@ export function Step3Client({ data, config, onChange, onNext, onBack, loading }:
   }
 
   const vehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
+  const { visitorDevise, setVisitorDevise, convertedRate } = usePriceConverter(config.api_url, config.devise)
 
   return (
     <div className="space-y-4">
@@ -74,14 +76,35 @@ export function Step3Client({ data, config, onChange, onNext, onBack, loading }:
           <MapPin size={13} className="text-red-500 flex-shrink-0" />
           <span className="line-clamp-1">{data.arrivee?.adresse}</span>
         </div>
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <span className="flex items-center gap-1"><Clock size={11} />{data.date_aller} à {data.heure_aller}</span>
+          {data.distance_km > 0 && (
+            <span className="flex items-center gap-1"><Ruler size={11} />{data.distance_km.toFixed(1)} km · {formatDuration(data.duree_minutes)}</span>
+          )}
+        </div>
         <div className="flex items-center justify-between pt-1 border-t border-gray-200">
           <div className="flex items-center gap-1.5 text-xs text-gray-500">
-            <Clock size={11} />
-            {data.date_aller} à {data.heure_aller}
-            {vehicle && <span className="ml-1">· {vehicle.nom}</span>}
+            {vehicle && <span>{vehicle.nom}</span>}
           </div>
-          <span className="text-sm font-bold text-primary">{formatDevise(data.tarif_total, config.devise)}</span>
+          <div className="text-right">
+            <span className="text-sm font-bold text-primary">{formatDevise(data.tarif_total, config.devise)}</span>
+            {visitorDevise !== config.devise && convertedRate != null && (
+              <p className="text-[11px] text-gray-400">≈ {formatDevise(data.tarif_total * convertedRate, visitorDevise)}</p>
+            )}
+          </div>
         </div>
+        <label className="flex items-center justify-end gap-1.5 text-[11px] text-gray-400">
+          Devise d&apos;affichage
+          <select
+            value={visitorDevise}
+            onChange={(e) => setVisitorDevise(e.target.value)}
+            className="bg-transparent outline-none text-gray-600 font-medium cursor-pointer"
+          >
+            {['XOF', 'XAF', 'EUR', 'USD', 'GBP', 'NGN', 'GHS', 'GNF', 'MAD', 'CAD'].map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {/* Formulaire client */}

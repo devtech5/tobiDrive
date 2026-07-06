@@ -15,7 +15,7 @@
 | **Marché cible** | Mondial — focus Afrique de l'Ouest (Côte d'Ivoire) |
 | **Langue principale** | Français (MVP) — Anglais en V2 |
 | **Devise par défaut** | Selon la localisation / choix de l'opérateur |
-| **Statut** | Conception finalisée — Démarrage Sprint 1 |
+| **Statut** | MVP en développement actif — Phase 1 quasi complète, début Phase 2 |
 
 ### Tagline
 > "Gérez votre flotte, publiez vos services, partout dans le monde."
@@ -848,44 +848,48 @@ Interface dédiée accessible sur mobile et web.
 
 ## 16. PLAN DE DÉVELOPPEMENT
 
+> Cases mises à jour le 6 juillet 2026 d'après l'état réel du code (43 commits, 27 juin → 4 juillet).
+> Le détail précis (couverture complète vs partielle) reste à vérifier en testant l'app une fois
+> l'environnement local configuré — ces cases reflètent la présence de code/routes, pas des tests de bout en bout.
+
 ### Phase 1 — MVP VTC (Priorité — Mois 1-2)
 - [x] Setup monorepo (Turborepo, Next.js 15, Supabase, Prisma, Clerk)
-- [ ] Schema Prisma complet
-- [ ] Authentification + 2FA (Clerk)
-- [ ] Onboarding inscription (Particulier / Entreprise)
-- [ ] KYC upload documents + vérification Smile ID
-- [ ] Dashboard opérateur — Gestion véhicules
-- [ ] Dashboard opérateur — Gestion chauffeurs
-- [ ] Dashboard opérateur — Paramètres module
-- [ ] Widget VTC v1 (formulaire complet + Google Maps + calcul tarifaire)
-- [ ] Système de réservation (sauvegarde + statuts)
-- [ ] Notifications (In-app + Email + SMS + WhatsApp)
-- [ ] Espace chauffeur (courses assignées + statuts)
-- [ ] Intégration Stripe abonnements
-- [ ] Landing page Tobi Drive (marketing)
-- [ ] Landing page auto opérateur
+- [x] Schema Prisma complet (`packages/db/prisma/schema.prisma`, 666 lignes)
+- [x] Authentification + 2FA (Clerk)
+- [x] Onboarding inscription (Particulier / Entreprise)
+- [~] KYC — upload/statuts en place, mais **pas de Smile ID** intégré (vérification manuelle uniquement pour l'instant)
+- [x] Dashboard opérateur — Gestion véhicules
+- [x] Dashboard opérateur — Gestion chauffeurs
+- [x] Dashboard opérateur — Paramètres module
+- [x] Widget VTC v1 (formulaire complet + refonte UI le 04/07)
+- [x] Système de réservation (sauvegarde + statuts)
+- [x] Notifications (`lib/sms.ts`, `lib/email.ts`, `lib/notifications.tsx` — Twilio/Resend présents)
+- [x] Espace chauffeur (courses assignées + statuts + GPS position)
+- [x] Intégration Stripe abonnements (checkout, portal, webhooks)
+- [x] Landing page Tobi Drive (marketing) — refonte 04/07
+- [x] Landing page auto opérateur (`/pro/[slug]`)
 
 ### Phase 2 — Richesse fonctionnelle (Mois 3-4)
-- [ ] Forfaits + zones sur carte
-- [ ] Majorations + mode vacances
-- [ ] Options extras + codes promo
-- [ ] Frais d'approche + distance min/max + région acceptation
+- [x] Forfaits (API + dashboard `forfaits`)
+- [x] Majorations + mode vacances
+- [x] Options extras + codes promo
+- [~] Frais d'approche + distance min/max + région acceptation — présent dans Settings, à confirmer côté UI/logique tarifaire
 - [ ] Export CSV réservations
-- [ ] Module Location complet + widget
-- [ ] Module Livraison complet + widget
-- [ ] Facturation PDF automatique (Entreprise)
-- [ ] CRM clients basique
-- [ ] Planning / calendrier visuel
-- [ ] Sous-traitance
+- [x] Module Location (véhicules, réservations, calendrier — `dashboard/location/*`)
+- [x] Module Livraison (commandes, livreurs, suivi — `dashboard/livraison/*`)
+- [x] Facturation PDF automatique (Entreprise) — mentionné commit "phase 2"
+- [ ] CRM clients basique (page `dashboard/clients` existe, contenu à vérifier)
+- [x] Planning / calendrier visuel
+- [x] Sous-traitance (`bookings/[id]/subcontract`)
 
 ### Phase 3 — Différenciation (Mois 5-6)
-- [ ] Rapports avancés (Entreprise)
-- [ ] Super Admin dashboard complet + carte mondiale
-- [ ] Tracking GPS temps réel (chauffeur → client)
-- [ ] Mobile Money (CinetPay/Fedapay)
+- [~] Rapports avancés (Entreprise) — page `dashboard/rapport` existe, fix récent sur cohérence revenus
+- [x] Super Admin dashboard (tenants, KYC, modes, stats, carte — `api/admin/*`)
+- [x] Tracking GPS temps réel (chauffeur → client, `api/chauffeur/position`, `api/track/[token]`)
+- [ ] Mobile Money (CinetPay/Fedapay) — pas de trace dans le code, passerelles génériques (`payment-gateways`) + Stripe Connect seulement
 - [ ] Multi-langues (EN + ES)
-- [ ] Système de notation / avis
-- [ ] Changement de mode (avec validation Super Admin)
+- [x] Système de notation / avis (`bookings/[id]/review`)
+- [x] Changement de mode (avec validation Super Admin — `api/admin/modes`, `api/me/modes`)
 - [ ] PWA mobile
 
 ### Phase 4 — Croissance (Mois 7+)
@@ -948,5 +952,5 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 
 ---
 
-*Dernière mise à jour : 27 Juin 2026*
-*Statut : Spec complète — Sprint 1 prêt à démarrer*
+*Dernière mise à jour : 6 Juillet 2026*
+*Statut : MVP en développement actif — voir section 16 pour l'avancement réel par phase*

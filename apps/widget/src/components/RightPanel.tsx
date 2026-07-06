@@ -2,6 +2,7 @@ import { MapPin, Clock, Ruler, Users, Briefcase, Car } from 'lucide-react'
 import { formatDevise, formatDuration } from '../lib/tariff'
 import type { BookingFormData, BookingStep } from '../types/booking'
 import type { WidgetConfig } from '../types/widget-config'
+import { MapStatsFooter } from './ui/MapStatsFooter'
 import { MapView } from './ui/MapView'
 
 interface RightPanelProps {
@@ -15,7 +16,6 @@ interface RightPanelProps {
 }
 
 export function RightPanel({ step, data, config, isLoaded, directions, directionsLoading }: RightPanelProps) {
-  void step
   const vehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
   const hasRoute = !!(data.depart && data.arrivee)
   const hasPrice = data.tarif_total > 0
@@ -39,8 +39,13 @@ export function RightPanel({ step, data, config, isLoaded, directions, direction
         )}
       </div>
 
-      {/* Résumé trajet — visible dès que les adresses sont remplies */}
-      {hasRoute && step >= 1 && (
+      {/* Étape 1 — barre distance / durée sous la carte, comme le modèle */}
+      {step === 1 && (
+        <MapStatsFooter distanceKm={data.distance_km} dureeMinutes={data.duree_minutes} />
+      )}
+
+      {/* Résumé trajet — étape 3 uniquement (récap avant confirmation) */}
+      {hasRoute && step === 3 && (
         <div className="bg-white border-t border-gray-100 p-4 space-y-3">
           {/* Adresses */}
           <div className="space-y-2">
@@ -129,8 +134,8 @@ export function RightPanel({ step, data, config, isLoaded, directions, direction
         </div>
       )}
 
-      {/* Placeholder quand pas d'adresses */}
-      {!hasRoute && (
+      {/* Placeholder quand pas d'adresses (étape 3 uniquement — l'étape 1 a déjà son footer) */}
+      {!hasRoute && step === 3 && (
         <div className="p-4 text-center">
           <MapPin size={20} className="text-gray-300 mx-auto mb-1" />
           <p className="text-xs text-gray-400">Entrez vos adresses pour voir l'itinéraire</p>

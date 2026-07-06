@@ -6,7 +6,7 @@ import { mockConfig } from './data/mock-config'
 import { RightPanel } from './components/RightPanel'
 import { StepIndicator } from './components/StepIndicator'
 import { Step1Trajet } from './components/steps/Step1Trajet'
-import { Step2Estimation } from './components/steps/Step2Estimation'
+import { Step2Vehicle } from './components/steps/Step2Vehicle'
 import { Step3Client } from './components/steps/Step3Client'
 import { Step4Confirmation } from './components/steps/Step4Confirmation'
 import type { BookingFormData, BookingStep } from './types/booking'
@@ -124,19 +124,28 @@ export default function PreviewAllSteps() {
           </TwoColWrapper>
         </div>
 
-        {/* Étape 2 */}
+        {/* Étape 2 — pas de colonne carte, l'étape gère sa propre disposition résumé + liste */}
         <div>
-          <p className="text-center text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">Étape 2 — Estimation (données mock)</p>
-          <TwoColWrapper step={2} title="Estimation du prix">
-            <Step2Estimation
-              data={data}
-              config={cfg}
-              directionsLoading={false}
-              onChange={onChange}
-              onNext={() => {}}
-              onBack={() => {}}
-            />
-          </TwoColWrapper>
+          <p className="text-center text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">Étape 2 — Choisir un véhicule (données mock)</p>
+          <div className="bg-white rounded-2xl shadow-xl overflow-hidden" style={{ width: 1000 }}>
+            <div className="bg-[#0F172A] px-5 pt-5 pb-3">
+              <h2 className="text-white font-bold text-base">Réservez votre VTC</h2>
+              <p className="text-white/70 text-xs mt-0.5">Choisir un véhicule</p>
+            </div>
+            <div className="px-5 py-3 bg-white border-b border-gray-100">
+              <StepIndicator current={2} />
+            </div>
+            <div className="px-5 py-4 bg-white">
+              <Step2Vehicle
+                data={data}
+                config={cfg}
+                directionsLoading={false}
+                onChange={onChange}
+                onNext={() => {}}
+                onBack={() => {}}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Étape 3 */}

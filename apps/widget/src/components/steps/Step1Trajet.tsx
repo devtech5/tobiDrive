@@ -1,10 +1,11 @@
-import { Tag, Car, ChevronDown, Users, Briefcase, Baby, ArrowRight, AlertCircle } from 'lucide-react'
+import { Tag, Calendar, Clock, ArrowLeftRight, ChevronDown, Users, Briefcase, Baby, Search, AlertCircle } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../lib/cn'
-import { formatDevise, formatDuration } from '../../lib/tariff'
+import { formatDevise } from '../../lib/tariff'
 import type { BookingFormData } from '../../types/booking'
 import type { WidgetConfig } from '../../types/widget-config'
 import { AddressInput } from '../ui/AddressInput'
+import { FieldBox } from '../ui/FieldBox'
 import { GridCounter } from '../ui/GridCounter'
 
 interface Step1Props {
@@ -18,8 +19,6 @@ interface Step1Props {
 export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1Props) {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const selectedVehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
-
   const validate = (): boolean => {
     const errs: Record<string, string> = {}
     if (!data.depart) errs.depart = 'Adresse de départ requise'
@@ -27,7 +26,6 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
     if (!data.date_aller) errs.date_aller = 'Date requise'
     if (!data.heure_aller) errs.heure_aller = 'Heure requise'
     if (data.type_trajet === 'ROUND_TRIP' && !data.date_retour) errs.date_retour = 'Date de retour requise'
-    if (!data.vehicle_id) errs.vehicle = 'Sélectionnez un véhicule'
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -36,141 +34,84 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
   minDate.setMinutes(minDate.getMinutes() + config.delai_reservation_minutes)
   const minDateStr = minDate.toISOString().slice(0, 10)
 
-  const hasPrice = data.tarif_total > 0
-
   return (
     <div className="space-y-3">
+      {/* Date + heure de prise en charge */}
+      <div className="grid grid-cols-2 gap-2">
+        <FieldBox icon={<Calendar size={15} />} label="Date de prise en charge" error={errors.date_aller}>
+          <input
+            type="date"
+            min={minDateStr}
+            value={data.date_aller}
+            onChange={(e) => onChange({ date_aller: e.target.value })}
+            className="w-full bg-transparent outline-none text-sm text-gray-700"
+          />
+        </FieldBox>
+        <FieldBox icon={<Clock size={15} />} label="Heure de prise en charge" error={errors.heure_aller}>
+          <input
+            type="time"
+            value={data.heure_aller}
+            onChange={(e) => onChange({ heure_aller: e.target.value })}
+            className="w-full bg-transparent outline-none text-sm text-gray-700"
+          />
+        </FieldBox>
+      </div>
+
       {/* Adresses */}
-      <div className="space-y-1.5">
-        <AddressInput
-          label=""
-          placeholder="Adresse de départ"
-          value={data.depart}
-          onChange={(v) => onChange({ depart: v })}
-          isLoaded={isLoaded}
-          dotColor="bg-gray-800"
-          error={errors.depart}
-          countryCode={config.country_code}
-        />
-        <AddressInput
-          label=""
-          placeholder="Adresse d'arrivée"
-          value={data.arrivee}
-          onChange={(v) => onChange({ arrivee: v })}
-          isLoaded={isLoaded}
-          dotColor="bg-gray-400"
-          error={errors.arrivee}
-          countryCode={config.country_code}
-        />
-      </div>
+      <AddressInput
+        label="Lieu de prise en charge"
+        placeholder="Entrez l'adresse de départ"
+        value={data.depart}
+        onChange={(v) => onChange({ depart: v })}
+        isLoaded={isLoaded}
+        error={errors.depart}
+        countryCode={config.country_code}
+      />
+      <AddressInput
+        label="Lieu de dépose"
+        placeholder="Entrez l'adresse d'arrivée"
+        value={data.arrivee}
+        onChange={(v) => onChange({ arrivee: v })}
+        isLoaded={isLoaded}
+        error={errors.arrivee}
+        countryCode={config.country_code}
+      />
 
-      {/* Aller simple / Aller-retour */}
-      <div className="flex rounded-xl border border-gray-200 overflow-hidden">
-        {(['ONE_WAY', 'ROUND_TRIP'] as const).map((type) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => onChange({ type_trajet: type })}
-            className={cn(
-              'flex-1 py-2.5 text-sm font-medium transition-colors',
-              data.type_trajet === type
-                ? 'bg-gray-800 text-white'
-                : 'bg-white text-gray-500 hover:bg-gray-50'
-            )}
-          >
-            {type === 'ONE_WAY' ? 'Aller simple' : 'Aller-retour'}
-          </button>
-        ))}
-      </div>
-
-      {/* Date + heure aller */}
-      <div className="space-y-1">
-        <p className="text-xs text-gray-400">Date et heure aller</p>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="relative">
-            <input
-              type="date"
-              min={minDateStr}
-              value={data.date_aller}
-              onChange={(e) => onChange({ date_aller: e.target.value })}
-              className={cn('w-full px-3 py-2.5 text-sm rounded-xl border bg-white outline-none focus:border-primary transition-colors', errors.date_aller ? 'border-red-400' : 'border-gray-200')}
-            />
-          </div>
-          <div className="relative">
-            <input
-              type="time"
-              value={data.heure_aller}
-              onChange={(e) => onChange({ heure_aller: e.target.value })}
-              className={cn('w-full px-3 py-2.5 text-sm rounded-xl border bg-white outline-none focus:border-primary transition-colors', errors.heure_aller ? 'border-red-400' : 'border-gray-200')}
-            />
-          </div>
-        </div>
-        {(errors.date_aller || errors.heure_aller) && (
-          <p className="flex items-center gap-1 text-xs text-red-500">
-            <AlertCircle size={11} className="flex-shrink-0" />
-            {errors.date_aller || errors.heure_aller}
-          </p>
-        )}
-      </div>
+      {/* Type de trajet */}
+      <FieldBox icon={<ArrowLeftRight size={15} />} label="Type de trajet">
+        <select
+          value={data.type_trajet}
+          onChange={(e) => onChange({ type_trajet: e.target.value as BookingFormData['type_trajet'] })}
+          className="flex-1 bg-transparent outline-none text-sm text-gray-700 cursor-pointer appearance-none"
+        >
+          <option value="ONE_WAY">Aller simple</option>
+          <option value="ROUND_TRIP">Aller-retour</option>
+        </select>
+        <ChevronDown size={14} className="text-gray-400 flex-shrink-0" />
+      </FieldBox>
 
       {/* Date + heure retour */}
       {data.type_trajet === 'ROUND_TRIP' && (
-        <div className="space-y-1">
-          <p className="text-xs text-gray-400">Date et heure retour</p>
-          <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <FieldBox icon={<Calendar size={15} />} label="Date de retour" error={errors.date_retour}>
             <input
               type="date"
               min={data.date_aller || minDateStr}
               value={data.date_retour}
               onChange={(e) => onChange({ date_retour: e.target.value })}
-              className={cn('w-full px-3 py-2.5 text-sm rounded-xl border bg-white outline-none focus:border-primary transition-colors', errors.date_retour ? 'border-red-400' : 'border-gray-200')}
+              className="w-full bg-transparent outline-none text-sm text-gray-700"
             />
+          </FieldBox>
+          <FieldBox icon={<Clock size={15} />} label="Heure de retour">
             <input
               type="time"
               value={data.heure_retour}
               onChange={(e) => onChange({ heure_retour: e.target.value })}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none focus:border-primary transition-colors"
+              className="w-full bg-transparent outline-none text-sm text-gray-700"
             />
-          </div>
-          {errors.date_retour && (
-            <p className="flex items-center gap-1 text-xs text-red-500">
-              <AlertCircle size={11} className="flex-shrink-0" />
-              {errors.date_retour}
-            </p>
-          )}
+          </FieldBox>
         </div>
       )}
-
-      {/* Véhicule — dropdown */}
-      <div className="space-y-1">
-        <p className="text-xs text-gray-400">Véhicule</p>
-        <div className="relative">
-          <Car size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          <select
-            value={data.vehicle_id}
-            onChange={(e) => onChange({ vehicle_id: e.target.value })}
-            className={cn(
-              'w-full pl-8 pr-8 py-2.5 text-sm rounded-xl border bg-white outline-none focus:border-primary appearance-none cursor-pointer transition-colors',
-              errors.vehicle ? 'border-red-400' : 'border-gray-200',
-              !data.vehicle_id && 'text-gray-400'
-            )}
-          >
-            <option value="">-- Sélectionner un véhicule --</option>
-            {config.vehicles.filter((v) => v.actif).map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.nom} — {v.passagers} pass.
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-        </div>
-        {errors.vehicle && (
-          <p className="flex items-center gap-1 text-xs text-red-500">
-            <AlertCircle size={11} className="flex-shrink-0" />
-            {errors.vehicle}
-          </p>
-        )}
-      </div>
 
       {/* Grille 2×2 compteurs */}
       <div className="grid grid-cols-2 gap-2">
@@ -179,7 +120,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           label="Passagers"
           value={data.passagers}
           min={1}
-          max={selectedVehicle?.passagers ?? 8}
+          max={8}
           onChange={(v) => onChange({ passagers: v })}
         />
         <GridCounter
@@ -187,7 +128,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
           label="Bagages"
           value={data.bagages}
           min={0}
-          max={selectedVehicle?.bagages ?? 8}
+          max={8}
           onChange={(v) => onChange({ bagages: v })}
         />
         {config.rehausseur_max > 0 && (
@@ -214,7 +155,7 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
         )}
       </div>
 
-      {/* Code promo — juste avant le bouton */}
+      {/* Code promo */}
       <div className={cn(
         'flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-colors',
         data.code_promo ? 'bg-pink-50 border-pink-200' : 'bg-gray-50 border-dashed border-gray-300'
@@ -235,31 +176,20 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
         )}
       </div>
 
-      {/* CTA — vert "Estimation du tarif" → bleu "Réserver X€" */}
+      {/* CTA — Rechercher les véhicules disponibles */}
       <button
         type="button"
         onClick={() => { if (validate()) onNext() }}
-        className={cn(
-          'w-full py-3.5 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]',
-          hasPrice
-            ? 'bg-primary-btn hover:opacity-90'
-            : 'bg-emerald-500 hover:bg-emerald-600'
-        )}
+        className="w-full py-3.5 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 bg-primary-btn hover:opacity-90 active:scale-[0.99] transition-all"
       >
-        {hasPrice ? (
-          <>
-            Réserver · {formatDevise(data.tarif_total, config.devise)}
-            <ArrowRight size={15} />
-          </>
-        ) : (
-          'Estimation du tarif'
-        )}
+        <Search size={16} />
+        Rechercher
       </button>
 
-      {/* Distance · durée sous le bouton */}
-      {data.distance_km > 0 && (
-        <p className="text-center text-xs text-gray-400 -mt-1">
-          {data.distance_km.toFixed(1)} km &nbsp;·&nbsp; {formatDuration(data.duree_minutes)}
+      {Object.keys(errors).length > 0 && (
+        <p className="flex items-center justify-center gap-1 text-xs text-red-500">
+          <AlertCircle size={11} className="flex-shrink-0" />
+          Merci de compléter les champs requis ci-dessus
         </p>
       )}
     </div>

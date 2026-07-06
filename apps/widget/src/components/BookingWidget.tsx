@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useDirections } from '../hooks/useDirections'
 import { useGoogleMaps } from '../hooks/useGoogleMaps'
-import { calculateTariff } from '../lib/tariff'
 import type { BookingFormData, BookingStep } from '../types/booking'
 import type { WidgetConfig } from '../types/widget-config'
 import { RightPanel } from './RightPanel'
 import { StepIndicator } from './StepIndicator'
 import { Step1Trajet } from './steps/Step1Trajet'
-import { Step2Estimation } from './steps/Step2Estimation'
+import { Step2Vehicle } from './steps/Step2Vehicle'
 import { Step3Client } from './steps/Step3Client'
 import { Step4Confirmation } from './steps/Step4Confirmation'
 
@@ -46,8 +45,8 @@ interface BookingWidgetProps {
 }
 
 const STEP_LABELS: Record<BookingStep, string> = {
-  1: 'Votre trajet',
-  2: 'Estimation du prix',
+  1: 'Détails du trajet',
+  2: 'Choisir un véhicule',
   3: 'Vos informations',
   4: 'Confirmation',
 }
@@ -68,28 +67,12 @@ export function BookingWidget({ config }: BookingWidgetProps) {
     }
   }, [isLoaded, formData.depart, formData.arrivee, calculate])
 
-  // Recalculer le tarif quand l'itinéraire, le véhicule ou les options changent
+  // Reporter la distance / durée de l'itinéraire dès qu'elles sont disponibles
+  // (le tarif, lui, dépend du véhicule choisi à l'étape 2 — voir Step2Vehicle)
   useEffect(() => {
-    if (!directionsResult || !formData.vehicle_id) return
-    const vehicle = config.vehicles.find((v) => v.id === formData.vehicle_id)
-    if (!vehicle) return
-
-    const tarif = calculateTariff({
-      vehicle,
-      distance_km: directionsResult.distance_km,
-      duree_minutes: directionsResult.duree_minutes,
-      options_ids: formData.options,
-      options_extras: config.options_extras,
-      type_trajet: formData.type_trajet,
-      rehausseur_qty: formData.rehausseur,
-      rehausseur_prix: config.rehausseur_prix,
-      siege_auto_qty: formData.siege_auto_qty,
-      siege_auto_prix: config.siege_auto_prix,
-    })
-
+    if (!directionsResult) return
     setFormData((prev) => {
       if (
-        prev.tarif_total === tarif &&
         prev.distance_km === directionsResult.distance_km &&
         prev.duree_minutes === directionsResult.duree_minutes
       ) return prev
@@ -97,10 +80,9 @@ export function BookingWidget({ config }: BookingWidgetProps) {
         ...prev,
         distance_km: directionsResult.distance_km,
         duree_minutes: directionsResult.duree_minutes,
-        tarif_total: tarif,
       }
     })
-  }, [directionsResult, formData.vehicle_id, formData.options, formData.type_trajet, formData.rehausseur, formData.siege_auto_qty, config])
+  }, [directionsResult])
 
   const handleChange = useCallback((partial: Partial<BookingFormData>) => {
     setFormData((prev) => ({ ...prev, ...partial }))
@@ -172,15 +154,18 @@ export function BookingWidget({ config }: BookingWidgetProps) {
     }
   }
 
-  const showRightPanel = step < 4 && config.afficher_carte
+  // La carte (RightPanel) n'apparaît qu'aux étapes Trajet et Vos informations —
+  // l'étape "Choisir un véhicule" gère sa propre disposition (résumé + liste de véhicules)
+  const showMapPanel = (step === 1 || step === 3) && config.afficher_carte
+  const isWide = showMapPanel || step === 2
 
   return (
     <div
       className="font-widget bg-white rounded-2xl shadow-xl overflow-hidden w-full"
-      style={{ maxWidth: showRightPanel ? '1000px' : '480px' }}
+      style={{ maxWidth: isWide ? '1000px' : '480px' }}
     >
       {/* CSS Grid sur desktop → les 2 colonnes ont automatiquement la même hauteur */}
-      <div className={showRightPanel ? 'grid md:grid-cols-[380px_620px] md:min-h-[760px]' : 'flex flex-col'}>
+      <div className={showMapPanel ? 'grid md:grid-cols-[380px_620px] md:min-h-[760px]' : 'flex flex-col'}>
         {/* ── COLONNE GAUCHE ── */}
         <div className="flex flex-col">
           {/* Header */}
@@ -202,7 +187,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
           )}
 
           {/* ── CARTE MOBILE : juste au-dessus du champ adresse (masquée sur desktop) ── */}
-          {showRightPanel && (
+          {showMapPanel && (
             <div className="md:hidden relative min-h-[300px] border-b border-gray-100">
               <RightPanel
                 step={step}
@@ -231,7 +216,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
               />
             )}
             {step === 2 && (
-              <Step2Estimation
+              <Step2Vehicle
                 data={formData}
                 config={config}
                 directionsLoading={directionsLoading}
@@ -269,7 +254,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
         </div>
 
         {/* ── COLONNE DROITE — carte + résumé (desktop uniquement) ── */}
-        {showRightPanel && (
+        {showMapPanel && (
           <div className="hidden md:flex flex-col border-l border-gray-100">
             <RightPanel
               step={step}
