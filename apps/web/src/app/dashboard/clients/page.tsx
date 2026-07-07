@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { useLang } from "@/contexts/LanguageContext";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -89,14 +89,14 @@ function buildClients(bookings: Booking[]): Client[] {
   return Array.from(map.values()).sort((a, b) => b.total_depense - a.total_depense);
 }
 
-function clientTier(c: Client): { label: string; color: string } {
+function clientTier(c: Client, t: (key: TKey) => string): { label: string; color: string } {
   if (c.nb_reservations >= 10 || c.total_depense >= 500000)
-    return { label: "VIP", color: "bg-amber-100 text-amber-800 border-amber-200" };
+    return { label: t("cli_tier_vip"), color: "bg-amber-100 text-amber-800 border-amber-200" };
   if (c.nb_reservations >= 5 || c.total_depense >= 150000)
-    return { label: "Régulier", color: "bg-blue-100 text-blue-800 border-blue-200" };
+    return { label: t("cli_tier_regular"), color: "bg-blue-100 text-blue-800 border-blue-200" };
   if (c.nb_reservations >= 2)
-    return { label: "Fidèle", color: "bg-violet-100 text-violet-800 border-violet-200" };
-  return { label: "Nouveau", color: "bg-gray-100 text-gray-600 border-gray-200" };
+    return { label: t("cli_tier_loyal"), color: "bg-violet-100 text-violet-800 border-violet-200" };
+  return { label: t("cli_tier_new"), color: "bg-gray-100 text-gray-600 border-gray-200" };
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -145,7 +145,7 @@ export default function ClientsPage() {
 
   // Stats
   const totalClients    = clients.length;
-  const vipClients      = clients.filter(c => clientTier(c).label === "VIP").length;
+  const vipClients      = clients.filter(c => clientTier(c, t).label === t("cli_tier_vip")).length;
   const newThisMonth    = clients.filter(c => {
     const d = parseDate(c.derniere_reservation);
     if (!d) return false;
@@ -163,19 +163,19 @@ export default function ClientsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Users size={22} className="text-blue-600" /> CRM Clients
+              <Users size={22} className="text-blue-600" /> {t("title_clients")}
             </h1>
-            <p className="text-sm text-gray-500 mt-0.5">Historique et analyse de votre clientèle</p>
+            <p className="text-sm text-gray-500 mt-0.5">{t("cli_subtitle")}</p>
           </div>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
-            { label: "Total clients", value: totalClients, icon: Users, color: "text-blue-600 bg-blue-50" },
-            { label: "Clients VIP", value: vipClients, icon: Star, color: "text-amber-600 bg-amber-50" },
-            { label: "Actifs ce mois", value: newThisMonth, icon: Calendar, color: "text-violet-600 bg-violet-50" },
-            { label: "Revenu total", value: totalRevenu > 0 ? totalRevenu.toLocaleString() + " " + (clients[0]?.devise || "XOF") : "0", icon: TrendingUp, color: "text-emerald-600 bg-emerald-50" },
+            { label: t("cli_total"), value: totalClients, icon: Users, color: "text-blue-600 bg-blue-50" },
+            { label: t("cli_vip"), value: vipClients, icon: Star, color: "text-amber-600 bg-amber-50" },
+            { label: t("cli_active_month"), value: newThisMonth, icon: Calendar, color: "text-violet-600 bg-violet-50" },
+            { label: t("cli_total_revenue"), value: totalRevenu > 0 ? totalRevenu.toLocaleString() + " " + (clients[0]?.devise || "XOF") : "0", icon: TrendingUp, color: "text-emerald-600 bg-emerald-50" },
           ].map(s => (
             <div key={s.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${s.color}`}>
@@ -194,14 +194,14 @@ export default function ClientsPage() {
           <div className="relative flex-1">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <Input
-              placeholder="Rechercher par nom, email, téléphone..."
+              placeholder={t("cli_search_full")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9 h-9 text-sm"
             />
           </div>
           <div className="flex rounded-lg border border-gray-200 overflow-hidden text-sm flex-shrink-0">
-            {([["depense", "Par dépense"], ["nb", "Par réservations"], ["recent", "Les plus récents"]] as const).map(([k, v]) => (
+            {([["depense", t("cli_sort_spend")], ["nb", t("cli_sort_count")], ["recent", t("cli_sort_recent")]] as const).map(([k, v]) => (
               <button key={k} onClick={() => setSort(k)}
                 className={`px-3 py-1.5 font-medium transition-colors ${sort === k ? "bg-blue-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>
                 {v}
@@ -216,13 +216,13 @@ export default function ClientsPage() {
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-center">
             <Users size={48} className="text-gray-200 mb-4" />
-            <p className="text-gray-500 font-medium">Aucun client trouvé</p>
-            <p className="text-sm text-gray-400 mt-1">Les clients apparaissent automatiquement dès la première réservation.</p>
+            <p className="text-gray-500 font-medium">{t("cli_no_results")}</p>
+            <p className="text-sm text-gray-400 mt-1">{t("cli_no_results_sub")}</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
             {filtered.map(c => {
-              const tier = clientTier(c);
+              const tier = clientTier(c, t);
               const taux = c.nb_reservations > 0 ? Math.round(((c.nb_reservations - c.nb_annulations) / c.nb_reservations) * 100) : 100;
               return (
                 <button key={c.email || c.prenom + c.nom} onClick={() => setSelected(c)}
@@ -247,15 +247,15 @@ export default function ClientsPage() {
                   <div className="hidden md:flex items-center gap-6 flex-shrink-0 text-right">
                     <div>
                       <p className="text-sm font-bold text-gray-900">{c.nb_reservations}</p>
-                      <p className="text-xs text-gray-400">réservations</p>
+                      <p className="text-xs text-gray-400">{t("cli_col_reservations")}</p>
                     </div>
                     <div>
                       <p className="text-sm font-bold text-gray-900">{taux}%</p>
-                      <p className="text-xs text-gray-400">taux succès</p>
+                      <p className="text-xs text-gray-400">{t("cli_col_success_rate")}</p>
                     </div>
                     <div>
                       <p className="text-sm font-bold text-gray-900">{c.total_depense.toLocaleString()} {c.devise}</p>
-                      <p className="text-xs text-gray-400">total dépensé</p>
+                      <p className="text-xs text-gray-400">{t("cli_col_total_spent")}</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
@@ -278,7 +278,7 @@ export default function ClientsPage() {
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">{selected.prenom} {selected.nom}</h2>
                   {selected.entreprise && <p className="text-sm text-gray-500">{selected.entreprise}</p>}
-                  <Badge className={`mt-1 text-xs border ${clientTier(selected).color}`}>{clientTier(selected).label}</Badge>
+                  <Badge className={`mt-1 text-xs border ${clientTier(selected, t).color}`}>{clientTier(selected, t).label}</Badge>
                 </div>
               </div>
               <button onClick={() => setSelected(null)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
@@ -287,7 +287,7 @@ export default function ClientsPage() {
             <div className="p-6 space-y-5">
               {/* Contact */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("cli_contact")}</p>
                 {selected.email     && <div className="flex items-center gap-2 text-sm text-gray-700"><Mail size={14} className="text-gray-400" />{selected.email}</div>}
                 {selected.telephone && <div className="flex items-center gap-2 text-sm text-gray-700"><Phone size={14} className="text-gray-400" />{selected.telephone}</div>}
               </div>
@@ -295,9 +295,9 @@ export default function ClientsPage() {
               {/* Stats */}
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: "Réservations", value: selected.nb_reservations },
-                  { label: "Annulations",  value: selected.nb_annulations },
-                  { label: "Taux succès",  value: selected.nb_reservations > 0 ? Math.round(((selected.nb_reservations - selected.nb_annulations) / selected.nb_reservations) * 100) + "%" : "100%" },
+                  { label: t("cli_stat_reservations"), value: selected.nb_reservations },
+                  { label: t("cli_stat_cancellations"),  value: selected.nb_annulations },
+                  { label: t("cli_stat_success_rate"),  value: selected.nb_reservations > 0 ? Math.round(((selected.nb_reservations - selected.nb_annulations) / selected.nb_reservations) * 100) + "%" : "100%" },
                 ].map(s => (
                   <div key={s.label} className="bg-gray-50 rounded-xl p-3 text-center">
                     <p className="text-lg font-bold text-gray-900">{s.value}</p>
@@ -307,13 +307,13 @@ export default function ClientsPage() {
               </div>
 
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-                <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide mb-1">Total dépensé</p>
+                <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide mb-1">{t("cli_total_spent")}</p>
                 <p className="text-2xl font-bold text-blue-700">{selected.total_depense.toLocaleString()} {selected.devise}</p>
               </div>
 
               {/* Booking history */}
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Historique ({selected.bookings.length})</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{t("cli_history")} ({selected.bookings.length})</p>
                 <div className="space-y-2">
                   {selected.bookings.slice().sort((a, b) => {
                     const da = parseDate(a.date_aller)?.getTime() ?? 0;
@@ -329,7 +329,7 @@ export default function ClientsPage() {
                           COMPLETED: "bg-emerald-100 text-emerald-700 border-emerald-200",
                           CANCELLED: "bg-red-100 text-red-700 border-red-200",
                         }[b.statut] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}>
-                          {{PENDING:"En attente",CONFIRMED:"Confirmée",IN_PROGRESS:"En cours",COMPLETED:"Terminée",CANCELLED:"Annulée"}[b.statut] ?? b.statut}
+                          {{PENDING:t("status_pending"),CONFIRMED:t("status_confirmed"),IN_PROGRESS:t("status_in_progress"),COMPLETED:t("status_completed"),CANCELLED:t("status_cancelled")}[b.statut] ?? b.statut}
                         </span>
                         <span className="text-xs font-bold text-gray-900">{b.tarif_total?.toLocaleString()} {b.devise}</span>
                       </div>

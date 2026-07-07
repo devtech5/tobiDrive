@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { useLang } from "@/contexts/LanguageContext";
+import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -40,16 +40,27 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED:   "bg-red-100 text-red-800 border-red-200",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  PENDING:     "En attente",
-  CONFIRMED:   "Confirmée",
-  IN_PROGRESS: "En cours",
-  COMPLETED:   "Terminée",
-  CANCELLED:   "Annulée",
+const STATUS_KEYS: Record<string, TKey> = {
+  PENDING:     "status_pending",
+  CONFIRMED:   "status_confirmed",
+  IN_PROGRESS: "status_in_progress",
+  COMPLETED:   "status_completed",
+  CANCELLED:   "status_cancelled",
 };
 
-const DOW = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const DOW_BY_LANG: Record<Lang, string[]> = {
+  fr: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  es: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+};
+
+const MONTHS_BY_LANG: Record<Lang, string[]> = {
+  fr: ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"],
+  en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+  es: ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],
+};
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 function getMonday(date: Date) {
   const d = new Date(date);
@@ -86,16 +97,19 @@ function parseDate(str: string): Date | null {
   return null;
 }
 
-function formatTime(str: string): string {
+function formatTime(str: string, locale: string): string {
   const d = parseDate(str);
   if (!d) return "";
-  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function PlanningPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const DOW = DOW_BY_LANG[lang];
+  const MONTHS = MONTHS_BY_LANG[lang];
+  const locale = LOCALE_BY_LANG[lang];
   const [bookings, setBookings]   = useState<Booking[]>([]);
   const [vehicles, setVehicles]   = useState<Vehicle[]>([]);
   const [loading, setLoading]     = useState(true);
@@ -146,7 +160,7 @@ export default function PlanningPage() {
 
   const viewDays   = view === "week" ? days : monthDays;
   const todayLabel = view === "week"
-    ? `Semaine du ${weekStart.getDate()} ${MONTHS[weekStart.getMonth()]} ${weekStart.getFullYear()}`
+    ? t("plan_week_of", { day: weekStart.getDate(), month: MONTHS[weekStart.getMonth()], year: weekStart.getFullYear() })
     : `${MONTHS[weekStart.getMonth()]} ${weekStart.getFullYear()}`;
 
   return (
@@ -158,19 +172,19 @@ export default function PlanningPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <CalendarDays size={22} className="text-blue-600" /> Planning
+              <CalendarDays size={22} className="text-blue-600" /> {t("title_planning")}
             </h1>
-            <p className="text-sm text-gray-500 mt-0.5">Vue calendrier de toutes vos réservations</p>
+            <p className="text-sm text-gray-500 mt-0.5">{t("plan_subtitle")}</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Vehicle filter */}
             <Select value={filterVehicle} onValueChange={(v) => setFilterVehicle(v ?? "all")}>
               <SelectTrigger className="w-40 h-9 text-sm">
-                <SelectValue placeholder="Tous les véhicules" />
+                <SelectValue placeholder={t("plan_all_vehicles")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tous les véhicules</SelectItem>
+                <SelectItem value="all">{t("plan_all_vehicles")}</SelectItem>
                 {vehicles.map(v => (
                   <SelectItem key={v.id} value={v.nom}>{v.nom}</SelectItem>
                 ))}
@@ -180,10 +194,10 @@ export default function PlanningPage() {
             {/* View toggle */}
             <div className="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
               <button onClick={() => setView("week")} className={`px-3 py-1.5 font-medium transition-colors ${view === "week" ? "bg-blue-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>
-                Semaine
+                {t("plan_week")}
               </button>
               <button onClick={() => setView("month")} className={`px-3 py-1.5 font-medium transition-colors ${view === "month" ? "bg-blue-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>
-                Mois
+                {t("plan_month")}
               </button>
             </div>
 
@@ -194,7 +208,7 @@ export default function PlanningPage() {
               <Button variant="outline" size="icon" className="h-9 w-9" onClick={nextFn}><ChevronRight size={16} /></Button>
             </div>
 
-            <Button variant="outline" size="sm" onClick={() => setWeekStart(getMonday(new Date()))}>Aujourd&apos;hui</Button>
+            <Button variant="outline" size="sm" onClick={() => setWeekStart(getMonday(new Date()))}>{t("plan_today")}</Button>
           </div>
         </div>
 
@@ -224,11 +238,11 @@ export default function PlanningPage() {
                         {dayBookings.slice(0, 4).map(b => (
                           <button key={b.id} onClick={() => setSelected(b)}
                             className={`w-full text-left text-[10px] px-1.5 py-1 rounded-lg border font-medium truncate cursor-pointer hover:opacity-80 transition-opacity ${STATUS_COLORS[b.statut] || "bg-gray-100 text-gray-700 border-gray-200"}`}>
-                            {formatTime(b.date_aller)} {b.client_prenom} {b.client_nom[0]}.
+                            {formatTime(b.date_aller, locale)} {b.client_prenom} {b.client_nom[0]}.
                           </button>
                         ))}
                         {dayBookings.length > 4 && (
-                          <p className="text-[10px] text-gray-400 pl-1">+{dayBookings.length - 4} autres</p>
+                          <p className="text-[10px] text-gray-400 pl-1">+{dayBookings.length - 4} {t("plan_others")}</p>
                         )}
                       </div>
                     </div>
@@ -281,9 +295,9 @@ export default function PlanningPage() {
 
         {/* Legend */}
         <div className="flex flex-wrap gap-3 mt-4">
-          {Object.entries(STATUS_LABELS).map(([k, v]) => (
+          {Object.entries(STATUS_KEYS).map(([k, key]) => (
             <div key={k} className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium ${STATUS_COLORS[k]}`}>
-              {v}
+              {t(key)}
             </div>
           ))}
         </div>
@@ -295,7 +309,7 @@ export default function PlanningPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
-                <Badge className={`text-xs font-medium border ${STATUS_COLORS[selected.statut]}`}>{STATUS_LABELS[selected.statut]}</Badge>
+                <Badge className={`text-xs font-medium border ${STATUS_COLORS[selected.statut]}`}>{t(STATUS_KEYS[selected.statut] ?? "status_pending")}</Badge>
                 <h3 className="text-lg font-bold text-gray-900 mt-2">{selected.client_prenom} {selected.client_nom}</h3>
                 <p className="text-sm text-gray-500">{selected.client_telephone}</p>
               </div>
@@ -312,7 +326,7 @@ export default function PlanningPage() {
               </div>
               <div className="flex gap-2 items-center">
                 <Clock size={14} className="text-gray-400 flex-shrink-0" />
-                <p className="text-gray-700">{selected.date_aller && formatTime(selected.date_aller)} — {parseDate(selected.date_aller)?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
+                <p className="text-gray-700">{selected.date_aller && formatTime(selected.date_aller, locale)} — {parseDate(selected.date_aller)?.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</p>
               </div>
               {selected.vehicle && (
                 <div className="flex gap-2 items-center">
@@ -329,11 +343,11 @@ export default function PlanningPage() {
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-              <span className="text-sm text-gray-500">Tarif</span>
+              <span className="text-sm text-gray-500">{t("plan_fare")}</span>
               <span className="text-lg font-bold text-gray-900">{selected.tarif_total?.toLocaleString()} {selected.devise}</span>
             </div>
 
-            <Button className="w-full" variant="outline" onClick={() => setSelected(null)}>Fermer</Button>
+            <Button className="w-full" variant="outline" onClick={() => setSelected(null)}>{t("plan_close")}</Button>
           </div>
         </div>
       )}
