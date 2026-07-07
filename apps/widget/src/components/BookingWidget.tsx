@@ -167,7 +167,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
       {/* CSS Grid sur desktop → les 2 colonnes ont automatiquement la même hauteur.
           La colonne droite (carte / liste véhicules) est fluide (1fr) pour occuper
           tout l'espace disponible, quelle que soit la largeur de l'iframe. */}
-      <div className={showMapPanel ? 'grid md:grid-cols-[380px_1fr] md:h-full' : 'flex flex-col h-full'}>
+      <div className={showMapPanel ? 'grid h-full md:grid-cols-[380px_1fr]' : 'flex flex-col h-full'}>
         {/* ── COLONNE GAUCHE ── */}
         <div className="flex flex-col h-full min-h-0">
           {/* Header */}
