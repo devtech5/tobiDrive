@@ -33,7 +33,7 @@ export interface FraisApproche {
 
 export interface Forfait {
   id: string
-  vehicle_id: string | null
+  vehicle_id: string
   depart_lat: number
   depart_lng: number
   arrivee_lat: number

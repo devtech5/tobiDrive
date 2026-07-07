@@ -155,7 +155,8 @@ export async function GET(
       description: o.description ?? undefined,
     })),
     forfaits: tenant.forfaits
-      .filter(f => f.depart_lat != null && f.depart_lng != null && f.arrivee_lat != null && f.arrivee_lng != null)
+      // Un forfait doit être lié à un véhicule précis pour être exploitable — jamais "tous véhicules".
+      .filter(f => f.vehicle_id != null && f.depart_lat != null && f.depart_lng != null && f.arrivee_lat != null && f.arrivee_lng != null)
       .map(f => ({
         id:          f.id,
         vehicle_id:  f.vehicle_id,

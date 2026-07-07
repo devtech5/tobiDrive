@@ -34,7 +34,8 @@ export function findMatchingForfait(
     haversineKm(a.lat, a.lng, lat, lng) <= FORFAIT_MATCH_RADIUS_KM
 
   return forfaits.find(f => {
-    if (f.vehicle_id && f.vehicle_id !== vehicleId) return false
+    // Un forfait doit être lié à un véhicule précis — jamais de correspondance "tous véhicules".
+    if (!f.vehicle_id || f.vehicle_id !== vehicleId) return false
     const memeSens  = near(depart, f.depart_lat, f.depart_lng) && near(arrivee, f.arrivee_lat, f.arrivee_lng)
     const sensInverse = f.sens === 'BOTH' && near(depart, f.arrivee_lat, f.arrivee_lng) && near(arrivee, f.depart_lat, f.depart_lng)
     return memeSens || sensInverse
