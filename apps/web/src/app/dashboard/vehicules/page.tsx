@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,7 @@ export default function VehiculesPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const { data: storeData } = useStore();
+  const { t } = useLang();
   const devise = storeData.settings.devise || "XOF";
   const [search, setSearch] = useState("");
   const [filterActif, setFilterActif] = useState<"all" | "actif" | "inactif">("all");
@@ -164,7 +166,7 @@ export default function VehiculesPage() {
       const method = editing ? "PATCH" : "POST";
       const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!r.ok) { setError("Erreur lors de l'enregistrement."); return; }
-      toast.success(editing ? "Véhicule mis à jour" : "Véhicule ajouté");
+      toast.success(editing ? t("veh_updated") : t("veh_created"));
       setOpen(false);
       load();
     } catch {
@@ -181,7 +183,7 @@ export default function VehiculesPage() {
       body: JSON.stringify({ actif: !v.actif }),
     });
     if (r.ok) {
-      toast.success(v.actif ? "Véhicule désactivé" : "Véhicule activé");
+      toast.success(v.actif ? t("veh_deactivated") : t("veh_activated"));
       setVehicles(prev => prev.map(x => x.id === v.id ? { ...x, actif: !v.actif } : x));
     }
   }
@@ -190,7 +192,7 @@ export default function VehiculesPage() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/vehicles/${deleteTarget.id}`, { method: "DELETE" });
     if (r.ok) {
-      toast.success("Véhicule supprimé");
+      toast.success(t("veh_deleted"));
       setVehicles(prev => prev.filter(x => x.id !== deleteTarget.id));
     }
     setDeleteTarget(null);
@@ -198,13 +200,13 @@ export default function VehiculesPage() {
 
   return (
     <>
-      <DashboardHeader title="Véhicules" subtitle="Gérez votre flotte de véhicules" />
+      <DashboardHeader title={t("title_vehicules")} subtitle={t("sub_vehicules")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Rechercher un véhicule..." className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input placeholder={t("veh_search_placeholder")} className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <div className="flex items-center gap-1 bg-background border border-border rounded-xl px-1 py-1">
             {(["all", "actif", "inactif"] as const).map(v => (
@@ -218,7 +220,7 @@ export default function VehiculesPage() {
             ))}
           </div>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 flex-shrink-0" onClick={openAdd}>
-            <Plus size={14} /> <span className="hidden sm:inline">Ajouter un véhicule</span><span className="sm:hidden">Ajouter</span>
+            <Plus size={14} /> <span className="hidden sm:inline">{t("veh_new")}</span><span className="sm:hidden">{t("btn_add")}</span>
           </Button>
         </div>
 
@@ -233,7 +235,7 @@ export default function VehiculesPage() {
               {filtered.length === 0 && (
                 <Card className="border-0 shadow-sm">
                   <CardContent className="p-8 text-center text-sm text-muted-foreground">
-                    {search || filterActif !== "all" ? "Aucun véhicule ne correspond à la recherche." : "Aucun véhicule. Ajoutez-en un pour commencer."}
+                    {search || filterActif !== "all" ? t("veh_no_results") : t("empty_vehicles")}
                   </CardContent>
                 </Card>
               )}
@@ -430,13 +432,13 @@ export default function VehiculesPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce véhicule ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("veh_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.nom} sera définitivement supprimé. Cette action est irréversible.
+              {deleteTarget?.nom} — {t("veh_delete_confirm_desc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={confirmDelete}>
               Supprimer
             </AlertDialogAction>

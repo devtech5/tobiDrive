@@ -5,6 +5,7 @@ import { useStore } from "@/contexts/StoreContext";
 import { Majoration, MajorationType } from "@/lib/store";
 import { useVehicles } from "@/hooks/useVehicles";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -34,6 +35,7 @@ const EMPTY_FORM: FormData = {
 
 export default function MajorationsPage() {
   const { data, addMajoration, updateMajoration, deleteMajoration, toggleMajoration } = useStore();
+  const { t } = useLang();
   const devise = data.settings.devise || "XOF";
   const { vehicles } = useVehicles();
   const [search, setSearch] = useState("");
@@ -100,17 +102,17 @@ export default function MajorationsPage() {
     };
     if (editing) {
       updateMajoration(editing.id, payload);
-      toast.success("Majoration mise à jour");
+      toast.success(t("maj_updated"));
     } else {
       addMajoration(payload);
-      toast.success("Majoration créée");
+      toast.success(t("maj_created"));
     }
     setOpen(false);
   }
 
   return (
     <>
-      <DashboardHeader title="Majorations" subtitle="Définissez des tarifs majorés selon les horaires et jours" />
+      <DashboardHeader title={t("title_majorations")} subtitle={t("sub_majorations")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +122,7 @@ export default function MajorationsPage() {
           </div>
           <p className="text-sm text-muted-foreground">{filteredMajorations.length} majoration{filteredMajorations.length > 1 ? "s" : ""}</p>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 ml-auto flex-shrink-0" onClick={openAdd}>
-            <Plus size={14} /> Nouvelle majoration
+            <Plus size={14} /> {t("maj_new")}
           </Button>
         </div>
 
@@ -128,7 +130,7 @@ export default function MajorationsPage() {
           {filteredMajorations.length === 0 && (
             <Card className="border-0 shadow-sm">
               <CardContent className="p-8 text-center text-sm text-muted-foreground">
-                {search ? "Aucune majoration ne correspond à la recherche." : "Aucune majoration. Ajoutez-en une pour moduler vos tarifs."}
+                {search ? t("maj_no_results") : t("maj_no_results")}
               </CardContent>
             </Card>
           )}
@@ -195,7 +197,7 @@ export default function MajorationsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier la majoration" : "Nouvelle majoration"}</DialogTitle>
+            <DialogTitle>{editing ? t("btn_edit") : t("maj_new")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -282,13 +284,13 @@ export default function MajorationsPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette majoration ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("btn_delete")} — {t("maj_name")}</AlertDialogTitle>
             <AlertDialogDescription>La majoration &quot;{deleteTarget?.nom}&quot; sera définitivement supprimée.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => {
-              if (deleteTarget) { deleteMajoration(deleteTarget.id); toast.success("Majoration supprimée"); setDeleteTarget(null); }
+              if (deleteTarget) { deleteMajoration(deleteTarget.id); toast.success(t("maj_deleted")); setDeleteTarget(null); }
             }}>Supprimer</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

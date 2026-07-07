@@ -7,6 +7,7 @@ import { useVehicles } from "@/hooks/useVehicles";
 import { useGoogleMaps } from "@/hooks/useGoogleMaps";
 import { PlacesInput } from "@/components/ui/PlacesInput";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -42,6 +43,7 @@ const SENS_CONFIG: Record<TripSens, { label: string; icon: React.ReactNode }> = 
 
 export default function ForfaitsPage() {
   const { data, addForfait, updateForfait, deleteForfait, toggleForfait, duplicateForfait } = useStore();
+  const { t } = useLang();
   const { vehicles } = useVehicles();
   const { isLoaded } = useGoogleMaps();
   const devise = data.settings.devise || "XOF";
@@ -106,28 +108,28 @@ export default function ForfaitsPage() {
       actif: form.actif,
     };
     if (editing) {
-      updateForfait(editing.id, payload); toast.success("Forfait mis à jour");
+      updateForfait(editing.id, payload); toast.success(t("forf_updated"));
     } else {
-      addForfait(payload); toast.success("Forfait créé");
+      addForfait(payload); toast.success(t("forf_created"));
     }
     setOpen(false);
   }
 
   return (
     <>
-      <DashboardHeader title="Forfaits" subtitle="Définissez des prix fixes pour des trajets spécifiques" />
+      <DashboardHeader title={t("title_forfaits")} subtitle={t("sub_forfaits")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Rechercher un forfait..." className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input placeholder={`${t("forf_route")}…`} className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <p className="text-sm text-muted-foreground">
             {filtered.length} forfait{filtered.length > 1 ? "s" : ""}
           </p>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 ml-auto" onClick={openAdd}>
-            <Plus size={14} /> Nouveau forfait
+            <Plus size={14} /> {t("forf_new")}
           </Button>
         </div>
 
@@ -145,7 +147,7 @@ export default function ForfaitsPage() {
                 <tbody>
                   {filtered.length === 0 && (
                     <tr><td colSpan={7} className="px-6 py-8 text-center text-sm text-muted-foreground">
-                      {search ? "Aucun forfait ne correspond à la recherche." : "Aucun forfait. Créez-en un pour définir des prix fixes."}
+                      {search ? t("forf_no_results") : t("empty_forfaits")}
                     </td></tr>
                   )}
                   {filtered.map((f) => {
@@ -178,7 +180,7 @@ export default function ForfaitsPage() {
                         <td className="px-4 py-3.5 pr-6">
                           <div className="flex items-center justify-end gap-1">
                             <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-foreground" onClick={() => openEdit(f)} title="Modifier"><Pencil size={13} /></Button>
-                            <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-foreground" onClick={() => { duplicateForfait(f.id); toast.success("Forfait dupliqué"); }} title="Dupliquer"><Copy size={13} /></Button>
+                            <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-foreground" onClick={() => { duplicateForfait(f.id); toast.success(t("forf_updated")); }} title="Dupliquer"><Copy size={13} /></Button>
                             <Button variant="ghost" size="icon" className={`w-8 h-8 ${f.actif ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground hover:text-foreground"}`} onClick={() => { toggleForfait(f.id); toast.success(f.actif ? "Forfait désactivé" : "Forfait activé"); }} title={f.actif ? "Désactiver" : "Activer"}><Power size={13} /></Button>
                             <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-red-500" onClick={() => setDeleteTarget(f)} title="Supprimer"><Trash2 size={13} /></Button>
                           </div>
@@ -205,7 +207,7 @@ export default function ForfaitsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier le forfait" : "Nouveau forfait"}</DialogTitle>
+            <DialogTitle>{editing ? t("btn_edit") : t("forf_new")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -309,13 +311,13 @@ export default function ForfaitsPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce forfait ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("forf_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>Le forfait &quot;{deleteTarget?.nom}&quot; sera définitivement supprimé.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => {
-              if (deleteTarget) { deleteForfait(deleteTarget.id); toast.success("Forfait supprimé"); setDeleteTarget(null); }
+              if (deleteTarget) { deleteForfait(deleteTarget.id); toast.success(t("forf_deleted")); setDeleteTarget(null); }
             }}>Supprimer</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

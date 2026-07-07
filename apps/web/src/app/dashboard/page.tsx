@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +144,7 @@ const STATUS_COLORS: Record<BookingStatus, string> = {
 
 export default function DashboardPage() {
   const { data } = useStore();
+  const { t } = useLang();
   const devise = data.settings.devise || "XOF";
 
   // Même définition que la page Rapport : toutes les réservations non annulées comptent dans le revenu,
@@ -155,10 +157,10 @@ export default function DashboardPage() {
     : 0;
 
   const STATS = [
-    { label: "Réservations", value: String(data.bookings.length), delta: `${data.bookings.filter(b => b.statut === "confirmed").length} confirmées`, icon: Calendar, color: "bg-blue-50 text-blue-600" },
-    { label: "Véhicules actifs", value: String(vehiculesActifs), delta: `sur ${data.vehicles.length}`, icon: Car, color: "bg-emerald-50 text-emerald-600" },
-    { label: "Chauffeurs", value: String(data.drivers.length), delta: `${chauffeursDispo} disponibles`, icon: Users, color: "bg-violet-50 text-violet-600" },
-    { label: "Revenu total", value: `${revenu.toLocaleString()} ${devise}`, delta: `${data.bookings.filter(b => b.statut === "completed").length} courses terminées`, icon: TrendingUp, color: "bg-amber-50 text-amber-600" },
+    { label: t("stat_bookings"), value: String(data.bookings.length), delta: t("dash_confirmed_count", { n: data.bookings.filter(b => b.statut === "confirmed").length }), icon: Calendar, color: "bg-blue-50 text-blue-600" },
+    { label: t("stat_vehicles"), value: String(vehiculesActifs), delta: t("dash_out_of", { n: data.vehicles.length }), icon: Car, color: "bg-emerald-50 text-emerald-600" },
+    { label: t("stat_drivers"), value: String(data.drivers.length), delta: t("dash_available_count", { n: chauffeursDispo }), icon: Users, color: "bg-violet-50 text-violet-600" },
+    { label: t("stat_revenue"), value: `${revenu.toLocaleString()} ${devise}`, delta: t("dash_completed_count", { n: data.bookings.filter(b => b.statut === "completed").length }), icon: TrendingUp, color: "bg-amber-50 text-amber-600" },
   ];
 
   // ── Chart data ──
@@ -204,7 +206,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <DashboardHeader title="Tableau de bord" subtitle="Bienvenue sur votre espace opérateur" />
+      <DashboardHeader title={t("title_dashboard")} subtitle={t("dash_welcome")} />
       <div className="flex-1 p-4 sm:p-6 space-y-5">
 
         {/* ── KPI Cards ── */}
@@ -237,15 +239,15 @@ export default function DashboardPage() {
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-1 pt-4 px-5">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-semibold">Réservations par jour</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{t("dash_bookings_per_day")}</CardTitle>
                   <Link href="/dashboard/rapport" className="text-xs text-brand hover:underline flex items-center gap-1">
-                    Rapport complet <ArrowRight size={11} />
+                    {t("dash_full_report")} <ArrowRight size={11} />
                   </Link>
                 </div>
               </CardHeader>
               <CardContent className="px-5 pb-4">
                 {barData.length === 0 ? (
-                  <div className="h-24 flex items-center justify-center text-xs text-muted-foreground">Aucune donnée</div>
+                  <div className="h-24 flex items-center justify-center text-xs text-muted-foreground">{t("dash_no_data")}</div>
                 ) : (
                   <MiniBarChart data={barData} color="#3b82f6" />
                 )}
@@ -256,15 +258,15 @@ export default function DashboardPage() {
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-1 pt-4 px-5">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-semibold">Évolution des revenus ({devise})</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{t("dash_revenue_evolution", { devise })}</CardTitle>
                   <Link href="/dashboard/rapport" className="text-xs text-brand hover:underline flex items-center gap-1">
-                    Rapport complet <ArrowRight size={11} />
+                    {t("dash_full_report")} <ArrowRight size={11} />
                   </Link>
                 </div>
               </CardHeader>
               <CardContent className="px-5 pb-2">
                 {lineData.length < 2 ? (
-                  <div className="h-36 flex items-center justify-center text-xs text-muted-foreground">Données insuffisantes</div>
+                  <div className="h-36 flex items-center justify-center text-xs text-muted-foreground">{t("dash_insufficient_data")}</div>
                 ) : (
                   <>
                     <MiniLineChart data={lineData} color="#10b981" />
@@ -286,7 +288,7 @@ export default function DashboardPage() {
             {/* Donut — statuts */}
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-1 pt-4 px-5">
-                <CardTitle className="text-sm font-semibold">Statuts</CardTitle>
+                <CardTitle className="text-sm font-semibold">{t("dash_statuses")}</CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-4 flex items-center gap-4">
                 {donutSegments.length > 0 ? (
@@ -303,7 +305,7 @@ export default function DashboardPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-20 w-full flex items-center justify-center text-xs text-muted-foreground">Aucune donnée</div>
+                  <div className="h-20 w-full flex items-center justify-center text-xs text-muted-foreground">{t("dash_no_data")}</div>
                 )}
               </CardContent>
             </Card>
@@ -312,10 +314,10 @@ export default function DashboardPage() {
             <Card className="border-0 shadow-sm">
               <CardContent className="p-5 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-muted-foreground font-medium">Taux d&apos;annulation</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t("dash_cancellation_rate")}</p>
                   <p className="text-3xl font-bold mt-1">{tauxAnnulation}%</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {data.bookings.filter(b => b.statut === "cancelled").length} annulée{data.bookings.filter(b => b.statut === "cancelled").length > 1 ? "s" : ""} sur {data.bookings.length}
+                    {t("dash_cancelled_of", { n: data.bookings.filter(b => b.statut === "cancelled").length, total: data.bookings.length })}
                   </p>
                 </div>
                 <div className="w-16 h-16 flex-shrink-0">
@@ -337,12 +339,12 @@ export default function DashboardPage() {
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-2 pt-4 px-5">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Car size={13} className="text-brand" /> Top véhicules
+                  <Car size={13} className="text-brand" /> {t("dash_top_vehicles")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-4 space-y-3">
                 {topVehicles.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Aucune donnée</p>
+                  <p className="text-xs text-muted-foreground">{t("dash_no_data")}</p>
                 ) : topVehicles.map((v, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <span className="text-sm font-bold text-muted-foreground w-4">{i + 1}</span>
@@ -368,9 +370,9 @@ export default function DashboardPage() {
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-3 pt-4 px-5">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-semibold">Réservations récentes</CardTitle>
+              <CardTitle className="text-sm font-semibold">{t("dash_recent_bookings")}</CardTitle>
               <Link href="/dashboard/reservations" className="text-xs text-brand hover:underline font-medium flex items-center gap-1">
-                Voir tout <ArrowRight size={11} />
+                {t("dash_view_all")} <ArrowRight size={11} />
               </Link>
             </div>
           </CardHeader>
@@ -379,14 +381,14 @@ export default function DashboardPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
-                    {["Référence", "Client", "Trajet", "Date", "Montant", "Statut"].map(h => (
+                    {[t("th_reference"), t("th_client"), t("th_trajet"), t("th_date"), t("th_montant"), t("th_statut")].map(h => (
                       <th key={h} className="text-left text-xs font-medium text-muted-foreground px-4 py-3 first:pl-6 last:pr-6">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {recentBookings.length === 0 && (
-                    <tr><td colSpan={6} className="px-6 py-8 text-center text-sm text-muted-foreground">Aucune réservation</td></tr>
+                    <tr><td colSpan={6} className="px-6 py-8 text-center text-sm text-muted-foreground">{t("dash_no_bookings")}</td></tr>
                   )}
                   {recentBookings.map((b) => {
                     const cfg = BOOKING_STATUS_CONFIG[b.statut];

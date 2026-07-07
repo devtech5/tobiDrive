@@ -198,14 +198,14 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
       {/* Right — actions */}
       <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
 
-        {/* ── Language toggle ── */}
+        {/* ── Language toggle (FR → EN → ES → FR) ── */}
         <button
-          onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+          onClick={() => setLang(lang === "fr" ? "en" : lang === "en" ? "es" : "fr")}
           className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-border hover:bg-muted/60 transition-colors text-foreground"
-          title={lang === "fr" ? "Switch to English" : "Passer en français"}
+          title={lang === "fr" ? "Switch to English" : lang === "en" ? "Cambiar a español" : "Passer en français"}
         >
           <Globe size={12} className="text-muted-foreground" />
-          {lang === "fr" ? "EN" : "FR"}
+          {lang.toUpperCase()}
         </button>
 
         {/* ── Search ── */}

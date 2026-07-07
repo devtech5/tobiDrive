@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -62,6 +63,7 @@ const STATUS_FILTERS = [
 ];
 
 export default function ChauffeursPage() {
+  const { t } = useLang();
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -146,7 +148,7 @@ export default function ChauffeursPage() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/drivers/${deleteTarget.id}`, { method: "DELETE" });
     if (r.ok) {
-      toast.success("Chauffeur supprimé");
+      toast.success(t("drv_deleted"));
       setDrivers(prev => prev.filter(d => d.id !== deleteTarget.id));
     }
     setDeleteTarget(null);
@@ -154,13 +156,13 @@ export default function ChauffeursPage() {
 
   return (
     <>
-      <DashboardHeader title="Chauffeurs" subtitle="Gérez votre équipe de chauffeurs et livreurs" />
+      <DashboardHeader title={t("title_chauffeurs")} subtitle={t("sub_chauffeurs")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         <div className="flex flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Rechercher un chauffeur..." className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input placeholder={t("drv_search_placeholder")} className="pl-9 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <div className="overflow-x-auto">
             <div className="flex items-center gap-1 bg-background border border-border rounded-xl px-1 py-1 min-w-max">
@@ -177,7 +179,7 @@ export default function ChauffeursPage() {
             </div>
           </div>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 flex-shrink-0" onClick={openAdd}>
-            <Plus size={14} /> <span className="hidden sm:inline">Ajouter un chauffeur</span><span className="sm:hidden">Ajouter</span>
+            <Plus size={14} /> <span className="hidden sm:inline">{t("drv_new")}</span><span className="sm:hidden">{t("btn_add")}</span>
           </Button>
         </div>
 
@@ -192,7 +194,7 @@ export default function ChauffeursPage() {
               {filtered.length === 0 && (
                 <Card className="border-0 shadow-sm col-span-full">
                   <CardContent className="p-8 text-center text-sm text-muted-foreground">
-                    {search || filterStatut !== "all" ? "Aucun chauffeur ne correspond à votre recherche." : "Aucun chauffeur. Ajoutez-en un pour commencer."}
+                    {search || filterStatut !== "all" ? t("drv_no_results") : t("empty_drivers")}
                   </CardContent>
                 </Card>
               )}
@@ -327,9 +329,9 @@ export default function ChauffeursPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce chauffeur ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("drv_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.prenom} {deleteTarget?.nom} sera définitivement supprimé.
+              {deleteTarget?.prenom} {deleteTarget?.nom} — {t("drv_delete_confirm_desc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
