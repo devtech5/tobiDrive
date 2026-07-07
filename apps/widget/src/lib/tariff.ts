@@ -1,5 +1,5 @@
 import type { Vehicle } from '../types/vehicle'
-import type { ExtraOption, FraisApproche } from '../types/widget-config'
+import type { ExtraOption, FraisApproche, Forfait } from '../types/widget-config'
 
 interface TariffInput {
   vehicle: Vehicle
@@ -13,7 +13,32 @@ interface TariffInput {
   siege_auto_qty?: number
   siege_auto_prix?: number
   depart?: { lat: number; lng: number } | null
+  arrivee?: { lat: number; lng: number } | null
   frais_approche?: FraisApproche | null
+  forfaits?: Forfait[]
+}
+
+// Tolérance de correspondance entre un point réservé et un point de forfait enregistré (même lieu à quelques centaines de mètres près).
+const FORFAIT_MATCH_RADIUS_KM = 1.5
+
+// Cherche un forfait actif correspondant au véhicule et au trajet (dans le bon sens, ou dans les deux si sens = "BOTH").
+export function findMatchingForfait(
+  forfaits: Forfait[] | undefined,
+  vehicleId: string,
+  depart: { lat: number; lng: number } | null | undefined,
+  arrivee: { lat: number; lng: number } | null | undefined,
+): Forfait | null {
+  if (!forfaits?.length || !depart || !arrivee) return null
+
+  const near = (a: { lat: number; lng: number }, lat: number, lng: number) =>
+    haversineKm(a.lat, a.lng, lat, lng) <= FORFAIT_MATCH_RADIUS_KM
+
+  return forfaits.find(f => {
+    if (f.vehicle_id && f.vehicle_id !== vehicleId) return false
+    const memeSens  = near(depart, f.depart_lat, f.depart_lng) && near(arrivee, f.arrivee_lat, f.arrivee_lng)
+    const sensInverse = f.sens === 'BOTH' && near(depart, f.arrivee_lat, f.arrivee_lng) && near(arrivee, f.depart_lat, f.depart_lng)
+    return memeSens || sensInverse
+  }) ?? null
 }
 
 // Distance à vol d'oiseau entre deux points (km) — formule de Haversine
@@ -43,8 +68,12 @@ export function calculateTariff(input: TariffInput): number {
   const {
     vehicle, distance_km, duree_minutes: _duree_minutes, options_ids, options_extras, type_trajet,
     rehausseur_qty = 0, rehausseur_prix = 0, siege_auto_qty = 0, siege_auto_prix = 0,
-    depart, frais_approche,
+    depart, arrivee, frais_approche, forfaits,
   } = input
+
+  // Un forfait correspondant fige le prix du trajet — plus de calcul au kilométrage, options ou frais d'approche.
+  const forfait = findMatchingForfait(forfaits, vehicle.id, depart, arrivee)
+  if (forfait) return Math.round(forfait.prix)
 
   let tarif = vehicle.tarif_base
 

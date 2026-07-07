@@ -31,6 +31,17 @@ export interface FraisApproche {
   distance_min: number
 }
 
+export interface Forfait {
+  id: string
+  vehicle_id: string | null
+  depart_lat: number
+  depart_lng: number
+  arrivee_lat: number
+  arrivee_lng: number
+  prix: number
+  sens: string
+}
+
 export interface WidgetConfig {
   token: string
   api_url?: string
@@ -55,4 +66,5 @@ export interface WidgetConfig {
   distance_min_km?: number | null
   distance_max_km?: number | null
   frais_approche?: FraisApproche | null
+  forfaits?: Forfait[]
 }

@@ -85,6 +85,9 @@ export async function GET(
         where: { actif: true },
         select: { id: true },
       },
+      forfaits: {
+        where: { actif: true },
+      },
     },
   });
 
@@ -151,6 +154,18 @@ export async function GET(
       prix:  o.prix,
       description: o.description ?? undefined,
     })),
+    forfaits: tenant.forfaits
+      .filter(f => f.depart_lat != null && f.depart_lng != null && f.arrivee_lat != null && f.arrivee_lng != null)
+      .map(f => ({
+        id:          f.id,
+        vehicle_id:  f.vehicle_id,
+        depart_lat:  f.depart_lat!,
+        depart_lng:  f.depart_lng!,
+        arrivee_lat: f.arrivee_lat!,
+        arrivee_lng: f.arrivee_lng!,
+        prix:        f.prix,
+        sens:        f.sens,
+      })),
   };
 
   return NextResponse.json(config, {
