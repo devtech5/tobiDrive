@@ -506,6 +506,21 @@ const T = {
     loc_cal_err_vehicle: "Choisissez un véhicule.", loc_cal_err_dates: "Dates obligatoires.",
     loc_cal_err_date_order: "La date de fin doit être après la date de début.",
     loc_cal_toast_blocked: "Créneau bloqué", loc_cal_toast_removed: "Blocage supprimé",
+
+    // ── Livraison — Suivi GPS ──
+    liv_suivi_title: "Suivi GPS", liv_suivi_subtitle: "Positions de vos livreurs en temps réel",
+    liv_suivi_connected: "Connecté au flux temps réel", liv_suivi_connecting: "Connexion en cours…",
+    liv_suivi_active_count: "livreur(s) actif(s)",
+    liv_suivi_empty_map: "Aucun livreur actif en ce moment",
+    liv_suivi_empty_map_sub: "Les positions s'affichent dès que les livreurs partagent leur GPS",
+    liv_suivi_map_notice: "Intégrez Google Maps API pour la vue cartographique complète",
+    liv_suivi_active_drivers: "Livreurs actifs", liv_suivi_no_position: "Aucune position reçue",
+    liv_suivi_selected_position: "Position sélectionnée",
+    liv_suivi_latitude: "Latitude", liv_suivi_longitude: "Longitude",
+    liv_suivi_status: "Statut", liv_suivi_updated: "Mis à jour",
+    liv_suivi_open_maps: "Ouvrir dans Google Maps",
+    liv_suivi_footer_note: "Les livreurs transmettent leur position via l'app mobile. Le flux se met à jour automatiquement via Supabase Realtime.",
+    liv_suivi_time_ago_s: "il y a {n}s", liv_suivi_time_ago_min: "il y a {n}min", liv_suivi_time_ago_h: "il y a {n}h",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -982,6 +997,21 @@ const T = {
     loc_cal_err_vehicle: "Choose a vehicle.", loc_cal_err_dates: "Dates are required.",
     loc_cal_err_date_order: "The end date must be after the start date.",
     loc_cal_toast_blocked: "Slot blocked", loc_cal_toast_removed: "Block removed",
+
+    // ── Delivery — GPS tracking ──
+    liv_suivi_title: "GPS tracking", liv_suivi_subtitle: "Real-time positions of your couriers",
+    liv_suivi_connected: "Connected to the real-time feed", liv_suivi_connecting: "Connecting…",
+    liv_suivi_active_count: "active courier(s)",
+    liv_suivi_empty_map: "No active courier right now",
+    liv_suivi_empty_map_sub: "Positions appear as soon as couriers share their GPS",
+    liv_suivi_map_notice: "Integrate the Google Maps API for the full map view",
+    liv_suivi_active_drivers: "Active couriers", liv_suivi_no_position: "No position received",
+    liv_suivi_selected_position: "Selected position",
+    liv_suivi_latitude: "Latitude", liv_suivi_longitude: "Longitude",
+    liv_suivi_status: "Status", liv_suivi_updated: "Updated",
+    liv_suivi_open_maps: "Open in Google Maps",
+    liv_suivi_footer_note: "Couriers send their position via the mobile app. The feed updates automatically via Supabase Realtime.",
+    liv_suivi_time_ago_s: "{n}s ago", liv_suivi_time_ago_min: "{n}min ago", liv_suivi_time_ago_h: "{n}h ago",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -1458,6 +1488,21 @@ const T = {
     loc_cal_err_vehicle: "Elija un vehículo.", loc_cal_err_dates: "Las fechas son obligatorias.",
     loc_cal_err_date_order: "La fecha de fin debe ser posterior a la fecha de inicio.",
     loc_cal_toast_blocked: "Horario bloqueado", loc_cal_toast_removed: "Bloqueo eliminado",
+
+    // ── Reparto — Seguimiento GPS ──
+    liv_suivi_title: "Seguimiento GPS", liv_suivi_subtitle: "Posiciones de sus repartidores en tiempo real",
+    liv_suivi_connected: "Conectado al flujo en tiempo real", liv_suivi_connecting: "Conectando…",
+    liv_suivi_active_count: "repartidor(es) activo(s)",
+    liv_suivi_empty_map: "Ningún repartidor activo en este momento",
+    liv_suivi_empty_map_sub: "Las posiciones aparecen en cuanto los repartidores comparten su GPS",
+    liv_suivi_map_notice: "Integre la API de Google Maps para la vista de mapa completa",
+    liv_suivi_active_drivers: "Repartidores activos", liv_suivi_no_position: "Ninguna posición recibida",
+    liv_suivi_selected_position: "Posición seleccionada",
+    liv_suivi_latitude: "Latitud", liv_suivi_longitude: "Longitud",
+    liv_suivi_status: "Estado", liv_suivi_updated: "Actualizado",
+    liv_suivi_open_maps: "Abrir en Google Maps",
+    liv_suivi_footer_note: "Los repartidores transmiten su posición a través de la app móvil. El flujo se actualiza automáticamente vía Supabase Realtime.",
+    liv_suivi_time_ago_s: "hace {n}s", liv_suivi_time_ago_min: "hace {n}min", liv_suivi_time_ago_h: "hace {n}h",
   },
 } as const;
 
