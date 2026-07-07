@@ -129,40 +129,27 @@ export default function LiensReservationPage() {
           </div>
         )}
 
-        {/* Grille 3 modules côte à côte */}
+        {/* Grille des modules — uniquement ceux activés à l'inscription (tenant.mode) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {MODULES.map((mod) => {
-          const Icon    = mod.icon;
-          const locked  = !modes.includes(mod.mode);
-          const link    = token ? reserveLink(mod) : "";
+        {MODULES.filter((mod) => modes.includes(mod.mode)).map((mod) => {
+          const Icon = mod.icon;
+          const link = token ? reserveLink(mod) : "";
 
           return (
             <Card
               key={mod.id}
-              className={cn(
-                "border shadow-sm transition-all",
-                locked ? "opacity-60" : "",
-                !locked && `border-l-4 ${mod.border}`
-              )}
+              className={cn("border shadow-sm transition-all", `border-l-4 ${mod.border}`)}
             >
               <CardContent className="p-5 space-y-4">
                 {/* En-tête */}
                 <div className="flex items-center gap-3">
                   <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0", mod.bg)}>
-                    {locked
-                      ? <Lock size={16} className="text-muted-foreground" />
-                      : <Icon size={16} className={mod.color} />
-                    }
+                    <Icon size={16} className={mod.color} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-semibold text-sm">{mod.label}</p>
-                      {locked && (
-                        <Badge variant="outline" className="text-xs text-muted-foreground">
-                          Module non activé
-                        </Badge>
-                      )}
-                      {!locked && !mod.implemented && (
+                      {!mod.implemented && (
                         <Badge variant="outline" className="text-xs text-amber-600 border-amber-200 gap-1">
                           <Clock size={10} /> Bientôt disponible
                         </Badge>
@@ -173,14 +160,14 @@ export default function LiensReservationPage() {
                 </div>
 
                 {/* Module pas encore disponible dans le widget */}
-                {!locked && !mod.implemented && (
+                {!mod.implemented && (
                   <p className="text-xs text-muted-foreground">
                     La réservation en ligne pour ce module est en cours de développement. Le module est activé sur votre compte, mais aucun lien de réservation n&apos;est disponible pour le moment.
                   </p>
                 )}
 
                 {/* Lien */}
-                {!locked && mod.implemented && token && (
+                {mod.implemented && token && (
                   <>
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
                       <p className="flex-1 text-xs font-mono text-muted-foreground truncate">
@@ -241,17 +228,6 @@ export default function LiensReservationPage() {
                       </Button>
                     </div>
                   </>
-                )}
-
-                {/* Module verrouillé */}
-                {locked && (
-                  <p className="text-xs text-muted-foreground">
-                    Activez ce module dans vos{" "}
-                    <a href="/dashboard/parametres" className="underline text-blue-600">
-                      paramètres
-                    </a>{" "}
-                    pour générer le lien de réservation.
-                  </p>
                 )}
               </CardContent>
             </Card>

@@ -6,7 +6,7 @@ import { useClerk, UserButton } from "@clerk/nextjs";
 import {
   LayoutDashboard, Calendar, Car, Users, Share2,
   Settings, LogOut, ChevronRight, MapPin, TrendingUp,
-  BarChart2, Package, Key, Lock, Zap, Tag,
+  BarChart2, Package, Key, Zap, Tag,
   CalendarDays, UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,6 @@ type NavItem = {
   href: string;
   label: string;
   icon: React.ElementType;
-  locked?: boolean;
 };
 
 type NavGroup = {
@@ -41,18 +40,8 @@ function SectionLabel({ label, accent }: { label: string; accent?: string }) {
 }
 
 function NavLink({
-  href, label, icon: Icon, active, locked, onClick,
+  href, label, icon: Icon, active, onClick,
 }: NavItem & { active: boolean; onClick?: () => void }) {
-  if (locked) {
-    return (
-      <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 cursor-not-allowed select-none">
-        <Icon size={15} className="flex-shrink-0" />
-        <span className="flex-1">{label}</span>
-        <Lock size={11} className="opacity-50" />
-      </div>
-    );
-  }
-
   return (
     <Link
       href={href}
@@ -116,9 +105,9 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
       label: "Location",
       accent: "bg-violet-500",
       items: [
-        { href: "/dashboard/location/vehicules",    label: "Véhicules",       icon: Car,      locked: !hasLocation },
-        { href: "/dashboard/location/calendrier",   label: "Calendrier",      icon: Calendar, locked: !hasLocation },
-        { href: "/dashboard/location/reservations", label: "Réservations",    icon: Key,      locked: !hasLocation },
+        { href: "/dashboard/location/vehicules",    label: "Véhicules",       icon: Car },
+        { href: "/dashboard/location/calendrier",   label: "Calendrier",      icon: Calendar },
+        { href: "/dashboard/location/reservations", label: "Réservations",    icon: Key },
       ],
     },
     {
@@ -126,9 +115,9 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
       label: "Livraison",
       accent: "bg-emerald-500",
       items: [
-        { href: "/dashboard/livraison/commandes",  label: "Commandes",   icon: Package, locked: !hasDelivery },
-        { href: "/dashboard/livraison/livreurs",   label: "Livreurs",    icon: Users,   locked: !hasDelivery },
-        { href: "/dashboard/livraison/suivi",      label: "Suivi GPS",   icon: MapPin,  locked: !hasDelivery },
+        { href: "/dashboard/livraison/commandes",  label: "Commandes",   icon: Package },
+        { href: "/dashboard/livraison/livreurs",   label: "Livreurs",    icon: Users },
+        { href: "/dashboard/livraison/suivi",      label: "Suivi GPS",   icon: MapPin },
       ],
     },
     {
@@ -160,25 +149,21 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-2 overflow-y-auto scrollbar-none">
-        {GROUPS.map((group, gi) => (
-          <div key={group.id}>
-            {/* Section header — hide "general" label, it's just the dashboard */}
-            {group.id !== "general" && (
-              <SectionLabel label={group.label} accent={group.accent} />
-            )}
-            {gi === 0 && <div className="mt-2" />}
+        {GROUPS.map((group, gi) => {
+          // Modules non activés à l'inscription : entièrement masqués, pas grisés.
+          // Ils réapparaissent automatiquement dès que le tenant active le module
+          // (mode) correspondant — voir tenant.mode chargé depuis le StoreContext.
+          if (group.id === "location" && !hasLocation) return null;
+          if (group.id === "delivery" && !hasDelivery) return null;
 
-            {/* Locked module hint */}
-            {(group.id === "location" && !hasLocation) || (group.id === "delivery" && !hasDelivery) ? (
-              <div className="mx-1 mb-1">
-                {group.items.map(item => (
-                  <NavLink key={item.href} {...item} active={false} locked onClick={onLinkClick} />
-                ))}
-                <p className="text-[10px] text-white/35 px-3 pb-1">
-                  Module non activé — configurez vos activités
-                </p>
-              </div>
-            ) : (
+          return (
+            <div key={group.id}>
+              {/* Section header — hide "general" label, it's just the dashboard */}
+              {group.id !== "general" && (
+                <SectionLabel label={group.label} accent={group.accent} />
+              )}
+              {gi === 0 && <div className="mt-2" />}
+
               <div className="space-y-0.5">
                 {group.items.map(item => (
                   <NavLink
@@ -189,9 +174,9 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
                   />
                 ))}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </nav>
 
       {/* Footer */}
