@@ -48,6 +48,8 @@ export function Step2Vehicle({ data, config, directionsLoading, onChange, onNext
       rehausseur_prix: config.rehausseur_prix,
       siege_auto_qty: data.siege_auto_qty,
       siege_auto_prix: config.siege_auto_prix,
+      depart: data.depart,
+      frais_approche: config.frais_approche,
     })
   }
 

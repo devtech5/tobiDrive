@@ -22,6 +22,15 @@ export interface MapCenter {
   zoom: number
 }
 
+export interface FraisApproche {
+  actif: boolean
+  ville: string
+  lat: number | null
+  lng: number | null
+  prix_km: number
+  distance_min: number
+}
+
 export interface WidgetConfig {
   token: string
   api_url?: string
@@ -43,4 +52,7 @@ export interface WidgetConfig {
   rehausseur_prix: number
   siege_auto_max: number
   siege_auto_prix: number
+  distance_min_km?: number | null
+  distance_max_km?: number | null
+  frais_approche?: FraisApproche | null
 }

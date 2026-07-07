@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+interface WidgetFraisApproche {
+  actif: boolean;
+  ville: string;
+  lat: number | null;
+  lng: number | null;
+  prix_km: number;
+  distance_min: number;
+}
+
 // Centre géographique (capitale / ville principale) par code pays
 const COUNTRY_MAP_CENTER: Record<string, { lat: number; lng: number; zoom: number }> = {
   CI: { lat: 5.3599517,  lng: -4.0082563, zoom: 12 }, // Abidjan
@@ -111,6 +120,9 @@ export async function GET(
     rehausseur_prix:  s?.rehausseur_prix  ?? 0,
     siege_auto_max:   s?.siege_auto_max   ?? 3,
     siege_auto_prix:  s?.siege_auto_prix  ?? 0,
+    distance_min_km:  s?.distance_min_km  ?? null,
+    distance_max_km:  s?.distance_max_km  ?? null,
+    frais_approche:   (s?.frais_approche as WidgetFraisApproche | null) ?? null,
     google_maps_key:  s?.google_maps_key  ?? process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "",
     theme: {
       couleur_principale: s?.couleur_principale ?? "#0F172A",

@@ -166,6 +166,9 @@ function adaptSettings(s: any, tenantNom?: string): Settings {
     rehausseur_prix:    s.rehausseur_prix    ?? 0,
     siege_auto_max:     s.siege_auto_max     ?? 3,
     siege_auto_prix:    s.siege_auto_prix    ?? 0,
+    distance_min_km:    s.distance_min_km    ?? null,
+    distance_max_km:    s.distance_max_km    ?? null,
+    frais_approche:     s.frais_approche     ?? null,
   };
 }
 
@@ -558,6 +561,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       rehausseur_prix:    s.rehausseur_prix,
       siege_auto_max:     s.siege_auto_max,
       siege_auto_prix:    s.siege_auto_prix,
+      distance_min_km:    s.distance_min_km,
+      distance_max_km:    s.distance_max_km,
+      frais_approche:     s.frais_approche,
     }) });
   }
 

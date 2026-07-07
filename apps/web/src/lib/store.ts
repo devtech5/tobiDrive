@@ -103,6 +103,18 @@ export interface Settings {
   rehausseur_prix: number;
   siege_auto_max: number;
   siege_auto_prix: number;
+  distance_min_km: number | null;
+  distance_max_km: number | null;
+  frais_approche: FraisApproche | null;
+}
+
+export interface FraisApproche {
+  actif: boolean;
+  ville: string;
+  lat: number | null;
+  lng: number | null;
+  prix_km: number;
+  distance_min: number;
 }
 
 export type AccountType = "PARTICULAR" | "COMPANY";
@@ -188,5 +200,7 @@ export const INITIAL_DATA: StoreData = {
     mode_vacances: false, msg_mode_vacances: "",
     rehausseur_max: 3, rehausseur_prix: 0,
     siege_auto_max: 3, siege_auto_prix: 0,
+    distance_min_km: null, distance_max_km: null,
+    frais_approche: null,
   },
 };

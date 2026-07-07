@@ -23,7 +23,7 @@ import {
   Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
   User, Phone, Camera, AlertCircle, ChevronRight, Trash2, Lock, LogOut, Eye, EyeOff,
-  Copy, Check, Link2,
+  Copy, Check, Link2, Ruler, MapPinned,
 } from "lucide-react";
 
 interface GatewayStatus {
@@ -1291,6 +1291,135 @@ export default function ParametresPage() {
                       <Moon size={14} className="text-amber-600 flex-shrink-0" />
                       <p className="text-xs text-amber-800">
                         Le widget affiche votre message et bloque les nouvelles réservations.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Ruler size={16} className="text-blue-600" />
+                    Distance des trajets
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-xs text-muted-foreground">
+                    Refusez automatiquement les réservations trop courtes ou trop longues.
+                    Laissez vide pour ne pas limiter.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Distance minimum (km)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        placeholder="Aucun minimum"
+                        value={form.distance_min_km ?? ""}
+                        onChange={e => set("distance_min_km", e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value) || 0))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Distance maximum (km)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        placeholder="Aucun maximum"
+                        value={form.distance_max_km ?? ""}
+                        onChange={e => set("distance_max_km", e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value) || 0))}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MapPinned size={16} className="text-blue-600" />
+                    Frais d&apos;approche
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-xs text-muted-foreground">
+                    Facturez un supplément par km lorsque le point de prise en charge est loin de votre
+                    zone habituelle (ex. hors ville).
+                  </p>
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+                    <div>
+                      <p className="text-sm font-medium">Activer les frais d&apos;approche</p>
+                      <p className="text-xs text-muted-foreground">
+                        Calculés automatiquement dans le tarif du widget
+                      </p>
+                    </div>
+                    <Switch
+                      checked={form.frais_approche?.actif ?? false}
+                      onCheckedChange={v => set("frais_approche", {
+                        actif: v,
+                        ville: form.frais_approche?.ville ?? "",
+                        lat: form.frais_approche?.lat ?? null,
+                        lng: form.frais_approche?.lng ?? null,
+                        prix_km: form.frais_approche?.prix_km ?? 0,
+                        distance_min: form.frais_approche?.distance_min ?? 0,
+                      })}
+                    />
+                  </div>
+                  {form.frais_approche?.actif && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <Label className="text-xs">Ville / zone de référence</Label>
+                        <Input
+                          placeholder="ex. Abidjan"
+                          value={form.frais_approche.ville}
+                          onChange={e => set("frais_approche", { ...form.frais_approche!, ville: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Latitude</Label>
+                        <Input
+                          type="number"
+                          step="0.000001"
+                          placeholder="5.359951"
+                          value={form.frais_approche.lat ?? ""}
+                          onChange={e => set("frais_approche", { ...form.frais_approche!, lat: e.target.value === "" ? null : parseFloat(e.target.value) })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Longitude</Label>
+                        <Input
+                          type="number"
+                          step="0.000001"
+                          placeholder="-4.008256"
+                          value={form.frais_approche.lng ?? ""}
+                          onChange={e => set("frais_approche", { ...form.frais_approche!, lng: e.target.value === "" ? null : parseFloat(e.target.value) })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Distance incluse (km)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={form.frais_approche.distance_min}
+                          onChange={e => set("frais_approche", { ...form.frais_approche!, distance_min: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        />
+                        <p className="text-[11px] text-muted-foreground">Aucun frais en dessous de cette distance</p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Prix / km au-delà ({form.devise})</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={form.frais_approche.prix_km}
+                          onChange={e => set("frais_approche", { ...form.frais_approche!, prix_km: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground sm:col-span-2">
+                        Astuce : trouvez les coordonnées de votre ville sur{" "}
+                        <a href="https://www.latlong.net/" target="_blank" rel="noreferrer" className="underline text-blue-600">
+                          latlong.net
+                        </a>.
                       </p>
                     </div>
                   )}

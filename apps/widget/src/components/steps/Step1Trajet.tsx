@@ -26,6 +26,13 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
     if (!data.date_aller) errs.date_aller = 'Date requise'
     if (!data.heure_aller) errs.heure_aller = 'Heure requise'
     if (data.type_trajet === 'ROUND_TRIP' && !data.date_retour) errs.date_retour = 'Date de retour requise'
+    if (data.depart && data.arrivee && data.distance_km > 0) {
+      if (config.distance_min_km != null && data.distance_km < config.distance_min_km) {
+        errs.distance = `Trajet trop court — distance minimum : ${config.distance_min_km} km`
+      } else if (config.distance_max_km != null && data.distance_km > config.distance_max_km) {
+        errs.distance = `Trajet trop long — distance maximum : ${config.distance_max_km} km`
+      }
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -186,7 +193,13 @@ export function Step1Trajet({ data, config, isLoaded, onChange, onNext }: Step1P
         Rechercher
       </button>
 
-      {Object.keys(errors).length > 0 && (
+      {errors.distance && (
+        <p className="flex items-center justify-center gap-1 text-xs text-red-500 text-center">
+          <AlertCircle size={11} className="flex-shrink-0" />
+          {errors.distance}
+        </p>
+      )}
+      {!errors.distance && Object.keys(errors).length > 0 && (
         <p className="flex items-center justify-center gap-1 text-xs text-red-500">
           <AlertCircle size={11} className="flex-shrink-0" />
           Merci de compléter les champs requis ci-dessus
