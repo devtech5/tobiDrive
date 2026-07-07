@@ -24,6 +24,25 @@ type DeliveryStatus =
 
 type DeliveryType  = "STANDARD" | "EXPRESS";
 type PackageSize   = "SMALL" | "MEDIUM" | "LARGE" | "OVERSIZED";
+type DeliveryStopStatus = "PENDING" | "IN_TRANSIT" | "DELIVERED" | "FAILED";
+
+type DeliveryStop = {
+  id: string;
+  ordre: number;
+  dest_prenom: string;
+  dest_nom: string;
+  dest_telephone: string;
+  dest_adresse: string;
+  dest_instructions: string | null;
+  statut: DeliveryStopStatus;
+};
+
+const STOP_STATUT_LABELS: Record<DeliveryStopStatus, string> = {
+  PENDING: "En attente",
+  IN_TRANSIT: "En route",
+  DELIVERED: "Livré",
+  FAILED: "Échec",
+};
 
 type DeliveryOrder = {
   id: string;
@@ -166,6 +185,69 @@ export default function CommandesLivraisonPage() {
   const [assignDriverId, setAssignDriverId] = useState<string>("");
   const [saving, setSaving]           = useState(false);
 
+  // ── Arrêts additionnels (multi-stops) ──
+  const [stops, setStops] = useState<DeliveryStop[]>([]);
+  const [showAddStop, setShowAddStop] = useState(false);
+  const [newStop, setNewStop] = useState({ dest_prenom: "", dest_nom: "", dest_telephone: "", dest_adresse: "", dest_instructions: "" });
+  const [savingStop, setSavingStop] = useState(false);
+
+  async function loadStops(orderId: string) {
+    try {
+      const res = await fetch(`/api/livraisons/${orderId}/stops`);
+      if (res.ok) setStops(await res.json());
+    } catch { /* non-bloquant */ }
+  }
+
+  async function addStop(orderId: string) {
+    if (!newStop.dest_prenom.trim() || !newStop.dest_nom.trim() || !newStop.dest_telephone.trim() || !newStop.dest_adresse.trim()) {
+      toast.error("Prénom, nom, téléphone et adresse sont obligatoires"); return;
+    }
+    setSavingStop(true);
+    try {
+      const res = await fetch(`/api/livraisons/${orderId}/stops`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newStop),
+      });
+      if (!res.ok) throw new Error();
+      const created = await res.json();
+      setStops(prev => [...prev, created]);
+      setNewStop({ dest_prenom: "", dest_nom: "", dest_telephone: "", dest_adresse: "", dest_instructions: "" });
+      setShowAddStop(false);
+      toast.success("Arrêt ajouté");
+    } catch {
+      toast.error("Impossible d'ajouter l'arrêt");
+    } finally {
+      setSavingStop(false);
+    }
+  }
+
+  async function updateStopStatut(orderId: string, stopId: string, statut: DeliveryStopStatus) {
+    try {
+      const res = await fetch(`/api/livraisons/${orderId}/stops/${stopId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ statut }),
+      });
+      if (!res.ok) throw new Error();
+      const updated = await res.json();
+      setStops(prev => prev.map(s => s.id === stopId ? updated : s));
+    } catch {
+      toast.error("Impossible de mettre à jour l'arrêt");
+    }
+  }
+
+  async function removeStop(orderId: string, stopId: string) {
+    try {
+      const res = await fetch(`/api/livraisons/${orderId}/stops/${stopId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      setStops(prev => prev.filter(s => s.id !== stopId));
+      toast.success("Arrêt supprimé");
+    } catch {
+      toast.error("Impossible de supprimer l'arrêt");
+    }
+  }
+
   async function load() {
     setLoading(true);
     try {
@@ -218,6 +300,16 @@ export default function CommandesLivraisonPage() {
 
   const activeCommande = detailId ? commandes.find(c => c.id === detailId) ?? null : null;
   const assignTarget   = assignId  ? commandes.find(c => c.id === assignId)  ?? null : null;
+
+  useEffect(() => {
+    if (detailId) {
+      loadStops(detailId);
+      setShowAddStop(false);
+    } else {
+      setStops([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailId]);
 
   const disponibles = livreurs.filter(l => l.statut === "DISPONIBLE");
 
@@ -644,6 +736,71 @@ export default function CommandesLivraisonPage() {
                         )}
                       </div>
                     </div>
+                  </div>
+
+                  {/* Arrêts additionnels (multi-stops) */}
+                  <div className="bg-muted/40 rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                        Arrêts additionnels {stops.length > 0 && `(${stops.length})`}
+                      </p>
+                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setShowAddStop(v => !v)}>
+                        + Ajouter
+                      </Button>
+                    </div>
+
+                    {stops.map((s, i) => (
+                      <div key={s.id} className="flex items-start gap-2 bg-background rounded-lg p-2.5">
+                        <div className="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+                          {i + 2}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{s.dest_adresse}</p>
+                          <p className="text-xs text-muted-foreground">{s.dest_prenom} {s.dest_nom} · {s.dest_telephone}</p>
+                          {s.dest_instructions && <p className="text-xs text-muted-foreground mt-0.5">→ {s.dest_instructions}</p>}
+                        </div>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <Select value={s.statut} onValueChange={v => { if (v && activeCommande) updateStopStatut(activeCommande.id, s.id, v as DeliveryStopStatus); }}>
+                            <SelectTrigger className="h-7 text-xs w-28">
+                              <span>{STOP_STATUT_LABELS[s.statut]}</span>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(STOP_STATUT_LABELS) as DeliveryStopStatus[]).map(st => (
+                                <SelectItem key={st} value={st}>{STOP_STATUT_LABELS[st]}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            size="icon" variant="ghost" className="w-7 h-7 text-muted-foreground hover:text-red-500"
+                            onClick={() => activeCommande && removeStop(activeCommande.id, s.id)}
+                          >
+                            <XCircle size={13} />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+
+                    {showAddStop && (
+                      <div className="bg-background rounded-lg p-3 space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input placeholder="Prénom" className="h-8 text-xs" value={newStop.dest_prenom} onChange={e => setNewStop(p => ({ ...p, dest_prenom: e.target.value }))} />
+                          <Input placeholder="Nom" className="h-8 text-xs" value={newStop.dest_nom} onChange={e => setNewStop(p => ({ ...p, dest_nom: e.target.value }))} />
+                        </div>
+                        <Input placeholder="Téléphone" className="h-8 text-xs" value={newStop.dest_telephone} onChange={e => setNewStop(p => ({ ...p, dest_telephone: e.target.value }))} />
+                        <Input placeholder="Adresse" className="h-8 text-xs" value={newStop.dest_adresse} onChange={e => setNewStop(p => ({ ...p, dest_adresse: e.target.value }))} />
+                        <Input placeholder="Instructions (optionnel)" className="h-8 text-xs" value={newStop.dest_instructions} onChange={e => setNewStop(p => ({ ...p, dest_instructions: e.target.value }))} />
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setShowAddStop(false)}>Annuler</Button>
+                          <Button size="sm" className="h-7 text-xs bg-blue-600 hover:bg-blue-700" disabled={savingStop} onClick={() => activeCommande && addStop(activeCommande.id)}>
+                            {savingStop ? "Ajout…" : "Ajouter l'arrêt"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {stops.length === 0 && !showAddStop && (
+                      <p className="text-xs text-muted-foreground">Aucun arrêt additionnel — livraison simple (1 destinataire).</p>
+                    )}
                   </div>
 
                   {/* 3 colonnes : commanditaire, expéditeur, destinataire */}

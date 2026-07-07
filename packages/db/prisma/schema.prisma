@@ -184,6 +184,10 @@ model Tenant {
   notifications  Notification[]
   mode_requests  ModeChangeRequest[]
   payment_gateways PaymentGateway[]
+  recurring_bookings RecurringBooking[]
+  referral_code  ReferralCode?
+  referrals_made Referral[] @relation("ReferrerTenant")
+  referral_received Referral? @relation("ReferredTenant")
 
   @@map("tenants")
 }
@@ -311,6 +315,7 @@ model Vehicle {
   rentals   RentalOrder[]
   deliveries DeliveryOrder[]
   forfaits  Forfait[]
+  recurring_bookings RecurringBooking[]
 
   @@map("vehicles")
 }
@@ -407,14 +412,65 @@ model Booking {
   // Meta
   numero_vol        String?
   stripe_payment_id String?
+  recurring_booking_id String?
   created_at        DateTime      @default(now())
   updated_at        DateTime      @updatedAt
 
   tenant  Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
   vehicle Vehicle  @relation(fields: [vehicle_id], references: [id])
   driver  Driver?  @relation(fields: [driver_id], references: [id])
+  recurring_booking RecurringBooking? @relation(fields: [recurring_booking_id], references: [id], onDelete: SetNull)
 
   @@map("bookings")
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+model RecurringBooking {
+  id                String   @id @default(cuid())
+  tenant_id         String
+  vehicle_id        String
+  // Client
+  client_prenom     String
+  client_nom        String
+  client_email      String
+  client_telephone  String?
+  // Trajet
+  depart_adresse    String
+  depart_lat        Float
+  depart_lng        Float
+  arrivee_adresse   String
+  arrivee_lat       Float
+  arrivee_lng       Float
+  distance_km       Float    @default(0)
+  duree_minutes     Int      @default(0)
+  // Tarif
+  tarif_total       Float
+  devise            String   @default("XOF")
+  paiement_mode     PaymentMode @default(DRIVER)
+  passagers         Int      @default(1)
+  bagages           Int      @default(0)
+  // Récurrence
+  heure             String   // "HH:MM"
+  frequence         RecurrenceFrequency
+  jours_semaine     Int[]    // 0=dimanche … 6=samedi — utilisé si WEEKLY
+  jour_du_mois      Int?     // 1-31 — utilisé si MONTHLY
+  date_debut        DateTime
+  date_fin          DateTime?
+  actif             Boolean  @default(true)
+  derniere_generation DateTime?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle  Vehicle   @relation(fields: [vehicle_id], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@map("recurring_bookings")
 }
 
 model DeliveryOrder {
@@ -471,8 +527,40 @@ model DeliveryOrder {
   tenant  Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
   vehicle Vehicle  @relation(fields: [vehicle_id], references: [id])
   driver  Driver?  @relation(fields: [driver_id], references: [id])
+  stops   DeliveryStop[]
 
   @@map("delivery_orders")
+}
+
+enum DeliveryStopStatus {
+  PENDING
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+}
+
+// Arrêts additionnels au-delà du destinataire principal (dest_* sur DeliveryOrder)
+// — livraison multi-stops : un livreur dépose à plusieurs adresses lors d'une même course.
+model DeliveryStop {
+  id                String   @id @default(cuid())
+  delivery_order_id String
+  ordre             Int      @default(0)
+  dest_prenom       String
+  dest_nom          String
+  dest_telephone    String
+  dest_adresse      String
+  dest_lat          Float
+  dest_lng          Float
+  dest_instructions String?
+  statut            DeliveryStopStatus @default(PENDING)
+  photo_livraison   String?
+  signature         String?
+  delivered_at      DateTime?
+  created_at        DateTime @default(now())
+
+  delivery_order DeliveryOrder @relation(fields: [delivery_order_id], references: [id], onDelete: Cascade)
+
+  @@map("delivery_stops")
 }
 
 model RentalOrder {
@@ -641,4 +729,35 @@ model ModeChangeRequest {
   tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
 
   @@map("mode_change_requests")
+}
+
+model ReferralCode {
+  id         String   @id @default(cuid())
+  tenant_id  String   @unique
+  code       String   @unique @default(cuid())
+  created_at DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("referral_codes")
+}
+
+enum ReferralStatus {
+  PENDING
+  REWARDED
+}
+
+model Referral {
+  id                 String         @id @default(cuid())
+  referrer_tenant_id String
+  referred_tenant_id String         @unique
+  statut             ReferralStatus @default(PENDING)
+  recompense_note    String?
+  rewarded_at        DateTime?
+  created_at         DateTime       @default(now())
+
+  referrer Tenant @relation("ReferrerTenant", fields: [referrer_tenant_id], references: [id], onDelete: Cascade)
+  referred Tenant @relation("ReferredTenant", fields: [referred_tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("referrals")
 }

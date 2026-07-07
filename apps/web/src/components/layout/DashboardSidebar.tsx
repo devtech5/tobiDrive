@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, Car, Users, Share2,
   Settings, LogOut, ChevronRight, MapPin, TrendingUp,
   BarChart2, Package, Key, Zap, Tag,
-  CalendarDays, UserCheck,
+  CalendarDays, UserCheck, Repeat,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -90,6 +90,7 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
       accent: "bg-blue-500",
       items: [
         { href: "/dashboard/reservations", label: t("nav_reservations"), icon: Calendar },
+        { href: "/dashboard/recurrentes",  label: "Récurrentes",          icon: Repeat },
         { href: "/dashboard/planning",     label: "Planning",             icon: CalendarDays },
         { href: "/dashboard/clients",      label: "CRM Clients",          icon: UserCheck },
         { href: "/dashboard/vehicules",    label: t("nav_vehicules"),    icon: Car },

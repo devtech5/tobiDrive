@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const emailVerified = user.primaryEmailAddress?.verification?.status === "verified";
 
   const body = await req.json();
-  const { prenom, nom, telephone, modes, devise, pays, nom_organisation, url_site, logo_url } = body;
+  const { prenom, nom, telephone, modes, devise, pays, nom_organisation, url_site, logo_url, ref_code } = body;
 
   if (!prenom || !nom || !telephone || !modes?.length || !nom_organisation) {
     return NextResponse.json({ error: "Champs manquants" }, { status: 400 });
@@ -75,6 +75,20 @@ export async function POST(req: NextRequest) {
       },
     },
   });
+
+  // Parrainage — attribution silencieuse, ne doit jamais faire échouer l'inscription
+  if (ref_code && typeof ref_code === "string") {
+    try {
+      const referralCode = await prisma.referralCode.findUnique({ where: { code: ref_code } });
+      if (referralCode && referralCode.tenant_id !== tenant.id) {
+        await prisma.referral.create({
+          data: { referrer_tenant_id: referralCode.tenant_id, referred_tenant_id: tenant.id },
+        });
+      }
+    } catch {
+      // code invalide ou déjà utilisé (referred_tenant_id est unique) — ignoré silencieusement
+    }
+  }
 
   return NextResponse.json({ ok: true, tenant_id: tenant.id, slug }, { status: 201 });
 }

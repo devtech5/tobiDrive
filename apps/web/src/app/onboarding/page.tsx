@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -80,6 +80,8 @@ function PhoneInput({
 
 export default function OnboardingPage() {
   const router   = useRouter();
+  const searchParams = useSearchParams();
+  const refCode = searchParams.get("ref");
   const { user, isLoaded: userLoaded } = useUser();
   const [step, setStep]       = useState(0);
   const [loading, setLoading] = useState(false);
@@ -211,6 +213,7 @@ export default function OnboardingPage() {
             ? form.telephone
             : `${currentCountry.dialCode} ${form.telephone}`,
           clerk_user_id: user?.id,
+          ref_code: refCode || undefined,
         }),
       });
 

@@ -11,6 +11,7 @@ import {
   CheckCircle2, Zap, Building2, Star, ArrowRight,
   Receipt, Package, Palette, Lock, Headphones,
   ExternalLink, CreditCard, AlertCircle, Loader2,
+  Gift, Copy, Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -133,6 +134,37 @@ export default function AbonnementPage() {
   const [trialEndsAt, setTrialEndsAt]   = useState<string | null>(null);
   const [periodEnd, setPeriodEnd]       = useState<string | null>(null);
   const [hasStripeId, setHasStripeId]   = useState(false);
+
+  // ── Parrainage ──
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [referrals, setReferrals] = useState<{ id: string; nom: string; statut: string }[]>([]);
+  const [refCopied, setRefCopied] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/me/referral")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data) return;
+        setReferralCode(data.code);
+        setReferrals(data.referrals);
+      })
+      .catch(() => null);
+  }, []);
+
+  const referralLink = referralCode && typeof window !== "undefined"
+    ? `${window.location.origin}/onboarding?ref=${referralCode}`
+    : "";
+
+  async function copyReferralLink() {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      setRefCopied(true);
+      toast.success("Lien copié !");
+      setTimeout(() => setRefCopied(false), 2000);
+    } catch {
+      toast.error("Impossible de copier le lien");
+    }
+  }
 
   useEffect(() => {
     fetch("/api/me")
@@ -528,6 +560,53 @@ export default function AbonnementPage() {
                 <p className="text-xs text-muted-foreground mt-1">Vos factures apparaîtront ici après votre premier paiement</p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Parrainage ── */}
+        <Card className="border-0 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Gift size={16} className="text-blue-600" />
+              Programme de parrainage
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Partagez votre lien avec d&apos;autres opérateurs. Une récompense vous sera attribuée
+              dès qu&apos;un filleul souscrit à un abonnement payant.
+            </p>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
+              <p className="flex-1 text-xs font-mono text-muted-foreground truncate">
+                {referralLink || "Chargement…"}
+              </p>
+              <Button size="sm" variant="outline" className="gap-1.5 flex-shrink-0" onClick={copyReferralLink} disabled={!referralLink}>
+                {refCopied ? <><Check size={13} /> Copié</> : <><Copy size={13} /> Copier</>}
+              </Button>
+            </div>
+
+            {referrals.length > 0 && (
+              <div className="rounded-xl border border-border overflow-hidden">
+                <div className="px-4 py-2.5 bg-muted/30 border-b border-border">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    {referrals.length} filleul{referrals.length > 1 ? "s" : ""}
+                  </p>
+                </div>
+                <div className="divide-y divide-border">
+                  {referrals.map(r => (
+                    <div key={r.id} className="px-4 py-2.5 flex items-center justify-between">
+                      <p className="text-sm font-medium">{r.nom}</p>
+                      <Badge
+                        variant="outline"
+                        className={cn("text-xs", r.statut === "REWARDED" ? "text-emerald-600 border-emerald-200" : "text-amber-600 border-amber-200")}
+                      >
+                        {r.statut === "REWARDED" ? "Récompensé" : "En attente"}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
