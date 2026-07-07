@@ -916,9 +916,22 @@ Format des numéros de référence générés par la plateforme :
 
 ## 19. COMMANDES UTILES
 
+> ⚠️ **Piège connu** : `apps/web/vercel.json` surcharge la commande de build Vercel avec
+> `"prisma generate && next build"` — **ça ne reconstruit PAS le widget**. Le contenu de
+> `apps/web/public/widget/` (servi tel quel par Next) est un build statique commité manuellement.
+> **Après toute modification de `apps/widget/src`, il faut reconstruire et commiter avant de déployer :**
+> ```bash
+> npm run build --workspace=@tobidrive/widget
+> git add apps/web/public/widget
+> ```
+> Oublier cette étape = les opérateurs voient une version obsolète (voire cassée) du widget en production.
+
 ```bash
 # Démarrer le projet en local
 npm run dev
+
+# Reconstruire le widget après une modif (voir piège ci-dessus)
+npm run build --workspace=@tobidrive/widget
 
 # Générer les types Prisma
 npx prisma generate
