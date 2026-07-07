@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { BOOKING_STATUS_CONFIG, BookingStatus } from "@/lib/store";
 import {
   Calendar, TrendingUp, Car, Users, RefreshCw, Printer,
-  CheckCircle2, XCircle, Clock, AlertCircle,
+  CheckCircle2, XCircle, Clock, AlertCircle, FileDown, FileSpreadsheet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -297,6 +297,156 @@ export default function RapportPage() {
     window.print();
   }
 
+  function reportFileBase(tenantNom: string) {
+    const safeName = tenantNom.trim().replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "rapport";
+    const dateStr = new Date().toISOString().slice(0, 10);
+    return `rapport-${safeName}-${dateStr}`;
+  }
+
+  async function handleExportExcel() {
+    const XLSX = await import("xlsx");
+
+    const resumeRows = [
+      ["Période", PERIOD_LABELS[period]],
+      ["Total courses", filtered.length],
+      ["Courses terminées", completed],
+      ["Revenu total", totalRevenu],
+      ["Devise", devise],
+      ["Panier moyen", avgMontant],
+      ["Annulations", cancelled],
+      ["Taux d'annulation (%)", filtered.length > 0 ? Math.round((cancelled / filtered.length) * 100) : 0],
+    ];
+    const wsResume = XLSX.utils.aoa_to_sheet(resumeRows);
+    wsResume["!cols"] = [{ wch: 22 }, { wch: 18 }];
+
+    const wsParJour = XLSX.utils.json_to_sheet(
+      byDay.map(([label, v]) => ({ Jour: label, "Nb réservations": v.count, [`Revenu (${devise})`]: v.revenue }))
+    );
+
+    const wsVehicules = XLSX.utils.json_to_sheet(
+      topVehicles.map((v, i) => ({ "#": i + 1, Véhicule: v.nom, Courses: v.courses, [`Revenu (${devise})`]: v.revenue }))
+    );
+
+    const wsChauffeurs = XLSX.utils.json_to_sheet(
+      topDrivers.map((d, i) => ({ "#": i + 1, Chauffeur: d.nom, Courses: d.courses, [`Revenu (${devise})`]: d.revenue }))
+    );
+
+    const wsReservations = XLSX.utils.json_to_sheet(
+      filtered.map(b => ({
+        Client: `${b.client_prenom} ${b.client_nom}`.trim(),
+        Téléphone: b.client_telephone,
+        Trajet: b.trajet || `${b.depart} → ${b.arrivee}`,
+        Date: b.date,
+        Véhicule: b.vehicule,
+        Chauffeur: b.chauffeur || "—",
+        Montant: b.montant,
+        Devise: b.devise,
+        Statut: BOOKING_STATUS_CONFIG[b.statut].label,
+      }))
+    );
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wsResume, "Résumé");
+    XLSX.utils.book_append_sheet(wb, wsParJour, "Par jour");
+    XLSX.utils.book_append_sheet(wb, wsVehicules, "Top véhicules");
+    XLSX.utils.book_append_sheet(wb, wsChauffeurs, "Top chauffeurs");
+    XLSX.utils.book_append_sheet(wb, wsReservations, "Réservations");
+
+    XLSX.writeFile(wb, `${reportFileBase(data.tenant.nom)}.xlsx`);
+  }
+
+  async function handleExportPDF() {
+    const [{ default: jsPDF }, autoTableModule] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
+    const autoTable = autoTableModule.default;
+
+    const doc = new jsPDF();
+    const marginX = 14;
+    let y = 18;
+
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Rapport — ${data.tenant.nom}`, marginX, y);
+    y += 7;
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100);
+    doc.text(`Période : ${PERIOD_LABELS[period]}  ·  Généré le ${new Date().toLocaleDateString("fr-FR")}`, marginX, y);
+    doc.setTextColor(0);
+    y += 8;
+
+    autoTable(doc, {
+      startY: y,
+      head: [["Total courses", "Terminées", `Revenu (${devise})`, `Panier moyen (${devise})`, "Annulations"]],
+      body: [[
+        String(filtered.length),
+        String(completed),
+        totalRevenu.toLocaleString(),
+        avgMontant.toLocaleString(),
+        `${cancelled} (${filtered.length > 0 ? Math.round((cancelled / filtered.length) * 100) : 0}%)`,
+      ]],
+      theme: "grid",
+      headStyles: { fillColor: [37, 99, 235] },
+      styles: { fontSize: 9 },
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    y = (doc as any).lastAutoTable.finalY + 10;
+
+    if (topVehicles.length > 0) {
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Top véhicules", marginX, y);
+      y += 4;
+      autoTable(doc, {
+        startY: y,
+        head: [["#", "Véhicule", "Courses", `Revenu (${devise})`]],
+        body: topVehicles.map((v, i) => [String(i + 1), v.nom, String(v.courses), v.revenue.toLocaleString()]),
+        theme: "striped",
+        headStyles: { fillColor: [37, 99, 235] },
+        styles: { fontSize: 9 },
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      y = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    if (topDrivers.length > 0) {
+      if (y > 260) { doc.addPage(); y = 18; }
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Top chauffeurs", marginX, y);
+      y += 4;
+      autoTable(doc, {
+        startY: y,
+        head: [["#", "Chauffeur", "Courses", `Revenu (${devise})`]],
+        body: topDrivers.map((d, i) => [String(i + 1), d.nom, String(d.courses), d.revenue.toLocaleString()]),
+        theme: "striped",
+        headStyles: { fillColor: [124, 58, 237] },
+        styles: { fontSize: 9 },
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      y = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    if (donutSegments.length > 0) {
+      if (y > 260) { doc.addPage(); y = 18; }
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Répartition des statuts", marginX, y);
+      y += 4;
+      autoTable(doc, {
+        startY: y,
+        head: [["Statut", "Nombre"]],
+        body: donutSegments.map(s => [s.label, String(s.value)]),
+        theme: "striped",
+        styles: { fontSize: 9 },
+      });
+    }
+
+    doc.save(`${reportFileBase(data.tenant.nom)}.pdf`);
+  }
+
   return (
     <>
       <DashboardHeader title="Rapport" subtitle="Analysez vos performances par période" />
@@ -325,8 +475,14 @@ export default function RapportPage() {
             <Button size="sm" variant="outline" className="gap-1.5" onClick={refresh}>
               <RefreshCw size={13} /> Actualiser
             </Button>
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={handleExportExcel} disabled={filtered.length === 0}>
+              <FileSpreadsheet size={13} /> Excel
+            </Button>
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={handleExportPDF} disabled={filtered.length === 0}>
+              <FileDown size={13} /> PDF
+            </Button>
             <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={handlePrint}>
-              <Printer size={13} /> Générer le rapport
+              <Printer size={13} /> Imprimer
             </Button>
           </div>
         </div>
