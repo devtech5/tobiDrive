@@ -113,20 +113,20 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
     },
     {
       id: "delivery",
-      label: "Livraison",
+      label: t("nav_delivery_group"),
       accent: "bg-emerald-500",
       items: [
-        { href: "/dashboard/livraison/commandes",  label: "Commandes",   icon: Package },
-        { href: "/dashboard/livraison/livreurs",   label: "Livreurs",    icon: Users },
-        { href: "/dashboard/livraison/suivi",      label: "Suivi GPS",   icon: MapPin },
+        { href: "/dashboard/livraison/commandes",  label: t("nav_liv_orders"),   icon: Package },
+        { href: "/dashboard/livraison/livreurs",   label: t("liv_drv_title"),    icon: Users },
+        { href: "/dashboard/livraison/suivi",      label: t("liv_suivi_title"),  icon: MapPin },
       ],
     },
     {
       id: "config",
-      label: "Configuration",
+      label: t("nav_config_group"),
       items: [
         { href: "/dashboard/rapport",    label: t("nav_rapport"),    icon: BarChart2 },
-        { href: "/dashboard/widget",     label: "Liens de réservation", icon: Share2 },
+        { href: "/dashboard/widget",     label: t("nav_widget"),     icon: Share2 },
         { href: "/dashboard/parametres", label: t("nav_parametres"), icon: Settings },
       ],
     },
