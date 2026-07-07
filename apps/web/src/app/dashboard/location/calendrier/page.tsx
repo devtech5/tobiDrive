@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
+import { useLang, type Lang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -87,11 +88,19 @@ function overlaps(rentalStart: string, rentalEnd: string, day: Date): boolean {
   return d >= s && d <= e;
 }
 
-const DAY_NAMES = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const MONTH_NAMES = [
-  "janvier","février","mars","avril","mai","juin",
-  "juillet","août","septembre","octobre","novembre","décembre",
-];
+const DAY_NAMES_BY_LANG: Record<Lang, string[]> = {
+  fr: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  es: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+};
+
+const MONTH_NAMES_BY_LANG: Record<Lang, string[]> = {
+  fr: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],
+  en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+  es: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
+};
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 // ─── BlockedSlots (in-memory — no dedicated DB table yet) ─────────────────────
 
@@ -113,6 +122,14 @@ function genId(): string {
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function LocationCalendrierPage() {
+  const { t, lang } = useLang();
+  const DAY_NAMES = DAY_NAMES_BY_LANG[lang];
+  const MONTH_NAMES = MONTH_NAMES_BY_LANG[lang];
+  const locale = LOCALE_BY_LANG[lang];
+  const MOTIF_LABELS: Record<string, string> = {
+    maintenance: t("loc_cal_reason_maintenance"), nettoyage: t("loc_cal_reason_cleaning"),
+    reparation: t("loc_cal_reason_repair"), conges: t("loc_cal_reason_leave"), autre: t("loc_cal_reason_other"),
+  };
   const [vehicles, setVehicles] = useState<LocationVehicle[]>([]);
   const [rentals,  setRentals]  = useState<RentalOrder[]>([]);
   const [blocks,   setBlocks]   = useState<BlockedSlot[]>([]);
@@ -212,10 +229,10 @@ export default function LocationCalendrierPage() {
   }
 
   async function submitBlock() {
-    if (!blockForm.vehicle_id) { setBlockError("Choisissez un véhicule."); return; }
-    if (!blockForm.date_debut || !blockForm.date_fin) { setBlockError("Dates obligatoires."); return; }
+    if (!blockForm.vehicle_id) { setBlockError(t("loc_cal_err_vehicle")); return; }
+    if (!blockForm.date_debut || !blockForm.date_fin) { setBlockError(t("loc_cal_err_dates")); return; }
     if (new Date(blockForm.date_fin) < new Date(blockForm.date_debut)) {
-      setBlockError("La date de fin doit être après la date de début."); return;
+      setBlockError(t("loc_cal_err_date_order")); return;
     }
     setBlockSaving(true);
     await new Promise(r => setTimeout(r, 200)); // simulate async
@@ -231,14 +248,14 @@ export default function LocationCalendrierPage() {
     saveBlocks(updated);
     setBlockSaving(false);
     setBlockOpen(false);
-    toast.success("Créneau bloqué");
+    toast.success(t("loc_cal_toast_blocked"));
   }
 
   function removeBlock(blockId: string) {
     const updated = blocks.filter(b => b.id !== blockId);
     setBlocks(updated);
     saveBlocks(updated);
-    toast.success("Blocage supprimé");
+    toast.success(t("loc_cal_toast_removed"));
   }
 
   // ── Week label ──
@@ -252,19 +269,19 @@ export default function LocationCalendrierPage() {
 
   return (
     <>
-      <DashboardHeader title="Calendrier de disponibilité" subtitle="Vue hebdomadaire des véhicules de location" />
+      <DashboardHeader title={t("loc_cal_title")} subtitle={t("loc_cal_subtitle")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         {/* ── Toolbar ── */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" className="w-8 h-8" onClick={prevWeek} title="Semaine précédente">
+            <Button variant="outline" size="icon" className="w-8 h-8" onClick={prevWeek} title={t("loc_cal_prev_week")}>
               <ChevronLeft size={15} />
             </Button>
             <Button variant="outline" size="sm" className="text-xs px-3" onClick={goToday}>
-              Aujourd&apos;hui
+              {t("plan_today")}
             </Button>
-            <Button variant="outline" size="icon" className="w-8 h-8" onClick={nextWeek} title="Semaine suivante">
+            <Button variant="outline" size="icon" className="w-8 h-8" onClick={nextWeek} title={t("loc_cal_next_week")}>
               <ChevronRight size={15} />
             </Button>
           </div>
@@ -273,19 +290,19 @@ export default function LocationCalendrierPage() {
             {/* Légende */}
             <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-blue-500 opacity-80" /> Loué
+                <span className="w-3 h-3 rounded bg-blue-500 opacity-80" /> {t("loc_cal_legend_rented")}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-gray-300" /> Bloqué
+                <span className="w-3 h-3 rounded bg-gray-300" /> {t("loc_cal_legend_blocked")}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-200" /> Libre
+                <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-200" /> {t("loc_cal_legend_free")}
               </span>
             </div>
             <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={openBlockDialog}>
               <Plus size={14} />
-              <span className="hidden sm:inline">Bloquer un créneau</span>
-              <span className="sm:hidden">Bloquer</span>
+              <span className="hidden sm:inline">{t("loc_cal_block_slot_full")}</span>
+              <span className="sm:hidden">{t("loc_cal_block_short")}</span>
             </Button>
           </div>
         </div>
@@ -293,14 +310,14 @@ export default function LocationCalendrierPage() {
         {/* ── Calendar grid ── */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> Chargement…
+            <Loader2 size={18} className="animate-spin" /> {t("rec_loading")}
           </div>
         ) : vehicles.length === 0 ? (
           <Card className="border-0 shadow-sm">
             <CardContent className="p-10 text-center">
               <Car size={32} className="mx-auto text-muted-foreground/40 mb-3" />
               <p className="text-sm text-muted-foreground">
-                Aucun véhicule de location actif. Ajoutez-en dans la section Véhicules.
+                {t("loc_cal_empty_vehicles")}
               </p>
             </CardContent>
           </Card>
@@ -312,7 +329,7 @@ export default function LocationCalendrierPage() {
                 <thead>
                   <tr className="border-b border-border bg-muted/30">
                     <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3 w-40 sticky left-0 bg-muted/30 z-10">
-                      Véhicule
+                      {t("loc_cal_th_vehicle")}
                     </th>
                     {days.map(day => {
                       const iso = isoDate(day);
@@ -367,14 +384,14 @@ export default function LocationCalendrierPage() {
                             ) : state === "blocked" && blocked ? (
                               <div
                                 className="mx-auto rounded-md bg-gray-200 text-gray-600 px-1 py-1 text-[9px] font-medium leading-tight max-w-[76px] flex items-center justify-center gap-0.5 cursor-pointer group relative"
-                                title={`Bloqué : ${blocked.motif}`}
+                                title={`${t("loc_cal_blocked_prefix")} ${MOTIF_LABELS[blocked.motif] ?? blocked.motif}`}
                               >
                                 <Lock size={8} />
-                                <span className="truncate">{blocked.motif}</span>
+                                <span className="truncate">{MOTIF_LABELS[blocked.motif] ?? blocked.motif}</span>
                                 <button
                                   className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 text-white rounded-full text-[8px] hidden group-hover:flex items-center justify-center"
                                   onClick={() => removeBlock(blocked.id)}
-                                  title="Supprimer le blocage"
+                                  title={t("loc_cal_remove_block_title")}
                                 >
                                   ×
                                 </button>
@@ -397,7 +414,7 @@ export default function LocationCalendrierPage() {
         {blocks.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-              Créneaux bloqués
+              {t("loc_cal_active_blocks")}
             </p>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {blocks.map(block => {
@@ -410,17 +427,17 @@ export default function LocationCalendrierPage() {
                         <div className="min-w-0">
                           <p className="text-xs font-semibold truncate">{veh?.nom ?? block.vehicle_id}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            {new Date(block.date_debut).toLocaleDateString("fr-FR")} →{" "}
-                            {new Date(block.date_fin).toLocaleDateString("fr-FR")}
+                            {new Date(block.date_debut).toLocaleDateString(locale)} →{" "}
+                            {new Date(block.date_fin).toLocaleDateString(locale)}
                           </p>
-                          <p className="text-[10px] text-gray-500 capitalize">{block.motif}</p>
+                          <p className="text-[10px] text-gray-500 capitalize">{MOTIF_LABELS[block.motif] ?? block.motif}</p>
                         </div>
                       </div>
                       <Button
                         variant="ghost" size="icon"
                         className="w-6 h-6 text-muted-foreground hover:text-red-500 flex-shrink-0"
                         onClick={() => removeBlock(block.id)}
-                        title="Supprimer"
+                        title={t("btn_delete")}
                       >
                         ×
                       </Button>
@@ -437,18 +454,18 @@ export default function LocationCalendrierPage() {
       <Dialog open={blockOpen} onOpenChange={open => { if (!open) setBlockOpen(false); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Bloquer un créneau</DialogTitle>
+            <DialogTitle>{t("loc_cal_dialog_title")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-1">
             <div className="space-y-1.5">
-              <Label>Véhicule *</Label>
+              <Label>{t("loc_cal_label_vehicle")}</Label>
               <Select
                 value={blockForm.vehicle_id ?? undefined}
                 onValueChange={v => { if (v) setBF("vehicle_id", v); }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Choisir un véhicule" />
+                  <SelectValue placeholder={t("loc_cal_choose_vehicle")} />
                 </SelectTrigger>
                 <SelectContent>
                   {vehicles.map(v => (
@@ -460,7 +477,7 @@ export default function LocationCalendrierPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Date de début *</Label>
+                <Label>{t("loc_cal_label_start")}</Label>
                 <Input
                   type="date"
                   value={blockForm.date_debut}
@@ -468,7 +485,7 @@ export default function LocationCalendrierPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Date de fin *</Label>
+                <Label>{t("loc_cal_label_end")}</Label>
                 <Input
                   type="date"
                   value={blockForm.date_fin}
@@ -478,15 +495,15 @@ export default function LocationCalendrierPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Motif</Label>
+              <Label>{t("loc_cal_label_reason")}</Label>
               <Select value={blockForm.motif ?? undefined} onValueChange={v => { if (v) setBF("motif", v); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="maintenance">Maintenance / Révision</SelectItem>
-                  <SelectItem value="nettoyage">Nettoyage</SelectItem>
-                  <SelectItem value="reparation">Réparation</SelectItem>
-                  <SelectItem value="conges">Congés</SelectItem>
-                  <SelectItem value="autre">Autre</SelectItem>
+                  <SelectItem value="maintenance">{t("loc_cal_reason_maintenance")}</SelectItem>
+                  <SelectItem value="nettoyage">{t("loc_cal_reason_cleaning")}</SelectItem>
+                  <SelectItem value="reparation">{t("loc_cal_reason_repair")}</SelectItem>
+                  <SelectItem value="conges">{t("loc_cal_reason_leave")}</SelectItem>
+                  <SelectItem value="autre">{t("loc_cal_reason_other")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -496,18 +513,18 @@ export default function LocationCalendrierPage() {
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2 text-xs text-amber-700">
               <CalendarRange size={13} className="flex-shrink-0 mt-0.5" />
               <span>
-                Les créneaux bloqués empêchent toute nouvelle réservation sur ce véhicule pendant la période sélectionnée.
+                {t("loc_cal_warning")}
               </span>
             </div>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setBlockOpen(false)} disabled={blockSaving}>
-              Annuler
+              {t("btn_cancel")}
             </Button>
             <Button className="bg-blue-600 hover:bg-blue-700 gap-2" onClick={submitBlock} disabled={blockSaving}>
               {blockSaving && <Loader2 size={13} className="animate-spin" />}
-              Bloquer
+              {t("loc_cal_block_short")}
             </Button>
           </DialogFooter>
         </DialogContent>
