@@ -1,5 +1,5 @@
 const CACHE_NAME = "tobidrive-v1";
-const STATIC_ASSETS = ["/", "/dashboard", "/manifest.json"];
+const STATIC_ASSETS = ["/", "/dashboard", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
