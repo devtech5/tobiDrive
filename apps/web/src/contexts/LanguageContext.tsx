@@ -1227,6 +1227,21 @@ const T = {
     ob_back: "Retour", ob_continue: "Continuer", ob_creating: "Création en cours…",
     ob_generic_error: "Une erreur est survenue. Réessayez.",
     ob_upload_error: "Erreur upload", ob_upload_logo_error: "Erreur upload logo",
+
+    // ── Espace Chauffeur ──
+    chf_status_pending: "En attente", chf_status_confirmed: "Confirmée", chf_status_inprogress: "En cours",
+    chf_status_completed: "Terminée", chf_status_cancelled: "Annulée",
+    chf_next_confirm: "Confirmer", chf_next_start: "Démarrer la course", chf_next_finish: "Terminer la course",
+    chf_login_title: "Espace Chauffeur",
+    chf_phone_label: "Votre numéro de téléphone",
+    chf_connecting: "Connexion…",
+    chf_error_not_found: "Numéro introuvable. Vérifiez avec votre opérateur.",
+    chf_error_connection: "Erreur de connexion. Réessayez.",
+    chf_pass_abbr: "pass.", chf_bag_abbr: "bag.",
+    chf_connected: "Connecté",
+    chf_today: "Aujourd'hui", chf_history: "Historique",
+    chf_no_bookings_today: "Aucune course aujourd'hui",
+    chf_no_bookings_hint: "Votre opérateur vous assignera des courses prochainement.",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -2424,6 +2439,21 @@ const T = {
     ob_back: "Back", ob_continue: "Continue", ob_creating: "Creating…",
     ob_generic_error: "An error occurred. Please try again.",
     ob_upload_error: "Upload error", ob_upload_logo_error: "Logo upload error",
+
+    // ── Driver Portal ──
+    chf_status_pending: "Pending", chf_status_confirmed: "Confirmed", chf_status_inprogress: "In progress",
+    chf_status_completed: "Completed", chf_status_cancelled: "Cancelled",
+    chf_next_confirm: "Confirm", chf_next_start: "Start trip", chf_next_finish: "Finish trip",
+    chf_login_title: "Driver Portal",
+    chf_phone_label: "Your phone number",
+    chf_connecting: "Signing in…",
+    chf_error_not_found: "Number not found. Check with your operator.",
+    chf_error_connection: "Connection error. Please try again.",
+    chf_pass_abbr: "pax", chf_bag_abbr: "bags",
+    chf_connected: "Connected",
+    chf_today: "Today", chf_history: "History",
+    chf_no_bookings_today: "No trips today",
+    chf_no_bookings_hint: "Your operator will assign you trips soon.",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -3621,6 +3651,21 @@ const T = {
     ob_back: "Volver", ob_continue: "Continuar", ob_creating: "Creando…",
     ob_generic_error: "Se ha producido un error. Vuelva a intentarlo.",
     ob_upload_error: "Error de subida", ob_upload_logo_error: "Error al subir el logo",
+
+    // ── Portal del Conductor ──
+    chf_status_pending: "Pendiente", chf_status_confirmed: "Confirmada", chf_status_inprogress: "En curso",
+    chf_status_completed: "Terminada", chf_status_cancelled: "Cancelada",
+    chf_next_confirm: "Confirmar", chf_next_start: "Iniciar el viaje", chf_next_finish: "Terminar el viaje",
+    chf_login_title: "Portal del Conductor",
+    chf_phone_label: "Su número de teléfono",
+    chf_connecting: "Conectando…",
+    chf_error_not_found: "Número no encontrado. Verifique con su operador.",
+    chf_error_connection: "Error de conexión. Vuelva a intentarlo.",
+    chf_pass_abbr: "pas.", chf_bag_abbr: "mal.",
+    chf_connected: "Conectado",
+    chf_today: "Hoy", chf_history: "Historial",
+    chf_no_bookings_today: "Ningún viaje hoy",
+    chf_no_bookings_hint: "Su operador le asignará viajes próximamente.",
   },
 } as const;
 

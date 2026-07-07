@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Car, MapPin, User, Clock, Phone, CheckCircle2, Play, Loader2, ArrowRight, Calendar, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
+import { useLang, type TKey, type Lang } from "@/contexts/LanguageContext";
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,17 +40,20 @@ interface Driver {
 
 // ─── Status config ─────────────────────────────────────────────────────────────
 
-const STATUS: Record<string, { label: string; color: string; bg: string; next?: string; nextLabel?: string }> = {
-  PENDING:     { label: "En attente",   color: "text-amber-700",  bg: "bg-amber-50",  next: "CONFIRMED",   nextLabel: "Confirmer" },
-  CONFIRMED:   { label: "Confirmée",    color: "text-blue-700",   bg: "bg-blue-50",   next: "IN_PROGRESS", nextLabel: "Démarrer la course" },
-  IN_PROGRESS: { label: "En cours",     color: "text-violet-700", bg: "bg-violet-50", next: "COMPLETED",   nextLabel: "Terminer la course" },
-  COMPLETED:   { label: "Terminée",     color: "text-green-700",  bg: "bg-green-50" },
-  CANCELLED:   { label: "Annulée",      color: "text-red-700",    bg: "bg-red-50" },
-};
+function getStatus(t: (key: TKey) => string): Record<string, { label: string; color: string; bg: string; next?: string; nextLabel?: string }> {
+  return {
+    PENDING:     { label: t("chf_status_pending"),   color: "text-amber-700",  bg: "bg-amber-50",  next: "CONFIRMED",   nextLabel: t("chf_next_confirm") },
+    CONFIRMED:   { label: t("chf_status_confirmed"),  color: "text-blue-700",   bg: "bg-blue-50",   next: "IN_PROGRESS", nextLabel: t("chf_next_start") },
+    IN_PROGRESS: { label: t("chf_status_inprogress"), color: "text-violet-700", bg: "bg-violet-50", next: "COMPLETED",   nextLabel: t("chf_next_finish") },
+    COMPLETED:   { label: t("chf_status_completed"),  color: "text-green-700",  bg: "bg-green-50" },
+    CANCELLED:   { label: t("chf_status_cancelled"),   color: "text-red-700",    bg: "bg-red-50" },
+  };
+}
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
 function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
+  const { t } = useLang();
   const [telephone, setTelephone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,12 +63,12 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
     setError("");
     try {
       const res = await fetch(`/api/chauffeur/login?telephone=${encodeURIComponent(telephone)}`);
-      if (!res.ok) { setError("Numéro introuvable. Vérifiez avec votre opérateur."); return; }
+      if (!res.ok) { setError(t("chf_error_not_found")); return; }
       const data = await res.json();
       localStorage.setItem("driver_session", JSON.stringify({ id: data.id, telephone: data.telephone, exp: Date.now() + 24 * 3600 * 1000 }));
       onLogin(data);
     } catch {
-      setError("Erreur de connexion. Réessayez.");
+      setError(t("chf_error_connection"));
     } finally {
       setLoading(false);
     }
@@ -75,11 +81,11 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
           <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center mx-auto">
             <Car size={22} className="text-white" />
           </div>
-          <h1 className="text-xl font-bold text-white">Espace Chauffeur</h1>
+          <h1 className="text-xl font-bold text-white">{t("chf_login_title")}</h1>
           <p className="text-sm text-slate-400">Tobi Drive</p>
         </div>
         <div className="space-y-1.5">
-          <label className="text-sm text-slate-300">Votre numéro de téléphone</label>
+          <label className="text-sm text-slate-300">{t("chf_phone_label")}</label>
           <input
             type="tel"
             placeholder="+225 07 00 00 00 00"
@@ -95,7 +101,7 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
           disabled={loading || telephone.length < 8}
           className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {loading ? <><Loader2 size={14} className="animate-spin" /> Connexion…</> : "Se connecter"}
+          {loading ? <><Loader2 size={14} className="animate-spin" /> {t("chf_connecting")}</> : t("mk_nav_signin")}
         </button>
       </div>
     </div>
@@ -105,6 +111,8 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
 // ─── Booking card ─────────────────────────────────────────────────────────────
 
 function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onStatusChange: (id: string, statut: string) => Promise<void> }) {
+  const { t, lang } = useLang();
+  const STATUS = getStatus(t);
   const [loading, setLoading] = useState(false);
   const cfg = STATUS[booking.statut] ?? STATUS.PENDING;
 
@@ -115,8 +123,9 @@ function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onS
     setLoading(false);
   }
 
-  const hour = new Date(booking.date_aller).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const dateStr = new Date(booking.date_aller).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const locale = LOCALE_BY_LANG[lang];
+  const hour = new Date(booking.date_aller).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const dateStr = new Date(booking.date_aller).toLocaleDateString(locale, { day: "numeric", month: "short" });
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -141,7 +150,7 @@ function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onS
             <div className="w-2 h-2 rounded-full bg-green-500" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-gray-500">Départ</p>
+            <p className="text-xs text-gray-500">{t("mkv_mock_departure_label")}</p>
             <p className="text-sm font-medium text-gray-800 leading-tight">{booking.depart_adresse}</p>
           </div>
         </div>
@@ -150,14 +159,14 @@ function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onS
             <MapPin size={10} className="text-red-500" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-gray-500">Arrivée</p>
+            <p className="text-xs text-gray-500">{t("mkv_mock_arrival_label")}</p>
             <p className="text-sm font-medium text-gray-800 leading-tight">{booking.arrivee_adresse}</p>
           </div>
         </div>
 
         <div className="flex gap-3 pt-1 text-xs text-gray-500">
-          <span className="flex items-center gap-1"><User size={11} /> {booking.passagers} pass.</span>
-          <span className="flex items-center gap-1"><Package size={11} /> {booking.bagages} bag.</span>
+          <span className="flex items-center gap-1"><User size={11} /> {booking.passagers} {t("chf_pass_abbr")}</span>
+          <span className="flex items-center gap-1"><Package size={11} /> {booking.bagages} {t("chf_bag_abbr")}</span>
           <span className="flex items-center gap-1 ml-auto text-blue-700 font-semibold">{booking.tarif_total.toLocaleString()} {booking.devise}</span>
         </div>
 
@@ -191,6 +200,7 @@ function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onS
 // ─── Main view ────────────────────────────────────────────────────────────────
 
 function DriverView({ driver: initialDriver }: { driver: Driver }) {
+  const { t } = useLang();
   const [driver, setDriver] = useState(initialDriver);
   const [view, setView] = useState<"today" | "all">("today");
   const [allBookings, setAllBookings] = useState<BookingSummary[]>([]);
@@ -245,7 +255,7 @@ function DriverView({ driver: initialDriver }: { driver: Driver }) {
           </div>
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-xs text-slate-300">Connecté</span>
+            <span className="text-xs text-slate-300">{t("chf_connected")}</span>
           </div>
         </div>
       </div>
@@ -254,8 +264,8 @@ function DriverView({ driver: initialDriver }: { driver: Driver }) {
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-lg mx-auto flex">
           {[
-            { key: "today", label: "Aujourd'hui", icon: Clock },
-            { key: "all",   label: "Historique",  icon: Calendar },
+            { key: "today", label: t("chf_today"), icon: Clock },
+            { key: "all",   label: t("chf_history"),  icon: Calendar },
           ].map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -281,8 +291,8 @@ function DriverView({ driver: initialDriver }: { driver: Driver }) {
         {view === "today" && todayBookings.length === 0 && (
           <div className="text-center py-12 space-y-2">
             <Car size={32} className="text-gray-300 mx-auto" />
-            <p className="text-gray-500 font-medium">Aucune course aujourd&apos;hui</p>
-            <p className="text-sm text-gray-400">Votre opérateur vous assignera des courses prochainement.</p>
+            <p className="text-gray-500 font-medium">{t("chf_no_bookings_today")}</p>
+            <p className="text-sm text-gray-400">{t("chf_no_bookings_hint")}</p>
           </div>
         )}
         {loadingAll && (
