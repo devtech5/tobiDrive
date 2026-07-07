@@ -3,6 +3,7 @@
 import { useState, useEffect, useTransition, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ interface PlanConfig {
   id:       Plan;
   label:    string;
   price:    string;
+  fixedPrice: boolean;
   period:   string;
   desc:     string;
   color:    string;
@@ -36,94 +38,89 @@ interface PlanConfig {
 
 // ─── Plans ────────────────────────────────────────────────────────────────────
 
-const PLANS: PlanConfig[] = [
-  {
-    id: "STARTER",
-    label: "Starter",
-    price: "Gratuit",
-    period: "14 jours d'essai",
-    desc: "Pour découvrir et tester la plateforme",
-    color: "text-slate-700",
-    bg: "bg-slate-50",
-    border: "border-slate-200",
-    icon: Package,
-    cta: "Plan actuel",
-    features: [
-      "Jusqu'à 10 véhicules",
-      "Jusqu'à 10 chauffeurs",
-      "1 widget intégrable",
-      "5 codes promo actifs",
-      "Notifications Email + SMS",
-      "Rapports mensuels basiques",
-      "Support standard 48h",
-    ],
-  },
-  {
-    id: "PRO",
-    label: "Pro",
-    price: "29 900",
-    period: "FCFA / mois",
-    desc: "Pour les opérateurs en croissance",
-    color: "text-blue-700",
-    bg: "bg-blue-600",
-    border: "border-blue-600",
-    icon: Zap,
-    cta: "Passer à Pro",
-    popular: true,
-    features: [
-      "Véhicules illimités",
-      "Chauffeurs illimités",
-      "Widgets illimités",
-      "Codes promo illimités",
-      "Notifications WhatsApp",
-      "Rapports avancés toutes périodes",
-      "Facturation PDF automatique",
-      "Tracking GPS temps réel",
-      "Support prioritaire 24h",
-    ],
-  },
-  {
-    id: "ENTERPRISE",
-    label: "Enterprise",
-    price: "Sur mesure",
-    period: "Contrat annuel",
-    desc: "Pour les grandes flottes et groupes",
-    color: "text-violet-700",
-    bg: "bg-violet-50",
-    border: "border-violet-200",
-    icon: Building2,
-    cta: "Nous contacter",
-    features: [
-      "Tout Pro inclus",
-      "Superviseurs illimités",
-      "Comptes utilisateurs illimités",
-      "API publique",
-      "Facturation B2B groupée",
-      "Intégration mobile money",
-      "Manager de compte dédié",
-      "SLA 99,9% garanti",
-    ],
-  },
-];
+function getPlans(t: (key: TKey) => string): PlanConfig[] {
+  return [
+    {
+      id: "STARTER",
+      label: t("plan_starter_label"),
+      price: t("plan_starter_price"),
+      fixedPrice: true,
+      period: t("plan_starter_period"),
+      desc: t("plan_starter_desc"),
+      color: "text-slate-700",
+      bg: "bg-slate-50",
+      border: "border-slate-200",
+      icon: Package,
+      cta: t("plan_starter_cta"),
+      features: [
+        t("plan_starter_f1"), t("plan_starter_f2"), t("plan_starter_f3"), t("plan_starter_f4"),
+        t("plan_starter_f5"), t("plan_starter_f6"), t("plan_starter_f7"),
+      ],
+    },
+    {
+      id: "PRO",
+      label: t("plan_pro_label"),
+      price: t("plan_pro_price"),
+      fixedPrice: false,
+      period: t("plan_pro_period"),
+      desc: t("plan_pro_desc"),
+      color: "text-blue-700",
+      bg: "bg-blue-600",
+      border: "border-blue-600",
+      icon: Zap,
+      cta: t("plan_pro_cta"),
+      popular: true,
+      features: [
+        t("plan_pro_f1"), t("plan_pro_f2"), t("plan_pro_f3"), t("plan_pro_f4"), t("plan_pro_f5"),
+        t("plan_pro_f6"), t("plan_pro_f7"), t("plan_pro_f8"), t("plan_pro_f9"),
+      ],
+    },
+    {
+      id: "ENTERPRISE",
+      label: t("plan_ent_label"),
+      price: t("plan_ent_price"),
+      fixedPrice: true,
+      period: t("plan_ent_period"),
+      desc: t("plan_ent_desc"),
+      color: "text-violet-700",
+      bg: "bg-violet-50",
+      border: "border-violet-200",
+      icon: Building2,
+      cta: t("plan_ent_cta"),
+      features: [
+        t("plan_ent_f1"), t("plan_ent_f2"), t("plan_ent_f3"), t("plan_ent_f4"),
+        t("plan_ent_f5"), t("plan_ent_f6"), t("plan_ent_f7"), t("plan_ent_f8"),
+      ],
+    },
+  ];
+}
 
 // ─── Add-ons ──────────────────────────────────────────────────────────────────
 
-const ADDONS = [
-  { icon: Star,    label: "Retirer le logo Tobi Drive",    desc: "White-label complet sur le widget et la landing page",  price: "4 900 FCFA/mois" },
-  { icon: Palette, label: "Police propriétaire",            desc: "Uploadez la police de votre marque",                     price: "1 900 FCFA/mois" },
-];
+function getAddons(t: (key: TKey) => string) {
+  return [
+    { icon: Star,    label: t("addon_logo_label"), desc: t("addon_logo_desc"), price: "4 900 FCFA/mois" },
+    { icon: Palette, label: t("addon_font_label"), desc: t("addon_font_desc"), price: "1 900 FCFA/mois" },
+  ];
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatDate(date: string | Date | null | undefined) {
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
+
+function formatDate(date: string | Date | null | undefined, locale: string) {
   if (!date) return null;
-  return new Date(date).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return new Date(date).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function AbonnementPageInner() {
   const searchParams   = useSearchParams();
+  const { t, lang } = useLang();
+  const locale = LOCALE_BY_LANG[lang];
+  const PLANS = getPlans(t);
+  const ADDONS = getAddons(t);
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [loadingPlan, setLoadingPlan] = useState<Plan | null>(null);
   const [portalPending, startPortal]  = useTransition();
@@ -159,10 +156,10 @@ function AbonnementPageInner() {
     try {
       await navigator.clipboard.writeText(referralLink);
       setRefCopied(true);
-      toast.success("Lien copié !");
+      toast.success(t("abo_referral_link_copied"));
       setTimeout(() => setRefCopied(false), 2000);
     } catch {
-      toast.error("Impossible de copier le lien");
+      toast.error(t("abo_referral_copy_error"));
     }
   }
 
@@ -188,7 +185,7 @@ function AbonnementPageInner() {
   // ── Success toast after Stripe redirect ──
   useEffect(() => {
     if (searchParams.get("success") === "1") {
-      toast.success("Abonnement activé !");
+      toast.success(t("abo_activated_toast"));
     }
   }, [searchParams]);
 
@@ -203,12 +200,12 @@ function AbonnementPageInner() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Erreur lors de la redirection vers le paiement");
+        toast.error(data.error ?? t("abo_checkout_error"));
         return;
       }
       if (data.url) window.location.href = data.url;
     } catch {
-      toast.error("Une erreur réseau est survenue");
+      toast.error(t("abo_network_error"));
     } finally {
       setLoadingPlan(null);
     }
@@ -221,12 +218,12 @@ function AbonnementPageInner() {
         const res  = await fetch("/api/stripe/portal", { method: "POST" });
         const data = await res.json();
         if (!res.ok) {
-          toast.error(data.error ?? "Impossible d'accéder au portail de facturation");
+          toast.error(data.error ?? t("abo_portal_error"));
           return;
         }
         if (data.url) window.location.href = data.url;
       } catch {
-        toast.error("Une erreur réseau est survenue");
+        toast.error(t("abo_network_error"));
       }
     });
   }
@@ -236,9 +233,9 @@ function AbonnementPageInner() {
   const daysLeft       = trialEndsDate
     ? Math.max(0, Math.ceil((trialEndsDate.getTime() - Date.now()) / 86_400_000))
     : null;
-  const trialEndFmt    = formatDate(trialEndsAt);
+  const trialEndFmt    = formatDate(trialEndsAt, locale);
   const trialStartFmt  = trialEndsDate
-    ? formatDate(new Date(trialEndsDate.getTime() - 14 * 86_400_000))
+    ? formatDate(new Date(trialEndsDate.getTime() - 14 * 86_400_000), locale)
     : null;
   const trialProgress  = daysLeft !== null ? ((14 - daysLeft) / 14) * 100 : 50;
 
@@ -246,16 +243,16 @@ function AbonnementPageInner() {
   const PlanIcon = currentPlanConfig.icon;
 
   const statusLabel: Record<string, { label: string; className: string }> = {
-    TRIALING: { label: "Essai gratuit",    className: "bg-blue-50 text-blue-700 border border-blue-100" },
-    ACTIVE:   { label: "Actif",            className: "bg-emerald-50 text-emerald-700 border border-emerald-100" },
-    PAST_DUE: { label: "Paiement en retard", className: "bg-red-50 text-red-700 border border-red-100" },
-    CANCELLED:{ label: "Annulé",           className: "bg-slate-100 text-slate-600 border border-slate-200" },
+    TRIALING: { label: t("abo_status_trial"),    className: "bg-blue-50 text-blue-700 border border-blue-100" },
+    ACTIVE:   { label: t("abo_status_active"),   className: "bg-emerald-50 text-emerald-700 border border-emerald-100" },
+    PAST_DUE: { label: t("abo_status_pastdue"),  className: "bg-red-50 text-red-700 border border-red-100" },
+    CANCELLED:{ label: t("abo_status_cancelled"), className: "bg-slate-100 text-slate-600 border border-slate-200" },
   };
   const statusBadge = statusLabel[subStatut] ?? statusLabel.TRIALING;
 
   return (
     <>
-      <DashboardHeader title="Abonnement" subtitle="Gérez votre plan et votre facturation" />
+      <DashboardHeader title={t("abo_title")} subtitle={t("abo_subtitle")} />
       <div className="flex-1 p-4 sm:p-6 space-y-8 max-w-5xl w-full mx-auto">
 
         {/* ── Plan actuel ── */}
@@ -268,7 +265,7 @@ function AbonnementPageInner() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h2 className="text-lg font-bold">Plan {currentPlanConfig.label}</h2>
+                  <h2 className="text-lg font-bold">{t("abo_plan_prefix")} {currentPlanConfig.label}</h2>
                   <Badge className={cn("text-xs", statusBadge.className)}>{statusBadge.label}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -276,17 +273,17 @@ function AbonnementPageInner() {
                     <span className="flex items-center gap-1.5">
                       <AlertCircle size={13} className="text-amber-500" />
                       <span>
-                        <strong className="text-amber-600">{daysLeft} jour{daysLeft !== 1 ? "s" : ""}</strong>
-                        {" "}restants — expire le {trialEndFmt ?? "—"}
+                        <strong className="text-amber-600">{daysLeft}</strong>
+                        {" "}{t("abo_days_suffix", { date: trialEndFmt ?? "—" })}
                       </span>
                     </span>
                   )}
                   {subStatut === "ACTIVE" && periodEnd && (
-                    <span>Prochain renouvellement : <strong>{formatDate(periodEnd)}</strong></span>
+                    <span>{t("abo_next_renewal_label")} <strong>{formatDate(periodEnd, locale)}</strong></span>
                   )}
                   {subStatut === "PAST_DUE" && (
                     <span className="text-red-600 flex items-center gap-1.5">
-                      <AlertCircle size={13} /> Paiement en retard — mettez à jour votre moyen de paiement
+                      <AlertCircle size={13} /> {t("abo_past_due_msg")}
                     </span>
                   )}
                 </div>
@@ -300,7 +297,7 @@ function AbonnementPageInner() {
                     disabled={portalPending}
                   >
                     {portalPending ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
-                    Gérer mon abonnement
+                    {t("abo_manage_sub")}
                   </Button>
                 )}
                 {subStatut !== "ACTIVE" && currentPlan !== "PRO" && (
@@ -310,7 +307,7 @@ function AbonnementPageInner() {
                     disabled={loadingPlan === "PRO"}
                   >
                     {loadingPlan === "PRO" ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-                    Passer à Pro
+                    {t("abo_upgrade_pro")}
                   </Button>
                 )}
               </div>
@@ -320,8 +317,8 @@ function AbonnementPageInner() {
             {subStatut === "TRIALING" && (
               <div className="mt-4">
                 <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                  <span>Essai démarré le {trialStartFmt ?? "—"}</span>
-                  <span>Expire le {trialEndFmt ?? "—"}</span>
+                  <span>{t("abo_trial_started", { date: trialStartFmt ?? "—" })}</span>
+                  <span>{t("abo_trial_expires", { date: trialEndFmt ?? "—" })}</span>
                 </div>
                 <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
@@ -336,7 +333,7 @@ function AbonnementPageInner() {
 
         {/* ── Toggle mensuel / annuel ── */}
         <div className="flex flex-col items-center gap-3">
-          <h2 className="text-xl font-bold text-center">Choisissez votre plan</h2>
+          <h2 className="text-xl font-bold text-center">{t("abo_choose_plan")}</h2>
           <div className="flex items-center gap-1 bg-muted rounded-xl p-1">
             {(["monthly", "annual"] as const).map(b => (
               <button
@@ -347,7 +344,7 @@ function AbonnementPageInner() {
                   billing === b ? "bg-white shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {b === "monthly" ? "Mensuel" : "Annuel"}
+                {b === "monthly" ? t("abo_monthly") : t("abo_annual")}
                 {b === "annual" && (
                   <span className="ml-1.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full">-20%</span>
                 )}
@@ -369,7 +366,7 @@ function AbonnementPageInner() {
                 {isPopular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
                     <span className="bg-blue-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wide">
-                      Le plus populaire
+                      {t("abo_most_popular")}
                     </span>
                   </div>
                 )}
@@ -392,7 +389,7 @@ function AbonnementPageInner() {
 
                     {/* Prix */}
                     <div className="mb-4">
-                      {plan.price === "Gratuit" || plan.price === "Sur mesure" ? (
+                      {plan.fixedPrice ? (
                         <>
                           <p className="text-2xl font-bold">{plan.price}</p>
                           <p className="text-xs text-muted-foreground">{plan.period}</p>
@@ -402,13 +399,13 @@ function AbonnementPageInner() {
                           <div className="flex items-baseline gap-1">
                             <span className="text-2xl font-bold">
                               {billing === "annual"
-                                ? Math.round(parseInt(plan.price.replace(/\s/g, "")) * 0.8).toLocaleString("fr-FR")
-                                : parseInt(plan.price.replace(/\s/g, "")).toLocaleString("fr-FR")}
+                                ? Math.round(parseInt(plan.price.replace(/\s/g, "")) * 0.8).toLocaleString(locale)
+                                : parseInt(plan.price.replace(/\s/g, "")).toLocaleString(locale)}
                             </span>
                             <span className="text-sm text-muted-foreground">FCFA</span>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {billing === "annual" ? "/ mois, facturé annuellement" : plan.period}
+                            {billing === "annual" ? t("abo_billed_annually") : plan.period}
                           </p>
                         </>
                       )}
@@ -444,7 +441,7 @@ function AbonnementPageInner() {
                       {isLoading ? (
                         <Loader2 size={13} className="animate-spin" />
                       ) : isCurrent ? (
-                        "Plan actuel"
+                        t("abo_cta_current")
                       ) : (
                         <>{plan.cta} <ArrowRight size={13} /></>
                       )}
@@ -459,8 +456,8 @@ function AbonnementPageInner() {
         {/* ── Add-ons ── */}
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <h3 className="text-base font-semibold">Add-ons disponibles</h3>
-            <Badge className="bg-violet-50 text-violet-700 border border-violet-100 text-xs">Disponibles sur tous les plans</Badge>
+            <h3 className="text-base font-semibold">{t("abo_addons_title")}</h3>
+            <Badge className="bg-violet-50 text-violet-700 border border-violet-100 text-xs">{t("abo_addons_badge")}</Badge>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {ADDONS.map(({ icon: Icon, label, desc, price }) => (
@@ -476,7 +473,7 @@ function AbonnementPageInner() {
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     <span className="text-xs font-bold text-violet-700 whitespace-nowrap">{price}</span>
                     <Button size="sm" variant="outline" className="text-xs h-6 px-2 gap-1">
-                      Ajouter <ExternalLink size={10} />
+                      {t("abo_add_btn")} <ExternalLink size={10} />
                     </Button>
                   </div>
                 </CardContent>
@@ -489,19 +486,19 @@ function AbonnementPageInner() {
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Receipt size={16} className="text-blue-600" /> Facturation
+              <Receipt size={16} className="text-blue-600" /> {t("abo_billing_title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 {
-                  label: "Prochain paiement",
-                  value: subStatut === "ACTIVE" && periodEnd ? formatDate(periodEnd) ?? "—" : "—",
-                  sub:   subStatut === "TRIALING" ? "Essai gratuit en cours" : subStatut === "ACTIVE" ? "Renouvellement automatique" : "—",
+                  label: t("abo_next_payment_label"),
+                  value: subStatut === "ACTIVE" && periodEnd ? formatDate(periodEnd, locale) ?? "—" : "—",
+                  sub:   subStatut === "TRIALING" ? t("abo_trial_ongoing") : subStatut === "ACTIVE" ? t("abo_auto_renewal") : "—",
                 },
-                { label: "Mode de paiement",   value: hasStripeId ? "Configuré" : "Non configuré",  sub: hasStripeId ? "Gérez via le portail Stripe" : "Ajoutez une carte bancaire" },
-                { label: "Historique",          value: "0 facture",      sub: "Aucun paiement effectué" },
+                { label: t("abo_payment_method_label"), value: hasStripeId ? t("abo_configured") : t("abo_not_configured"), sub: hasStripeId ? t("abo_manage_via_portal") : t("abo_add_card") },
+                { label: t("abo_history_label"), value: t("abo_zero_invoice"), sub: t("abo_no_payment") },
               ].map(({ label, value, sub }) => (
                 <div key={label} className="p-4 rounded-xl bg-muted/40 space-y-1">
                   <p className="text-xs text-muted-foreground">{label}</p>
@@ -515,8 +512,8 @@ function AbonnementPageInner() {
               <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border">
                 <CreditCard size={18} className="text-muted-foreground flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">Gérer votre facturation</p>
-                  <p className="text-xs text-muted-foreground">Consultez vos factures, modifiez votre moyen de paiement via le portail Stripe.</p>
+                  <p className="text-sm font-medium">{t("abo_manage_billing_title")}</p>
+                  <p className="text-xs text-muted-foreground">{t("abo_manage_billing_desc")}</p>
                 </div>
                 <Button
                   size="sm"
@@ -526,15 +523,15 @@ function AbonnementPageInner() {
                   disabled={portalPending}
                 >
                   {portalPending ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
-                  Portail Stripe
+                  {t("abo_stripe_portal_btn")}
                 </Button>
               </div>
             ) : (
               <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border">
                 <CreditCard size={18} className="text-muted-foreground flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">Ajouter un moyen de paiement</p>
-                  <p className="text-xs text-muted-foreground">Carte Visa, Mastercard · Orange Money · Wave · MTN MoMo</p>
+                  <p className="text-sm font-medium">{t("abo_add_payment_title")}</p>
+                  <p className="text-xs text-muted-foreground">{t("abo_add_payment_desc")}</p>
                 </div>
                 <Button
                   size="sm"
@@ -544,7 +541,7 @@ function AbonnementPageInner() {
                   disabled={loadingPlan === "PRO"}
                 >
                   {loadingPlan === "PRO" ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
-                  Configurer
+                  {t("abo_configure_btn")}
                 </Button>
               </div>
             )}
@@ -552,12 +549,12 @@ function AbonnementPageInner() {
             {/* Empty state factures */}
             <div className="rounded-xl border border-border overflow-hidden">
               <div className="px-4 py-3 bg-muted/30 border-b border-border">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Historique des factures</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("abo_invoice_history_label")}</p>
               </div>
               <div className="px-4 py-8 text-center">
                 <Receipt size={28} className="mx-auto text-muted-foreground/30 mb-2" />
-                <p className="text-sm text-muted-foreground">Aucune facture pour le moment</p>
-                <p className="text-xs text-muted-foreground mt-1">Vos factures apparaîtront ici après votre premier paiement</p>
+                <p className="text-sm text-muted-foreground">{t("abo_no_invoice")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("abo_no_invoice_sub")}</p>
               </div>
             </div>
           </CardContent>
@@ -568,20 +565,19 @@ function AbonnementPageInner() {
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Gift size={16} className="text-blue-600" />
-              Programme de parrainage
+              {t("abo_referral_title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Partagez votre lien avec d&apos;autres opérateurs. Une récompense vous sera attribuée
-              dès qu&apos;un filleul souscrit à un abonnement payant.
+              {t("abo_referral_desc")}
             </p>
             <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
               <p className="flex-1 text-xs font-mono text-muted-foreground truncate">
-                {referralLink || "Chargement…"}
+                {referralLink || t("rec_loading")}
               </p>
               <Button size="sm" variant="outline" className="gap-1.5 flex-shrink-0" onClick={copyReferralLink} disabled={!referralLink}>
-                {refCopied ? <><Check size={13} /> Copié</> : <><Copy size={13} /> Copier</>}
+                {refCopied ? <><Check size={13} /> {t("abo_copied")}</> : <><Copy size={13} /> {t("abo_copy")}</>}
               </Button>
             </div>
 
@@ -589,7 +585,7 @@ function AbonnementPageInner() {
               <div className="rounded-xl border border-border overflow-hidden">
                 <div className="px-4 py-2.5 bg-muted/30 border-b border-border">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {referrals.length} filleul{referrals.length > 1 ? "s" : ""}
+                    {referrals.length} {t("abo_referrals_count")}
                   </p>
                 </div>
                 <div className="divide-y divide-border">
@@ -600,7 +596,7 @@ function AbonnementPageInner() {
                         variant="outline"
                         className={cn("text-xs", r.statut === "REWARDED" ? "text-emerald-600 border-emerald-200" : "text-amber-600 border-amber-200")}
                       >
-                        {r.statut === "REWARDED" ? "Récompensé" : "En attente"}
+                        {r.statut === "REWARDED" ? t("abo_referral_rewarded") : t("abo_referral_pending")}
                       </Badge>
                     </div>
                   ))}
@@ -617,11 +613,11 @@ function AbonnementPageInner() {
               <Headphones size={18} className="text-blue-600" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-semibold">Besoin d&apos;aide pour choisir votre plan ?</p>
-              <p className="text-xs text-muted-foreground">Notre équipe est disponible pour répondre à vos questions et vous aider à choisir la formule adaptée.</p>
+              <p className="text-sm font-semibold">{t("abo_support_title")}</p>
+              <p className="text-xs text-muted-foreground">{t("abo_support_desc")}</p>
             </div>
             <Button size="sm" variant="outline" className="gap-1.5 flex-shrink-0 bg-white">
-              <Lock size={12} /> Contacter le support
+              <Lock size={12} /> {t("abo_contact_support")}
             </Button>
           </CardContent>
         </Card>
