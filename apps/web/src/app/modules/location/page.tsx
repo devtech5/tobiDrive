@@ -6,6 +6,7 @@ import {
   MapPin, ArrowRight, CheckCircle2, ChevronDown, Calendar,
   FileText, CreditCard, Clock, Shield, Star, Car, Check,
 } from "lucide-react";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 
 // ─── Demo Location ─────────────────────────────────────────────────────────────
 
@@ -15,26 +16,27 @@ const DEMO_CARS = [
 ];
 
 function DemoLocation() {
+  const { t } = useLang();
   const [step, setStep]   = useState(1);
   const [carId, setCarId] = useState("rav4");
   const car   = DEMO_CARS.find(c => c.id === carId)!;
   const duree = 3;
   const total = car.prixJour * duree;
 
-  const steps = ["Véhicule & Dates", "Conducteur", "Confirmation"];
+  const steps = [t("mkl_demo_step_vehicle_dates"), t("mkl_demo_step_driver"), t("mkv_demo_step_confirm")];
 
   return (
     <section className="py-20 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-10">
-          <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">Démo interactive</span>
-          <h2 className="text-3xl font-bold text-gray-900 mt-2">Essayez le widget Location</h2>
-          <p className="text-gray-500 mt-2 text-sm">Expérience identique à ce que verront vos clients sur votre site.</p>
+          <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">{t("mkv_demo_label")}</span>
+          <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkl_demo_title")}</h2>
+          <p className="text-gray-500 mt-2 text-sm">{t("mkv_demo_sub")}</p>
         </div>
 
         <div className="max-w-md mx-auto">
           <div className="bg-violet-600 text-white text-xs font-bold text-center py-2 rounded-t-2xl tracking-widest">
-            DÉMO — DONNÉES FICTIVES
+            {t("mkv_demo_badge")}
           </div>
 
           <div className="bg-white border border-violet-200 border-t-0 rounded-b-2xl shadow-2xl overflow-hidden">
@@ -62,7 +64,7 @@ function DemoLocation() {
               {/* Step 1 — Véhicule & Dates */}
               {step === 1 && (
                 <div className="space-y-4">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Choisissez votre véhicule</p>
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("mkl_demo_choose_vehicle")}</p>
                   <div className="space-y-2">
                     {DEMO_CARS.map(c => (
                       <button
@@ -80,11 +82,11 @@ function DemoLocation() {
                           </div>
                           <div>
                             <p className="font-semibold text-gray-900 text-sm">{c.nom}</p>
-                            <p className="text-xs text-gray-400">{c.places} places · {c.prixJour.toLocaleString()} XOF/jour</p>
+                            <p className="text-xs text-gray-400">{c.places} {t("mkl_demo_places_suffix")} · {c.prixJour.toLocaleString()} XOF/jour</p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs text-gray-400">Caution</p>
+                          <p className="text-xs text-gray-400">{t("mkl_demo_deposit_label")}</p>
                           <p className="text-sm font-bold text-gray-700">{c.caution.toLocaleString()}</p>
                         </div>
                       </button>
@@ -92,25 +94,25 @@ function DemoLocation() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Dates</p>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("mkl_demo_dates_section")}</p>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                        <p className="text-xs text-gray-400">Prise en charge</p>
+                        <p className="text-xs text-gray-400">{t("mkl_demo_pickup")}</p>
                         <p className="text-sm font-medium text-gray-800 mt-0.5">Lun 30 Juin · 09:00</p>
                       </div>
                       <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                        <p className="text-xs text-gray-400">Restitution</p>
+                        <p className="text-xs text-gray-400">{t("mkl_demo_return")}</p>
                         <p className="text-sm font-medium text-gray-800 mt-0.5">Jeu 3 Juil · 09:00</p>
                       </div>
                     </div>
                     <div className="bg-violet-50 border border-violet-100 rounded-xl px-4 py-3 flex justify-between items-center">
-                      <span className="text-sm text-violet-700 font-medium">Durée : {duree} jours</span>
+                      <span className="text-sm text-violet-700 font-medium">{t("mkl_demo_duration_prefix")} {duree} {t("mkl_demo_duration_days")}</span>
                       <span className="font-bold text-violet-800">{total.toLocaleString()} XOF</span>
                     </div>
                   </div>
 
                   <button onClick={() => setStep(2)} className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
-                    Continuer →
+                    {t("mkv_demo_continue")}
                   </button>
                 </div>
               )}
@@ -118,28 +120,28 @@ function DemoLocation() {
               {/* Step 2 — Conducteur */}
               {step === 2 && (
                 <div className="space-y-4">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Informations conducteur</p>
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("mkl_demo_driver_info")}</p>
                   <div className="grid grid-cols-2 gap-3">
-                    {[["Prénom", "Aminata"], ["Nom", "Diallo"]].map(([label, val]) => (
+                    {[[t("lbl_firstname"), "Aminata"], [t("lbl_lastname"), "Diallo"]].map(([label, val]) => (
                       <div key={label} className="space-y-1">
                         <label className="text-xs font-medium text-gray-500">{label}</label>
                         <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700">{val}</div>
                       </div>
                     ))}
                   </div>
-                  {[["Téléphone", "+225 05 98 76 54"], ["Email", "aminata@gmail.com"], ["N° Permis", "CI-2019-456789"]].map(([label, val]) => (
+                  {[[t("lbl_phone"), "+225 05 98 76 54"], [t("lbl_email"), "aminata@gmail.com"], [t("mkl_demo_license_label"), "CI-2019-456789"]].map(([label, val]) => (
                     <div key={label} className="space-y-1">
                       <label className="text-xs font-medium text-gray-500">{label}</label>
                       <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700">{val}</div>
                     </div>
                   ))}
                   <div className="bg-gray-50 rounded-xl p-3 text-sm flex justify-between">
-                    <span className="text-gray-600">{car.nom} · {duree} jours</span>
+                    <span className="text-gray-600">{car.nom} · {duree} {t("mkl_demo_duration_days")}</span>
                     <span className="font-bold text-gray-900">{total.toLocaleString()} XOF</span>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm hover:bg-gray-50">← Retour</button>
-                    <button onClick={() => setStep(3)} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm">Confirmer →</button>
+                    <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm hover:bg-gray-50">{t("mkv_demo_back")}</button>
+                    <button onClick={() => setStep(3)} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm">{t("mkv_demo_confirm_btn")}</button>
                   </div>
                 </div>
               )}
@@ -151,16 +153,16 @@ function DemoLocation() {
                     <Check size={32} className="text-emerald-600" strokeWidth={3} />
                   </div>
                   <div>
-                    <p className="text-xl font-bold text-gray-900">Location confirmée !</p>
-                    <p className="text-sm text-gray-500 mt-1">{car.nom} · {duree} jours · {total.toLocaleString()} XOF</p>
+                    <p className="text-xl font-bold text-gray-900">{t("mkl_demo_confirmed_title")}</p>
+                    <p className="text-sm text-gray-500 mt-1">{car.nom} · {duree} {t("mkl_demo_duration_days")} · {total.toLocaleString()} XOF</p>
                   </div>
                   <div className="w-full bg-gray-50 rounded-xl p-4 text-sm space-y-2 text-left">
-                    <div className="flex items-center gap-2 text-gray-600"><span>📄</span> Contrat de location envoyé par email</div>
-                    <div className="flex items-center gap-2 text-gray-600"><span>💳</span> Caution de {car.caution.toLocaleString()} XOF bloquée sur votre carte</div>
-                    <div className="flex items-center gap-2 text-gray-600"><span>📱</span> SMS de confirmation envoyé</div>
+                    <div className="flex items-center gap-2 text-gray-600"><span>📄</span> {t("mkl_demo_contract_sent")}</div>
+                    <div className="flex items-center gap-2 text-gray-600"><span>💳</span> {t("mkl_demo_deposit_blocked_card", { amount: car.caution.toLocaleString() })}</div>
+                    <div className="flex items-center gap-2 text-gray-600"><span>📱</span> {t("mkl_demo_sms_confirm")}</div>
                   </div>
                   <button onClick={() => { setStep(1); setCarId("rav4"); }} className="w-full border border-violet-200 text-violet-600 font-semibold py-3 rounded-xl text-sm hover:bg-violet-50 transition-colors">
-                    Nouvelle location
+                    {t("mkl_demo_new_rental")}
                   </button>
                 </div>
               )}
@@ -169,8 +171,8 @@ function DemoLocation() {
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            Votre widget sera personnalisé à vos couleurs et intégré en 2 lignes de code.{" "}
-            <Link href="/sign-up" className="text-violet-600 font-medium hover:underline">Créer mon compte →</Link>
+            {t("mkv_demo_footer_prefix")}{" "}
+            <Link href="/sign-up" className="text-violet-600 font-medium hover:underline">{t("mkv_demo_footer_cta")}</Link>
           </p>
         </div>
       </div>
@@ -178,22 +180,26 @@ function DemoLocation() {
   );
 }
 
-const FEATURES = [
-  { title: "Calendrier de disponibilité", desc: "Visualisez les disponibilités par véhicule. Blocage manuel des créneaux (maintenance, congés, réservation privée)." },
-  { title: "Tarification flexible", desc: "Prix au jour, à la semaine, au mois. Supplément pour km dépassés. Chaque véhicule a ses propres tarifs." },
-  { title: "Gestion des cautions Stripe", desc: "Caution bloquée à la réservation, libérée automatiquement au retour. Aucun risque d'impayé." },
-  { title: "Contrat PDF automatique", desc: "Contrat de location généré et envoyé par email à chaque réservation. Personnalisé avec vos mentions légales." },
-  { title: "État des lieux", desc: "Photos départ et retour horodatées. Comparaison avant/après pour gérer les litiges sereinement." },
-  { title: "Widget de réservation", desc: "Sélection véhicule, dates, lieu de prise en charge et de restitution. Durée et tarif calculés automatiquement." },
-];
+function getFeatures(t: (key: TKey) => string) {
+  return [
+    { title: t("mkl_feat1_title"), desc: t("mkl_feat1_desc") },
+    { title: t("mkl_feat2_title"), desc: t("mkl_feat2_desc") },
+    { title: t("mkl_feat3_title"), desc: t("mkl_feat3_desc") },
+    { title: t("mkl_feat4_title"), desc: t("mkl_feat4_desc") },
+    { title: t("mkl_feat5_title"), desc: t("mkl_feat5_desc") },
+    { title: t("mkl_feat6_title"), desc: t("mkl_feat6_desc") },
+  ];
+}
 
-const FAQ = [
-  { q: "Comment fonctionne la caution ?", a: "La caution est préautorisée sur la carte du client via Stripe à la réservation, puis libérée automatiquement au retour du véhicule." },
-  { q: "Puis-je bloquer un véhicule sur certaines dates ?", a: "Oui, depuis le calendrier de disponibilité vous pouvez bloquer n'importe quel créneau (maintenance, usage personnel, etc.)." },
-  { q: "Le contrat est-il personnalisable ?", a: "Oui, vous pouvez ajouter vos mentions légales, conditions générales et logo dans les paramètres du module." },
-  { q: "Puis-je proposer plusieurs lieux de restitution ?", a: "Oui. Le client peut restituer le véhicule à un endroit différent du lieu de prise en charge (avec supplément si souhaité)." },
-  { q: "Combien de véhicules puis-je gérer ?", a: "Jusqu'à 10 en plan Particulier, illimités en Entreprise — tous types de véhicules (voitures, motos, utilitaires)." },
-];
+function getFaq(t: (key: TKey) => string) {
+  return [
+    { q: t("mkl_faq_q1"), a: t("mkl_faq_a1") },
+    { q: t("mkl_faq_q2"), a: t("mkl_faq_a2") },
+    { q: t("mkl_faq_q3"), a: t("mkl_faq_a3") },
+    { q: t("mkl_faq_q4"), a: t("mkl_faq_a4") },
+    { q: t("mkl_faq_q5"), a: t("mkl_faq_a5") },
+  ];
+}
 
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
@@ -209,6 +215,9 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function LocationModulePage() {
+  const { t } = useLang();
+  const FEATURES = getFeatures(t);
+  const FAQ = getFaq(t);
   return (
     <div className="min-h-screen bg-white font-sans">
 
@@ -223,12 +232,12 @@ export default function LocationModulePage() {
           </Link>
           <div className="hidden md:flex items-center gap-5 text-sm font-medium text-gray-500">
             <Link href="/modules/vtc" className="hover:text-gray-900 transition-colors">VTC</Link>
-            <Link href="/modules/livraison" className="hover:text-gray-900 transition-colors">Livraison</Link>
-            <Link href="/#tarifs" className="hover:text-gray-900 transition-colors">Pack Tout-en-un</Link>
+            <Link href="/modules/livraison" className="hover:text-gray-900 transition-colors">{t("nav_delivery_group")}</Link>
+            <Link href="/#tarifs" className="hover:text-gray-900 transition-colors">{t("mkv_nav_bundle")}</Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-1.5">Se connecter</Link>
-            <Link href="/sign-up" className="text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl transition-colors">Démarrer</Link>
+            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-1.5">{t("mk_nav_signin")}</Link>
+            <Link href="/sign-up" className="text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl transition-colors">{t("mkv_nav_start")}</Link>
           </div>
         </div>
       </nav>
@@ -240,21 +249,21 @@ export default function LocationModulePage() {
         </div>
         <div className="max-w-4xl mx-auto text-center space-y-6 relative">
           <div className="inline-flex items-center gap-2 bg-violet-500/20 border border-violet-400/30 rounded-full px-4 py-1.5 text-sm text-violet-300 font-medium">
-            <MapPin size={13} /> Module Location de Véhicules
+            <MapPin size={13} /> {t("mkl_hero_badge")}
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight">
-            Gérez votre flotte de location<br />
-            <span className="text-violet-400">en toute simplicité</span>
+            {t("mkl_hero_title_l1")}<br />
+            <span className="text-violet-400">{t("mkl_hero_title_l2")}</span>
           </h1>
           <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            Calendrier de disponibilité, cautions Stripe automatiques, contrats PDF générés à chaque réservation. Votre agence de location en ligne en quelques minutes.
+            {t("mkl_hero_desc")}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link href="/sign-up" className="inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold px-7 py-3.5 rounded-xl transition-colors text-base shadow-lg shadow-violet-600/25">
-              Démarrer avec le module Location <ArrowRight size={16} />
+              {t("mkl_hero_cta1")} <ArrowRight size={16} />
             </Link>
             <Link href="/#tarifs" className="inline-flex items-center justify-center gap-2 border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white font-medium px-7 py-3.5 rounded-xl transition-colors text-base">
-              Voir le pack Tout-en-un
+              {t("mkv_hero_cta2")}
             </Link>
           </div>
         </div>
@@ -264,11 +273,11 @@ export default function LocationModulePage() {
       <section className="py-20 px-4 sm:px-6 bg-gray-50">
         <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
-            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">Aperçu du widget</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2 mb-4">Réservation de location en ligne</h2>
-            <p className="text-gray-500 leading-relaxed mb-6">Vos clients choisissent le véhicule, les dates et le lieu de prise en charge. Le tarif est calculé automatiquement selon la durée.</p>
+            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">{t("mkl_mock_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2 mb-4">{t("mkl_mock_title")}</h2>
+            <p className="text-gray-500 leading-relaxed mb-6">{t("mkl_mock_desc")}</p>
             <ul className="space-y-3">
-              {["Sélection véhicule avec photos", "Dates & heures de prise en charge / restitution", "Tarif calculé en temps réel (jours × prix/jour)", "Lieu différent de restitution possible", "Caution indiquée clairement au client"].map(f => (
+              {[t("mkl_mock_f1"), t("mkl_mock_f2"), t("mkl_mock_f3"), t("mkl_mock_f4"), t("mkl_mock_f5")].map(f => (
                 <li key={f} className="flex items-center gap-2.5 text-sm text-gray-700">
                   <CheckCircle2 size={16} className="text-violet-600 flex-shrink-0" /> {f}
                 </li>
@@ -286,7 +295,7 @@ export default function LocationModulePage() {
               <div className="flex-1 bg-slate-800 rounded-lg px-3 py-1 text-xs text-slate-400 text-center">votresite.com</div>
             </div>
             <div className="p-6 space-y-4">
-              <h3 className="font-bold text-gray-900">Louer un véhicule</h3>
+              <h3 className="font-bold text-gray-900">{t("mkl_mock_form_title")}</h3>
 
               {/* Vehicle card */}
               <div className="border-2 border-violet-600 rounded-2xl p-4 bg-violet-50/30">
@@ -297,18 +306,18 @@ export default function LocationModulePage() {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-900 text-sm">Toyota RAV4</p>
-                      <p className="text-xs text-gray-500">5 places · Climatisé · Auto</p>
+                      <p className="text-xs text-gray-500">{t("mkl_mock_car_specs")}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-gray-900 text-sm">25 000 XOF</p>
-                    <p className="text-xs text-gray-400">/jour</p>
+                    <p className="text-xs text-gray-400">{t("mkl_mock_per_day")}</p>
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                {[["Prise en charge", "Lun 30 Juin, 09:00"], ["Restitution", "Jeu 3 Juil, 09:00"]].map(([label, val]) => (
+                {[[t("mkl_mock_pickup_label"), "Lun 30 Juin, 09:00"], [t("mkl_mock_return_label"), "Jeu 3 Juil, 09:00"]].map(([label, val]) => (
                   <div key={label} className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-200">
                     <span className="text-xs text-gray-400">{label}</span>
                     <p className="text-sm text-gray-700 font-medium mt-0.5">{val}</p>
@@ -317,8 +326,8 @@ export default function LocationModulePage() {
               </div>
 
               <div className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-200">
-                <span className="text-xs text-gray-400">Lieu de prise en charge</span>
-                <p className="text-sm text-gray-700 font-medium mt-0.5">Plateau, Abidjan</p>
+                <span className="text-xs text-gray-400">{t("mkl_mock_pickup_place_label")}</span>
+                <p className="text-sm text-gray-700 font-medium mt-0.5">{t("mkl_mock_pickup_place")}</p>
               </div>
 
               <div className="bg-violet-50 rounded-xl p-3 border border-violet-100">
@@ -327,13 +336,13 @@ export default function LocationModulePage() {
                   <span className="font-bold text-gray-900">75 000 XOF</span>
                 </div>
                 <div className="flex justify-between text-xs text-gray-400 mt-1">
-                  <span>Caution bloquée</span>
+                  <span>{t("mkl_mock_deposit_blocked")}</span>
                   <span>150 000 XOF</span>
                 </div>
               </div>
 
               <button className="w-full bg-violet-600 text-white font-semibold py-3 rounded-xl text-sm">
-                Réserver maintenant →
+                {t("mkl_mock_reserve_btn")}
               </button>
             </div>
           </div>
@@ -346,8 +355,8 @@ export default function LocationModulePage() {
       <section className="py-20 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">Fonctionnalités</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">Tout pour gérer votre agence de location</h2>
+            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">{t("mkv_features_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkl_features_title")}</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map(f => (
@@ -364,10 +373,10 @@ export default function LocationModulePage() {
       <section className="py-10 px-4 bg-violet-600 text-white">
         <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { icon: Calendar, label: "Calendrier en temps réel" },
-            { icon: CreditCard, label: "Cautions Stripe automatiques" },
-            { icon: FileText, label: "Contrats PDF générés" },
-            { icon: Shield, label: "Zéro risque d'impayé" },
+            { icon: Calendar, label: t("mkl_ben1") },
+            { icon: CreditCard, label: t("mkl_ben2") },
+            { icon: FileText, label: t("mkl_ben3") },
+            { icon: Shield, label: t("mkl_ben4") },
           ].map(b => (
             <div key={b.label} className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3">
               <b.icon size={15} className="text-violet-200 flex-shrink-0" />
@@ -385,13 +394,13 @@ export default function LocationModulePage() {
               {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={16} className="text-amber-400 fill-amber-400" />)}
             </div>
             <p className="text-gray-600 leading-relaxed text-lg italic">
-              &ldquo;Le module location est parfait pour notre flotte de 15 véhicules. Le calendrier et la gestion des cautions Stripe nous font économiser des heures chaque semaine.&rdquo;
+              &ldquo;{t("mkl_testi_text")}&rdquo;
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <div className="w-10 h-10 rounded-full bg-violet-600 flex items-center justify-center text-white text-sm font-bold">AD</div>
               <div className="text-left">
                 <p className="font-semibold text-gray-900 text-sm">Aminata Diallo</p>
-                <p className="text-xs text-gray-400">Directrice — Auto Prestige Location, Dakar</p>
+                <p className="text-xs text-gray-400">{t("mkl_testi_role")}</p>
               </div>
             </div>
           </div>
@@ -402,23 +411,23 @@ export default function LocationModulePage() {
       <section className="py-20 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
-            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">Tarifs — Module Location</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">Choisissez votre profil</h2>
-            <p className="text-gray-500 mt-2 text-sm">Tarif communiqué à l&apos;inscription selon votre configuration</p>
+            <span className="text-xs font-semibold text-violet-600 uppercase tracking-widest">{t("mkl_pricing_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkv_pricing_title")}</h2>
+            <p className="text-gray-500 mt-2 text-sm">{t("mkv_pricing_sub")}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {[
               {
-                plan: "Particulier Location",
-                desc: "Propriétaires & petites agences",
+                plan: t("mkl_plan_particular_title"),
+                desc: t("mkl_plan_particular_desc"),
                 highlight: false,
-                features: ["Jusqu'à 10 véhicules", "Calendrier de disponibilité", "Widget de réservation", "Cautions Stripe incluses", "Contrats PDF automatiques", "Support 48h"],
+                features: [t("mkl_plan_particular_f1"), t("mkl_plan_particular_f2"), t("mkl_plan_particular_f3"), t("mkl_plan_particular_f4"), t("mkl_plan_particular_f5"), t("mkl_plan_particular_f6")],
               },
               {
-                plan: "Entreprise Location",
-                desc: "Agences & flottes professionnelles",
+                plan: t("mkl_plan_enterprise_title"),
+                desc: t("mkl_plan_enterprise_desc"),
                 highlight: true,
-                features: ["Véhicules illimités", "Superviseurs inclus", "Widgets illimités", "Rapports avancés", "Facturation B2B + Export CSV", "Support prioritaire 24h"],
+                features: [t("mkl_plan_enterprise_f1"), t("mkl_plan_enterprise_f2"), t("mkl_plan_enterprise_f3"), t("mkl_plan_enterprise_f4"), t("mkl_plan_enterprise_f5"), t("mkl_plan_enterprise_f6")],
               },
             ].map(p => (
               <div key={p.plan} className={`rounded-2xl p-6 space-y-5 ${p.highlight ? "bg-violet-600 text-white shadow-xl shadow-violet-600/25" : "bg-white border border-gray-100 shadow-sm"}`}>
@@ -435,14 +444,14 @@ export default function LocationModulePage() {
                   ))}
                 </ul>
                 <Link href="/sign-up" className={`block text-center font-semibold py-3 rounded-xl transition-colors text-sm ${p.highlight ? "bg-white text-violet-600 hover:bg-violet-50" : "bg-violet-600 text-white hover:bg-violet-700"}`}>
-                  Démarrer
+                  {t("mkv_plan_start")}
                 </Link>
               </div>
             ))}
           </div>
           <div className="mt-6 p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl text-center">
-            <p className="text-sm font-semibold text-amber-800">Vous avez aussi besoin de VTC ou de Livraison ?</p>
-            <p className="text-xs text-amber-600 mt-1">Découvrez le <Link href="/#tarifs" className="font-bold underline">Pack Tout-en-un</Link> — tous les modules à prix réduit.</p>
+            <p className="text-sm font-semibold text-amber-800">{t("mkl_cross_sell_title")}</p>
+            <p className="text-xs text-amber-600 mt-1">{t("mkv_cross_sell_prefix")} <Link href="/#tarifs" className="font-bold underline">{t("mk_price_bundle_title")}</Link> {t("mkv_cross_sell_suffix")}</p>
           </div>
         </div>
       </section>
@@ -450,7 +459,7 @@ export default function LocationModulePage() {
       {/* FAQ */}
       <section className="py-16 px-4 sm:px-6 bg-gray-50">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">Questions fréquentes — Location</h2>
+          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">{t("mkl_faq_title")}</h2>
           <div className="space-y-3">
             {FAQ.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
@@ -459,12 +468,12 @@ export default function LocationModulePage() {
 
       {/* CTA */}
       <section className="py-20 px-4 bg-slate-950 text-white text-center space-y-5">
-        <h2 className="text-3xl sm:text-4xl font-bold">Lancez votre agence de location en ligne</h2>
-        <p className="text-slate-400 max-w-lg mx-auto">Widget de réservation, calendrier, cautions et contrats PDF — tout inclus dans le module Location.</p>
+        <h2 className="text-3xl sm:text-4xl font-bold">{t("mkl_cta_title")}</h2>
+        <p className="text-slate-400 max-w-lg mx-auto">{t("mkl_cta_desc")}</p>
         <Link href="/sign-up" className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold px-8 py-4 rounded-xl transition-colors shadow-lg shadow-violet-600/25">
-          Créer mon compte <ArrowRight size={16} />
+          {t("mk_cta_btn")} <ArrowRight size={16} />
         </Link>
-        <p className="text-xs text-slate-500">Tarif selon votre profil · Accès immédiat</p>
+        <p className="text-xs text-slate-500">{t("mkv_cta_footer")}</p>
       </section>
 
       {/* Footer */}
@@ -475,11 +484,11 @@ export default function LocationModulePage() {
             <span className="font-semibold text-white">Tobi Drive</span>
           </Link>
           <div className="flex gap-4">
-            <Link href="/modules/vtc" className="hover:text-slate-300">Module VTC</Link>
-            <Link href="/modules/livraison" className="hover:text-slate-300">Module Livraison</Link>
-            <Link href="/#tarifs" className="hover:text-slate-300">Pack Tout-en-un</Link>
+            <Link href="/modules/vtc" className="hover:text-slate-300">{t("mkl_footer_vtc")}</Link>
+            <Link href="/modules/livraison" className="hover:text-slate-300">{t("mkl_footer_liv")}</Link>
+            <Link href="/#tarifs" className="hover:text-slate-300">{t("mkv_nav_bundle")}</Link>
           </div>
-          <p>© 2026 Tobi Drive.</p>
+          <p>{t("mkv_footer_copyright")}</p>
         </div>
       </footer>
     </div>
