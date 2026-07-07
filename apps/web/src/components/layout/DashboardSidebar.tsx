@@ -103,12 +103,12 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
     },
     {
       id: "location",
-      label: "Location",
+      label: t("nav_location_group"),
       accent: "bg-violet-500",
       items: [
-        { href: "/dashboard/location/vehicules",    label: "Véhicules",       icon: Car },
-        { href: "/dashboard/location/calendrier",   label: "Calendrier",      icon: Calendar },
-        { href: "/dashboard/location/reservations", label: "Réservations",    icon: Key },
+        { href: "/dashboard/location/vehicules",    label: t("nav_loc_vehicles"),     icon: Car },
+        { href: "/dashboard/location/calendrier",   label: t("nav_loc_calendar"),     icon: Calendar },
+        { href: "/dashboard/location/reservations", label: t("nav_loc_reservations"), icon: Key },
       ],
     },
     {
