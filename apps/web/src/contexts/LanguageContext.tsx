@@ -1242,6 +1242,18 @@ const T = {
     chf_today: "Aujourd'hui", chf_history: "Historique",
     chf_no_bookings_today: "Aucune course aujourd'hui",
     chf_no_bookings_hint: "Votre opérateur vous assignera des courses prochainement.",
+
+    // ── Suivi public (track) ──
+    trk_not_found_title: "Lien de tracking introuvable",
+    trk_not_found_desc: "Ce lien est invalide ou a expiré.",
+    trk_loading: "Chargement...",
+    trk_completed_title: "Course terminée",
+    trk_completed_thanks: "Merci {name} — bonne suite à vous !",
+    trk_waiting_driver: "En attente du chauffeur...",
+    trk_waiting_desc: "La carte s'affichera dès que le chauffeur sera en route.",
+    trk_driver_fallback: "Chauffeur assigné",
+    trk_driver_marker_fallback: "Chauffeur",
+    trk_en_route: "En route",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -2454,6 +2466,18 @@ const T = {
     chf_today: "Today", chf_history: "History",
     chf_no_bookings_today: "No trips today",
     chf_no_bookings_hint: "Your operator will assign you trips soon.",
+
+    // ── Public tracking ──
+    trk_not_found_title: "Tracking link not found",
+    trk_not_found_desc: "This link is invalid or has expired.",
+    trk_loading: "Loading...",
+    trk_completed_title: "Trip completed",
+    trk_completed_thanks: "Thank you {name} — have a great day!",
+    trk_waiting_driver: "Waiting for driver...",
+    trk_waiting_desc: "The map will appear as soon as the driver is on the way.",
+    trk_driver_fallback: "Assigned driver",
+    trk_driver_marker_fallback: "Driver",
+    trk_en_route: "On the way",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -3666,6 +3690,18 @@ const T = {
     chf_today: "Hoy", chf_history: "Historial",
     chf_no_bookings_today: "Ningún viaje hoy",
     chf_no_bookings_hint: "Su operador le asignará viajes próximamente.",
+
+    // ── Seguimiento público ──
+    trk_not_found_title: "Enlace de seguimiento no encontrado",
+    trk_not_found_desc: "Este enlace no es válido o ha caducado.",
+    trk_loading: "Cargando...",
+    trk_completed_title: "Viaje terminado",
+    trk_completed_thanks: "Gracias {name} — ¡que tenga un buen día!",
+    trk_waiting_driver: "Esperando al conductor...",
+    trk_waiting_desc: "El mapa aparecerá en cuanto el conductor esté en camino.",
+    trk_driver_fallback: "Conductor asignado",
+    trk_driver_marker_fallback: "Conductor",
+    trk_en_route: "En camino",
   },
 } as const;
 

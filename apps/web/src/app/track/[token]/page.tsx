@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import { MapPin, Navigation, Car, CheckCircle } from "lucide-react";
+import { useLang } from "@/contexts/LanguageContext";
 
 const MAP_STYLES: google.maps.MapTypeStyle[] = [
   { elementType: "geometry", stylers: [{ color: "#1e293b" }] },
@@ -30,6 +31,7 @@ interface TrackingData {
 }
 
 export default function TrackPage({ params }: { params: Promise<{ token: string }> }) {
+  const { t } = useLang();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const markerRef = useRef<google.maps.Marker | null>(null);
@@ -96,7 +98,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
           strokeColor: "#ffffff",
           strokeWeight: 2,
         },
-        title: data.driver_name ?? "Chauffeur",
+        title: data.driver_name ?? t("trk_driver_marker_fallback"),
       });
 
       mapInstanceRef.current = map;
@@ -130,8 +132,8 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="text-center space-y-3">
           <MapPin className="mx-auto h-12 w-12 text-slate-500" />
-          <p className="text-slate-300 text-lg font-medium">Lien de tracking introuvable</p>
-          <p className="text-slate-500 text-sm">Ce lien est invalide ou a expiré.</p>
+          <p className="text-slate-300 text-lg font-medium">{t("trk_not_found_title")}</p>
+          <p className="text-slate-500 text-sm">{t("trk_not_found_desc")}</p>
         </div>
       </div>
     );
@@ -142,7 +144,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-          <p className="text-slate-400 text-sm">Chargement...</p>
+          <p className="text-slate-400 text-sm">{t("trk_loading")}</p>
         </div>
       </div>
     );
@@ -154,9 +156,9 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center space-y-4">
             <CheckCircle className="mx-auto h-16 w-16 text-green-400" />
-            <p className="text-white text-2xl font-semibold">Course terminée</p>
+            <p className="text-white text-2xl font-semibold">{t("trk_completed_title")}</p>
             <p className="text-slate-400 text-sm">
-              Merci {data.client_prenom} — bonne suite à vous !
+              {t("trk_completed_thanks", { name: data.client_prenom })}
             </p>
           </div>
         </div>
@@ -173,8 +175,8 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
                     <Navigation className="h-7 w-7 text-blue-400" />
                   </div>
                 </div>
-                <p className="text-white text-lg font-medium">En attente du chauffeur...</p>
-                <p className="text-slate-400 text-sm">La carte s&apos;affichera dès que le chauffeur sera en route.</p>
+                <p className="text-white text-lg font-medium">{t("trk_waiting_driver")}</p>
+                <p className="text-slate-400 text-sm">{t("trk_waiting_desc")}</p>
               </div>
             </div>
           )}
@@ -187,14 +189,14 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
                 </div>
                 <div className="min-w-0">
                   <p className="text-white font-semibold text-sm truncate">
-                    {data.driver_name ?? "Chauffeur assigné"}
+                    {data.driver_name ?? t("trk_driver_fallback")}
                   </p>
                   <p className="text-slate-400 text-xs truncate">{data.vehicle_name}</p>
                 </div>
                 {data.tracking_active && (
                   <span className="ml-auto flex items-center gap-1.5 text-xs text-green-400 shrink-0">
                     <span className="h-2 w-2 rounded-full bg-green-400 animate-pulse" />
-                    En route
+                    {t("trk_en_route")}
                   </span>
                 )}
               </div>
