@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/currency";
 import { COUNTRIES } from "@/lib/countries";
 import { APP_URL } from "@/lib/constants";
+import { useLang, type Lang } from "@/contexts/LanguageContext";
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 const VISITOR_DEVISES = Array.from(new Set(COUNTRIES.map(c => c.currency))).sort();
 
@@ -97,6 +100,7 @@ interface BookingFormData {
 }
 
 function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise: string; displayPrice: (amount: number) => string }) {
+  const { t, lang } = useLang();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -152,7 +156,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
       if (!res.ok) throw new Error("Erreur");
       setSuccess(true);
     } catch {
-      alert("Une erreur est survenue. Veuillez réessayer.");
+      alert(t("pro_error_generic"));
     } finally {
       setLoading(false);
     }
@@ -164,9 +168,9 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
           <CheckCircle2 size={32} className="text-green-600" />
         </div>
-        <h3 className="text-xl font-bold">Réservation envoyée !</h3>
-        <p className="text-gray-500 text-sm">Vous recevrez une confirmation par email. L&apos;opérateur vous contactera sous peu.</p>
-        <button onClick={() => { setSuccess(false); setStep(0); }} className="text-sm text-blue-600 hover:underline">Faire une autre réservation</button>
+        <h3 className="text-xl font-bold">{t("pro_booking_sent_title")}</h3>
+        <p className="text-gray-500 text-sm">{t("pro_booking_sent_desc")}</p>
+        <button onClick={() => { setSuccess(false); setStep(0); }} className="text-sm text-blue-600 hover:underline">{t("pro_new_booking")}</button>
       </div>
     );
   }
@@ -175,7 +179,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
     <div className="space-y-5">
       {/* Stepper */}
       <div className="flex items-center gap-2">
-        {["Trajet", "Vos infos", "Confirmer"].map((s, i) => (
+        {[t("pro_step_route"), t("pro_step_info"), t("pro_step_confirm")].map((s, i) => (
           <div key={s} className="flex items-center gap-2 flex-1">
             <div className={cn(
               "w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0",
@@ -194,7 +198,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
         <div className="space-y-4">
           {tenant.vehicles.length > 1 && (
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700">Véhicule *</label>
+              <label className="text-sm font-medium text-gray-700">{t("pro_vehicle_label")}</label>
               <div className="grid gap-2">
                 {tenant.vehicles.map(v => (
                   <button
@@ -209,7 +213,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
                     <Car size={18} className="text-gray-500 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold">{v.nom}</p>
-                      <p className="text-xs text-gray-500">{v.passagers} pass. • À partir de {displayPrice(v.tarif_base)}</p>
+                      <p className="text-xs text-gray-500">{v.passagers} {t("pro_pass_abbr")} • {t("pro_starting_from")} {displayPrice(v.tarif_base)}</p>
                     </div>
                     {form.vehicle_id === v.id && <CheckCircle2 size={16} className="text-blue-600 flex-shrink-0" />}
                   </button>
@@ -218,7 +222,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
             </div>
           )}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Adresse de départ *</label>
+            <label className="text-sm font-medium text-gray-700">{t("pro_departure_label")}</label>
             <input
               type="text"
               placeholder="Ex: Aéroport Félix Houphouët-Boigny"
@@ -228,7 +232,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
             />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Adresse d&apos;arrivée *</label>
+            <label className="text-sm font-medium text-gray-700">{t("pro_arrival_label")}</label>
             <input
               type="text"
               placeholder="Ex: Plateau, Abidjan"
@@ -238,7 +242,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
             />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Date et heure *</label>
+            <label className="text-sm font-medium text-gray-700">{t("pro_datetime_label")}</label>
             <input
               type="datetime-local"
               value={form.date_aller}
@@ -249,7 +253,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700">Passagers</label>
+              <label className="text-sm font-medium text-gray-700">{t("pro_passengers_label")}</label>
               <div className="flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-2">
                 <button onClick={() => set("passagers", Math.max(1, form.passagers - 1))} className="w-6 h-6 rounded-full bg-gray-100 text-sm flex items-center justify-center">−</button>
                 <span className="flex-1 text-center text-sm font-medium">{form.passagers}</span>
@@ -257,7 +261,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700">Bagages</label>
+              <label className="text-sm font-medium text-gray-700">{t("pro_luggage_label")}</label>
               <div className="flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-2">
                 <button onClick={() => set("bagages", Math.max(0, form.bagages - 1))} className="w-6 h-6 rounded-full bg-gray-100 text-sm flex items-center justify-center">−</button>
                 <span className="flex-1 text-center text-sm font-medium">{form.bagages}</span>
@@ -273,25 +277,25 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700">Prénom *</label>
+              <label className="text-sm font-medium text-gray-700">{t("lbl_firstname")} *</label>
               <input type="text" value={form.client_prenom} onChange={e => set("client_prenom", e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Jean" />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700">Nom *</label>
+              <label className="text-sm font-medium text-gray-700">{t("lbl_lastname")} *</label>
               <input type="text" value={form.client_nom} onChange={e => set("client_nom", e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Dupont" />
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Email *</label>
+            <label className="text-sm font-medium text-gray-700">{t("lbl_email")} *</label>
             <input type="email" value={form.client_email} onChange={e => set("client_email", e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="jean@exemple.com" />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Téléphone *</label>
+            <label className="text-sm font-medium text-gray-700">{t("lbl_phone")} *</label>
             <input type="tel" value={form.client_telephone} onChange={e => set("client_telephone", e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="+225 07 00 00 00 00" />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Notes / Instructions</label>
-            <textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={3} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" placeholder="Numéro de vol, instructions particulières..." />
+            <label className="text-sm font-medium text-gray-700">{t("pro_notes_label")}</label>
+            <textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={3} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" placeholder={t("pro_notes_placeholder")} />
           </div>
         </div>
       )}
@@ -301,12 +305,12 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
         <div className="space-y-4">
           <div className="bg-gray-50 rounded-xl p-4 space-y-3">
             {[
-              { label: "Véhicule",  value: selectedVehicle?.nom ?? "—" },
-              { label: "Départ",    value: form.depart_adresse },
-              { label: "Arrivée",   value: form.arrivee_adresse },
-              { label: "Date",      value: form.date_aller ? new Date(form.date_aller).toLocaleString("fr-FR") : "—" },
-              { label: "Client",    value: `${form.client_prenom} ${form.client_nom}` },
-              { label: "Passagers", value: String(form.passagers) },
+              { label: t("pro_recap_vehicle"),  value: selectedVehicle?.nom ?? "—" },
+              { label: t("pro_recap_departure"),    value: form.depart_adresse },
+              { label: t("pro_recap_arrival"),   value: form.arrivee_adresse },
+              { label: t("pro_recap_date"),      value: form.date_aller ? new Date(form.date_aller).toLocaleString(LOCALE_BY_LANG[lang]) : "—" },
+              { label: t("pro_recap_client"),    value: `${form.client_prenom} ${form.client_nom}` },
+              { label: t("pro_recap_passengers"), value: String(form.passagers) },
             ].map(row => (
               <div key={row.label} className="flex justify-between text-sm gap-4">
                 <span className="text-gray-500 flex-shrink-0">{row.label}</span>
@@ -314,7 +318,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-400 text-center">Le tarif exact vous sera communiqué par l&apos;opérateur après confirmation.</p>
+          <p className="text-xs text-gray-400 text-center">{t("pro_recap_note")}</p>
         </div>
       )}
 
@@ -322,7 +326,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
       <div className="flex gap-3">
         {step > 0 && (
           <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors">
-            <ArrowLeft size={14} /> Retour
+            <ArrowLeft size={14} /> {t("ob_back")}
           </button>
         )}
         <button
@@ -331,9 +335,9 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white transition-all disabled:opacity-50"
           style={{ backgroundColor: tenant.settings?.couleur_bouton ?? "#2563EB" }}
         >
-          {loading ? <><Loader2 size={14} className="animate-spin" /> Envoi…</> :
-           step < 2 ? <>Continuer <ArrowRight size={14} /></> :
-           <>Confirmer la réservation <CheckCircle2 size={14} /></>}
+          {loading ? <><Loader2 size={14} className="animate-spin" /> {t("pro_sending")}</> :
+           step < 2 ? <>{t("ob_continue")} <ArrowRight size={14} /></> :
+           <>{t("pro_confirm_booking")} <CheckCircle2 size={14} /></>}
         </button>
       </div>
     </div>
@@ -343,6 +347,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function ProPageClient({ tenant }: { tenant: Tenant }) {
+  const { t } = useLang();
   const s = tenant.settings;
   const devise = s?.devise ?? "XOF";
   const primaryColor = s?.couleur_principale ?? "#1e293b";
@@ -412,11 +417,11 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
               <div className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                    <Car size={18} /> Nos véhicules
+                    <Car size={18} /> {t("pro_our_vehicles")}
                   </h2>
                   <label className="flex items-center gap-1.5 text-xs text-gray-500">
                     <ArrowLeftRight size={12} />
-                    Voir les prix en
+                    {t("pro_see_prices_in")}
                     <select
                       value={visitorDevise}
                       onChange={e => setVisitorDevise(e.target.value)}
@@ -445,12 +450,12 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
                         <p className="text-xs text-gray-500 capitalize">{v.type.toLowerCase()}</p>
                       </div>
                       <div className="flex gap-3 text-xs text-gray-500">
-                        <span className="flex items-center gap-1"><Users size={11} /> {v.passagers ?? "—"} pass.</span>
-                        <span className="flex items-center gap-1"><Briefcase size={11} /> {v.bagages ?? "—"} bag.</span>
+                        <span className="flex items-center gap-1"><Users size={11} /> {v.passagers ?? "—"} {t("pro_pass_abbr")}</span>
+                        <span className="flex items-center gap-1"><Briefcase size={11} /> {v.bagages ?? "—"} {t("chf_bag_abbr")}</span>
                       </div>
                       <div className="pt-1 border-t border-gray-100">
                         <p className="text-sm font-bold" style={{ color: btnColor }}>
-                          À partir de {displayPrice(v.tarif_base)}
+                          {t("pro_starting_from")} {displayPrice(v.tarif_base)}
                         </p>
                         {v.tarif_km && v.tarif_km > 0 && (
                           <p className="text-xs text-gray-400">+ {displayPrice(v.tarif_km)}/km</p>
@@ -465,7 +470,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
             {/* Contact */}
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3">
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Phone size={16} /> Contact
+                <Phone size={16} /> {t("mk_footer_contact")}
               </h2>
               <div className="space-y-2">
                 {tenant.telephone && (
@@ -485,7 +490,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
                     className="flex items-center gap-3 text-sm text-green-600 hover:text-green-700 transition-colors"
                   >
                     <MessageCircle size={14} />
-                    WhatsApp : {s.whatsapp_number}
+                    {t("pro_whatsapp_prefix")} {s.whatsapp_number}
                   </a>
                 )}
               </div>
@@ -494,13 +499,13 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
             {/* Avantages */}
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
               <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <Star size={16} /> Pourquoi nous choisir ?
+                <Star size={16} /> {t("pro_why_us")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
-                  { icon: CheckCircle2, label: "Réservation rapide", desc: "En moins de 2 minutes" },
-                  { icon: Star,         label: "Service de qualité",   desc: "Chauffeurs professionnels" },
-                  { icon: MapPin,       label: "Partout dans la ville", desc: "Prise en charge à votre porte" },
+                  { icon: CheckCircle2, label: t("pro_adv1_label"), desc: t("pro_adv1_desc") },
+                  { icon: Star,         label: t("pro_adv2_label"),   desc: t("pro_adv2_desc") },
+                  { icon: MapPin,       label: t("pro_adv3_label"), desc: t("pro_adv3_desc") },
                 ].map(({ icon: Icon, label, desc }) => (
                   <div key={label} className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${btnColor}15` }}>
@@ -520,10 +525,10 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
           <div className="lg:col-span-1">
             <div className="sticky top-6 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
               <h2 className="text-base font-bold text-gray-900 mb-4">
-                {s?.titre ?? "Réserver maintenant"}
+                {s?.titre ?? t("pro_book_now")}
               </h2>
               {tenant.vehicles.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-6">Aucun véhicule disponible pour le moment.</p>
+                <p className="text-sm text-gray-400 text-center py-6">{t("pro_no_vehicles")}</p>
               ) : (
                 <BookingForm tenant={tenant} devise={devise} displayPrice={displayPrice} />
               )}
@@ -535,7 +540,7 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
       {/* Footer */}
       {!s?.remove_branding && (
         <footer className="text-center py-4 text-xs text-gray-400 border-t border-gray-100">
-          Propulsé par <a href={APP_URL} className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Tobi Drive</a>
+          {t("pro_powered_by")} <a href={APP_URL} className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Tobi Drive</a>
         </footer>
       )}
     </div>
