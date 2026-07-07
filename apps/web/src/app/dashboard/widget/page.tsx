@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ const MODULES: Module[] = [
 
 export default function LiensReservationPage() {
   const { data } = useStore();
+  const { t } = useLang();
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -97,10 +99,10 @@ export default function LiensReservationPage() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(key);
-      toast.success("Lien copié !");
+      toast.success(t("wid_link_copied"));
       setTimeout(() => setCopied(null), 2000);
     } catch {
-      toast.error("Impossible de copier — sélectionnez manuellement.");
+      toast.error(t("wid_link_copy_error"));
     }
   }
 
@@ -116,8 +118,8 @@ export default function LiensReservationPage() {
   return (
     <>
       <DashboardHeader
-        title="Liens de réservation"
-        subtitle="Partagez votre lien de réservation avec vos clients"
+        title={t("nav_widget")}
+        subtitle={t("sub_widget")}
       />
       <div className="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-6">
 
@@ -125,7 +127,7 @@ export default function LiensReservationPage() {
         {!token && (
           <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
             <Lock size={16} className="flex-shrink-0" />
-            <span>Votre compte n&apos;a pas encore de token. Finalisez la configuration de votre profil.</span>
+            <span>{t("wid_no_token")}</span>
           </div>
         )}
 
@@ -182,8 +184,8 @@ export default function LiensReservationPage() {
                         onClick={() => copy(link, mod.id)}
                       >
                         {copied === mod.id
-                          ? <><Check size={13} /> Copié !</>
-                          : <><Copy size={13} /> Copier</>
+                          ? <><Check size={13} /> {t("wid_link_copied")}</>
+                          : <><Copy size={13} /> {t("wid_copy")}</>
                         }
                       </Button>
                       <Button
@@ -192,7 +194,7 @@ export default function LiensReservationPage() {
                         className="gap-1.5 flex-1"
                         onClick={() => window.open(link, "_blank")}
                       >
-                        <ExternalLink size={13} /> Ouvrir
+                        <ExternalLink size={13} /> {t("wid_open")}
                       </Button>
                       <Button
                         size="sm"
@@ -203,14 +205,14 @@ export default function LiensReservationPage() {
                         })}
                         onClick={() => share(mod)}
                       >
-                        <Share2 size={13} /> Partager
+                        <Share2 size={13} /> {t("wid_share")}
                       </Button>
                     </div>
 
                     {/* Code iframe à intégrer sur un site externe */}
                     <div className="space-y-1.5 pt-1">
                       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Code2 size={13} /> Intégrer sur votre site (iframe)
+                        <Code2 size={13} /> {t("wid_integrate")}
                       </p>
                       <pre className="p-3 rounded-xl bg-muted/40 border border-border text-[11px] font-mono text-muted-foreground overflow-x-auto whitespace-pre-wrap break-all">
                         {embedCode(mod)}
@@ -222,8 +224,8 @@ export default function LiensReservationPage() {
                         onClick={() => copy(embedCode(mod), `embed-${mod.id}`)}
                       >
                         {copied === `embed-${mod.id}`
-                          ? <><Check size={13} /> Code copié !</>
-                          : <><Copy size={13} /> Copier le code iframe</>
+                          ? <><Check size={13} /> {t("wid_code_copied")}</>
+                          : <><Copy size={13} /> {t("wid_copy_iframe")}</>
                         }
                       </Button>
                     </div>

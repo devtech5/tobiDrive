@@ -257,6 +257,14 @@ const T = {
     rap_per_course: "{devise} / course", rap_cancellations: "Annulations",
     rap_cancel_rate: "{pct}% taux", rap_no_data_period: "Aucune donnée pour la période sélectionnée",
     rap_try_all: "Essayez \"Tout\" pour voir toutes vos réservations",
+
+    // ── Widget / Liens de réservation ──
+    wid_link_copied: "Lien copié !",
+    wid_link_copy_error: "Impossible de copier — sélectionnez manuellement.",
+    wid_copy: "Copier", wid_open: "Ouvrir", wid_share: "Partager",
+    wid_code_copied: "Code copié !", wid_copy_iframe: "Copier le code iframe",
+    wid_integrate: "Intégrer sur votre site (iframe)",
+    wid_no_token: "Votre compte n'a pas encore de token. Finalisez la configuration de votre profil.",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -489,6 +497,13 @@ const T = {
     rap_per_course: "{devise} / trip", rap_cancellations: "Cancellations",
     rap_cancel_rate: "{pct}% rate", rap_no_data_period: "No data for the selected period",
     rap_try_all: "Try \"All\" to see all your bookings",
+
+    wid_link_copied: "Link copied!",
+    wid_link_copy_error: "Unable to copy — select manually.",
+    wid_copy: "Copy", wid_open: "Open", wid_share: "Share",
+    wid_code_copied: "Code copied!", wid_copy_iframe: "Copy iframe code",
+    wid_integrate: "Embed on your site (iframe)",
+    wid_no_token: "Your account doesn't have a token yet. Finish setting up your profile.",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -721,6 +736,13 @@ const T = {
     rap_per_course: "{devise} / viaje", rap_cancellations: "Cancelaciones",
     rap_cancel_rate: "{pct}% tasa", rap_no_data_period: "Sin datos para el período seleccionado",
     rap_try_all: "Pruebe \"Todo\" para ver todas sus reservas",
+
+    wid_link_copied: "¡Enlace copiado!",
+    wid_link_copy_error: "No se pudo copiar — seleccione manualmente.",
+    wid_copy: "Copiar", wid_open: "Abrir", wid_share: "Compartir",
+    wid_code_copied: "¡Código copiado!", wid_copy_iframe: "Copiar código iframe",
+    wid_integrate: "Integrar en su sitio (iframe)",
+    wid_no_token: "Su cuenta aún no tiene token. Complete la configuración de su perfil.",
   },
 } as const;
 
