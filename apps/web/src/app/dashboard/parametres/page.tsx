@@ -5,6 +5,7 @@ import { useUser, useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 import { Settings } from "@/lib/store";
 import { getCountry } from "@/lib/countries";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
@@ -40,61 +41,52 @@ interface GatewayForm {
   values: Record<string, string>;
 }
 
-const TABS = [
-  { value: "profil",        label: "Profil",        icon: User },
-  { value: "general",       label: "Général",       icon: Building2 },
-  { value: "paiements",     label: "Paiements",      icon: Wallet },
-  { value: "disponibilite", label: "Disponibilité",  icon: Moon },
-  { value: "modules",       label: "Modules",        icon: Layers },
-] as const;
-type TabValue = typeof TABS[number]["value"];
+function getTabs(t: (key: TKey) => string) {
+  return [
+    { value: "profil",        label: t("par_tab_profil"),        icon: User },
+    { value: "general",       label: t("par_tab_general"),       icon: Building2 },
+    { value: "paiements",     label: t("par_tab_paiements"),      icon: Wallet },
+    { value: "disponibilite", label: t("par_tab_disponibilite"),  icon: Moon },
+    { value: "modules",       label: t("par_tab_modules"),        icon: Layers },
+  ] as const;
+}
+type TabValue = "profil" | "general" | "paiements" | "disponibilite" | "modules";
 
 type AccountStatus = "PENDING" | "ACTIVE" | "SUSPENDED";
 
-const ACCOUNT_STATUS_CONFIG: Record<AccountStatus, { label: string; color: string; bg: string }> = {
-  PENDING:   { label: "Vérification en attente", color: "text-amber-700",   bg: "bg-amber-50 border-amber-200" },
-  ACTIVE:    { label: "Compte vérifié",           color: "text-emerald-700", bg: "bg-emerald-50 border-emerald-200" },
-  SUSPENDED: { label: "Compte suspendu",          color: "text-red-700",     bg: "bg-red-50 border-red-200" },
-};
+function getAccountStatusConfig(t: (key: TKey) => string): Record<AccountStatus, { label: string; color: string; bg: string }> {
+  return {
+    PENDING:   { label: t("par_status_pending_verif"), color: "text-amber-700",   bg: "bg-amber-50 border-amber-200" },
+    ACTIVE:    { label: t("par_status_verified"),       color: "text-emerald-700", bg: "bg-emerald-50 border-emerald-200" },
+    SUSPENDED: { label: t("par_status_suspended"),      color: "text-red-700",     bg: "bg-red-50 border-red-200" },
+  };
+}
 
-const MODULE_INFO = [
-  {
-    value: "VTC",
-    label: "VTC",
-    description: "Véhicule avec chauffeur",
-    icon: Car,
-    advantages: [
-      "Réservations avec calcul tarifaire automatique",
-      "Suivi GPS en temps réel du chauffeur",
-      "Gestion des chauffeurs, forfaits et majorations",
-      "Notifications email, SMS et WhatsApp automatiques",
-    ],
-  },
-  {
-    value: "LOCATION",
-    label: "Location",
-    description: "Location de véhicules",
-    icon: KeyRound,
-    advantages: [
-      "Calendrier de disponibilité par véhicule",
-      "Gestion des cautions via Stripe",
-      "Contrat de location PDF généré automatiquement",
-      "Tarifs jour / semaine / mois avec km inclus",
-    ],
-  },
-  {
-    value: "DELIVERY",
-    label: "Livraison",
-    description: "Livraison de colis",
-    icon: Package,
-    advantages: [
-      "Suivi de livraison en temps réel",
-      "Preuves de livraison : photos et signature électronique",
-      "Gestion multi-livreurs et affectation des commandes",
-      "Statuts détaillés (collecte, transit, livré)",
-    ],
-  },
-] as const;
+function getModuleInfo(t: (key: TKey) => string) {
+  return [
+    {
+      value: "VTC",
+      label: "VTC",
+      description: t("par_mod_vtc_desc"),
+      icon: Car,
+      advantages: [t("par_mod_vtc_adv1"), t("par_mod_vtc_adv2"), t("par_mod_vtc_adv3"), t("par_mod_vtc_adv4")],
+    },
+    {
+      value: "LOCATION",
+      label: t("nav_location_group"),
+      description: t("par_mod_loc_desc"),
+      icon: KeyRound,
+      advantages: [t("par_mod_loc_adv1"), t("par_mod_loc_adv2"), t("par_mod_loc_adv3"), t("par_mod_loc_adv4")],
+    },
+    {
+      value: "DELIVERY",
+      label: t("nav_delivery_group"),
+      description: t("par_mod_liv_desc"),
+      icon: Package,
+      advantages: [t("par_mod_liv_adv1"), t("par_mod_liv_adv2"), t("par_mod_liv_adv3"), t("par_mod_liv_adv4")],
+    },
+  ] as const;
+}
 
 interface StripeConnectStatus {
   connected: boolean;
@@ -104,6 +96,10 @@ interface StripeConnectStatus {
 }
 
 function ParametresPageInner() {
+  const { t } = useLang();
+  const TABS = getTabs(t);
+  const ACCOUNT_STATUS_CONFIG = getAccountStatusConfig(t);
+  const MODULE_INFO = getModuleInfo(t);
   const { data, saveSettings, refresh } = useStore();
   const { user, isLoaded: userLoaded } = useUser();
   const { signOut } = useClerk();
@@ -126,10 +122,10 @@ function ParametresPageInner() {
     try {
       await navigator.clipboard.writeText(reservationLink);
       setLinkCopied(true);
-      toast.success("Lien copié !");
+      toast.success(t("par_link_copied"));
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      toast.error("Impossible de copier — sélectionnez manuellement.");
+      toast.error(t("par_link_copy_error"));
     }
   }
 
@@ -169,7 +165,7 @@ function ParametresPageInner() {
   const [gatewaySaving, setGatewaySaving] = useState<string | null>(null);
 
   const tabParam = searchParams.get("tab");
-  const activeTab: TabValue = TABS.some(t => t.value === tabParam) ? (tabParam as TabValue) : "general";
+  const activeTab: TabValue = TABS.some(tb => tb.value === tabParam) ? (tabParam as TabValue) : "general";
 
   function handleTabChange(value: string) {
     router.replace(`/dashboard/parametres?tab=${value}`, { scroll: false });
@@ -199,13 +195,13 @@ function ParametresPageInner() {
   async function handleProfileAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { toast.error("Image trop volumineuse (max 10 Mo)"); return; }
+    if (file.size > 10 * 1024 * 1024) { toast.error(t("par_avatar_too_large")); return; }
     setProfileAvatarUploading(true);
     try {
       await user?.setProfileImage({ file });
-      toast.success("Photo de profil mise à jour");
+      toast.success(t("par_avatar_updated"));
     } catch {
-      toast.error("Erreur lors du changement de photo");
+      toast.error(t("par_avatar_error"));
     } finally {
       setProfileAvatarUploading(false);
       if (profileAvatarRef.current) profileAvatarRef.current.value = "";
@@ -217,8 +213,8 @@ function ParametresPageInner() {
     try {
       await user?.primaryEmailAddress?.prepareVerification({ strategy: "email_code" });
       setEmailStep("sent");
-      toast.success("Code envoyé à " + emailAddress);
-    } catch { toast.error("Erreur d'envoi du code"); }
+      toast.success(t("par_email_code_sent") + " " + emailAddress);
+    } catch { toast.error(t("par_email_code_error")); }
     finally { setEmailLoading(false); }
   }
 
@@ -228,35 +224,35 @@ function ParametresPageInner() {
     try {
       const result = await user?.primaryEmailAddress?.attemptVerification({ code: emailCode });
       if (result?.verification.status === "verified") {
-        toast.success("Email vérifié !");
+        toast.success(t("par_email_verified_toast"));
         setEmailStep("idle");
         setEmailStepOpen(false);
         await fetch("/api/me/activate", { method: "POST" }).catch(() => {});
         setAccountStatus("ACTIVE");
-      } else { toast.error("Code incorrect ou expiré"); }
-    } catch { toast.error("Erreur de vérification"); }
+      } else { toast.error(t("par_email_code_incorrect")); }
+    } catch { toast.error(t("par_email_verify_error")); }
     finally { setEmailLoading(false); }
   }
 
   async function handlePasswordChange() {
-    if (newPassword !== confirmPassword) { toast.error("Les mots de passe ne correspondent pas"); return; }
-    if (newPassword.length < 8) { toast.error("Le mot de passe doit contenir au moins 8 caractères"); return; }
+    if (newPassword !== confirmPassword) { toast.error(t("par_password_mismatch")); return; }
+    if (newPassword.length < 8) { toast.error(t("par_password_too_short")); return; }
     setChangingPassword(true);
     try {
       await user?.updatePassword({ currentPassword, newPassword, signOutOfOtherSessions: false });
-      toast.success("Mot de passe modifié avec succès");
+      toast.success(t("par_password_changed"));
       setShowPasswordForm(false);
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
     } catch (err: unknown) {
       const msg = (err as { errors?: Array<{ message: string }> })?.errors?.[0]?.message;
-      toast.error(msg ?? "Mot de passe actuel incorrect");
+      toast.error(msg ?? t("par_password_current_wrong"));
     } finally { setChangingPassword(false); }
   }
 
   async function handleSignOutAll() {
     setSigningOut(true);
     try { await signOut(); router.push("/sign-in"); }
-    catch { toast.error("Erreur lors de la déconnexion"); setSigningOut(false); }
+    catch { toast.error(t("par_signout_error")); setSigningOut(false); }
   }
 
   const passwordValid = currentPassword.length > 0 && newPassword.length >= 8 && newPassword === confirmPassword;
@@ -273,9 +269,9 @@ function ParametresPageInner() {
       if (!res.ok) throw new Error();
       await refresh();
       setProfileDirty(false);
-      toast.success("Profil enregistré");
+      toast.success(t("par_profile_saved"));
     } catch {
-      toast.error("Erreur lors de la sauvegarde");
+      toast.error(t("par_profile_save_error"));
     } finally {
       setProfileSaving(false);
     }
@@ -287,7 +283,7 @@ function ParametresPageInner() {
       await user?.delete();
       router.push("/");
     } catch {
-      toast.error("Erreur lors de la suppression du compte");
+      toast.error(t("par_account_delete_error"));
       setDeletingAccount(false);
     }
   }
@@ -310,9 +306,9 @@ function ParametresPageInner() {
     const flag = searchParams.get("stripe_connect");
     if (!flag) return;
     if (flag === "return") {
-      toast.success("Configuration Stripe mise à jour");
+      toast.success(t("par_stripe_config_updated"));
     } else if (flag === "refresh") {
-      toast.info("Le lien Stripe a expiré, veuillez réessayer");
+      toast.info(t("par_stripe_link_expired"));
     }
     fetchConnectStatus();
     router.replace("/dashboard/parametres?tab=paiements");
@@ -365,9 +361,9 @@ function ParametresPageInner() {
       });
       if (!res.ok) throw new Error();
       upsertGatewayState(await res.json());
-      toast.success(actif ? "Passerelle activée" : "Passerelle désactivée");
+      toast.success(actif ? t("par_gateway_activated") : t("par_gateway_deactivated"));
     } catch {
-      toast.error("Erreur lors de la mise à jour");
+      toast.error(t("par_gateway_update_error"));
     }
   }
 
@@ -388,9 +384,9 @@ function ParametresPageInner() {
       const json = await res.json();
       upsertGatewayState(json);
       setGatewayForms(prev => ({ ...prev, [type]: { titre: json.titre, sandbox: json.sandbox, values: {} } }));
-      toast.success("Identifiants enregistrés");
+      toast.success(t("par_gateway_keys_saved"));
     } catch {
-      toast.error("Erreur lors de l'enregistrement");
+      toast.error(t("par_gateway_save_error"));
     } finally {
       setGatewaySaving(null);
     }
@@ -401,10 +397,10 @@ function ParametresPageInner() {
     try {
       const res = await fetch("/api/stripe/connect", { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Erreur Stripe");
+      if (!res.ok) throw new Error(json.error ?? t("par_stripe_generic_error"));
       window.location.href = json.url;
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur lors de la connexion à Stripe");
+      toast.error(e instanceof Error ? e.message : t("par_stripe_connect_error"));
       setConnectActionLoading(false);
     }
   }
@@ -414,10 +410,10 @@ function ParametresPageInner() {
     try {
       const res = await fetch("/api/stripe/connect/login-link", { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Erreur Stripe");
+      if (!res.ok) throw new Error(json.error ?? t("par_stripe_generic_error"));
       window.open(json.url, "_blank", "noopener,noreferrer");
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur");
+      toast.error(e instanceof Error ? e.message : t("par_generic_error"));
     } finally {
       setConnectActionLoading(false);
     }
@@ -430,11 +426,11 @@ function ParametresPageInner() {
       fd.append("file", file);
       const res = await fetch("/api/settings/upload-logo", { method: "POST", body: fd });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Erreur upload");
+      if (!res.ok) throw new Error(json.error ?? t("par_logo_upload_generic_error"));
       set("logo_url", json.url);
-      toast.success("Logo uploadé avec succès");
+      toast.success(t("par_logo_upload_success"));
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur upload logo");
+      toast.error(e instanceof Error ? e.message : t("par_logo_upload_error"));
     } finally {
       setLogoUploading(false);
     }
@@ -448,14 +444,14 @@ function ParametresPageInner() {
   function submit() {
     saveSettings(form);
     setDirty(false);
-    toast.success("Paramètres enregistrés");
+    toast.success(t("par_settings_saved"));
   }
 
   const currentCountry = getCountry(form.pays || "CI");
 
   return (
     <>
-      <DashboardHeader title="Paramètres" subtitle="Configurez votre module de réservation" />
+      <DashboardHeader title={t("title_parametres")} subtitle={t("sub_parametres")} />
       <div className="flex-1 p-4 sm:p-6">
         <div className="max-w-6xl mx-auto space-y-6">
 
@@ -486,7 +482,7 @@ function ParametresPageInner() {
                         <img src={user.imageUrl} alt="avatar" className="w-20 h-20 rounded-2xl object-cover" />
                       ) : (
                         <div className="w-20 h-20 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-2xl font-bold">
-                          {([profileFirstName, profileNom].filter(Boolean).join(" ") || "Opérateur")
+                          {([profileFirstName, profileNom].filter(Boolean).join(" ") || t("par_default_operator"))
                             .split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "OP"}
                         </div>
                       )}
@@ -504,7 +500,7 @@ function ParametresPageInner() {
 
                     <div className="flex-1 text-center sm:text-left">
                       <h2 className="text-lg font-bold">
-                        {[profileFirstName, profileNom].filter(Boolean).join(" ") || "Opérateur"}
+                        {[profileFirstName, profileNom].filter(Boolean).join(" ") || t("par_default_operator")}
                       </h2>
                       {user?.primaryEmailAddress?.emailAddress && (
                         <p className="text-sm text-muted-foreground">{user.primaryEmailAddress.emailAddress}</p>
@@ -512,7 +508,7 @@ function ParametresPageInner() {
                       <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2">
                         <Link href="/dashboard/abonnement">
                           <span className="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 font-medium cursor-pointer hover:bg-violet-100 transition-colors flex items-center gap-1">
-                            Plan {data.tenant.plan} <ChevronRight size={10} />
+                            {t("par_plan_prefix")} {data.tenant.plan} <ChevronRight size={10} />
                           </span>
                         </Link>
                       </div>
@@ -538,16 +534,16 @@ function ParametresPageInner() {
                       <Mail size={16} className={emailVerified ? "text-emerald-600" : "text-blue-600"} />
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-semibold">Vérification email</p>
+                      <p className="text-sm font-semibold">{t("par_email_verif_title")}</p>
                       <p className={cn("text-xs", emailVerified ? "text-emerald-600 font-medium" : "text-muted-foreground")}>
-                        {emailVerified ? `✓ ${emailAddress}` : emailAddress || "Chargement…"}
+                        {emailVerified ? `✓ ${emailAddress}` : emailAddress || t("rec_loading")}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {emailVerified
-                      ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />Vérifiée</Badge>
-                      : <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">En attente</Badge>
+                      ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1"><CheckCircle2 size={11} />{t("par_verified_badge")}</Badge>
+                      : <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs">{t("status_pending")}</Badge>
                     }
                     <ChevronDown size={14} className={cn("text-muted-foreground transition-transform", emailStepOpen && "rotate-180")} />
                   </div>
@@ -556,12 +552,12 @@ function ParametresPageInner() {
                 {emailStepOpen && !emailVerified && (
                   <CardContent className="pt-0 pb-4 space-y-3 border-t border-border">
                     <p className="text-sm text-muted-foreground pt-2">
-                      Nous allons envoyer un code de vérification à <strong>{emailAddress}</strong>.
+                      {t("par_email_send_desc")} <strong>{emailAddress}</strong>.
                     </p>
                     {emailStep === "idle" ? (
                       <Button className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={sendEmailCode} disabled={emailLoading}>
                         {emailLoading ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-                        Envoyer le code de vérification
+                        {t("par_send_code_btn")}
                       </Button>
                     ) : (
                       <div className="space-y-3">
@@ -569,18 +565,18 @@ function ParametresPageInner() {
                           <Input
                             value={emailCode}
                             onChange={e => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            placeholder="Code à 6 chiffres"
+                            placeholder={t("par_code_placeholder")}
                             className="h-10 text-base font-mono tracking-widest max-w-[200px]"
                             maxLength={6}
                           />
                           <Button onClick={verifyEmailCode} disabled={emailCode.length < 6 || emailLoading}
                             className="bg-blue-600 hover:bg-blue-700">
-                            {emailLoading ? <Loader2 size={14} className="animate-spin" /> : "Vérifier"}
+                            {emailLoading ? <Loader2 size={14} className="animate-spin" /> : t("par_verify_btn")}
                           </Button>
                         </div>
                         <button onClick={() => { setEmailStep("idle"); setEmailCode(""); }}
                           className="text-xs text-muted-foreground hover:text-foreground">
-                          Renvoyer un code
+                          {t("par_resend_code")}
                         </button>
                       </div>
                     )}
@@ -591,13 +587,13 @@ function ParametresPageInner() {
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <User size={16} className="text-blue-600" /> Informations générales
+                    <User size={16} className="text-blue-600" /> {t("par_general_info_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label>Prénom</Label>
+                      <Label>{t("lbl_firstname")}</Label>
                       <Input
                         placeholder="Kouamé"
                         value={profileFirstName}
@@ -605,7 +601,7 @@ function ParametresPageInner() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Nom</Label>
+                      <Label>{t("lbl_lastname")}</Label>
                       <Input
                         placeholder="Bamba"
                         value={profileNom}
@@ -615,7 +611,7 @@ function ParametresPageInner() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="flex items-center gap-1.5"><Phone size={12} /> Téléphone</Label>
+                    <Label className="flex items-center gap-1.5"><Phone size={12} /> {t("lbl_phone")}</Label>
                     <Input
                       placeholder="+225 07 00 00 00 00"
                       value={profileTelephone}
@@ -624,14 +620,14 @@ function ParametresPageInner() {
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    {profileDirty && <p className="text-xs text-amber-600 font-medium">● Modifications non enregistrées</p>}
+                    {profileDirty && <p className="text-xs text-amber-600 font-medium">{t("par_unsaved_bullet")}</p>}
                     <Button
                       className={cn("gap-2 bg-blue-600 hover:bg-blue-700 ml-auto", !profileDirty && "opacity-60")}
                       onClick={saveProfile}
                       disabled={!profileDirty || profileSaving}
                     >
                       {profileSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      Enregistrer
+                      {t("btn_save")}
                     </Button>
                   </div>
                 </CardContent>
@@ -641,7 +637,7 @@ function ParametresPageInner() {
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Lock size={16} className="text-blue-600" /> Sécurité
+                    <Lock size={16} className="text-blue-600" /> {t("par_security_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -654,9 +650,9 @@ function ParametresPageInner() {
                           <Lock size={15} className="text-muted-foreground" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium">Mot de passe</p>
+                          <p className="text-sm font-medium">{t("par_password_label")}</p>
                           <p className="text-xs text-muted-foreground">
-                            {showPasswordForm ? "Saisissez votre mot de passe actuel pour modifier" : "••••••••••••"}
+                            {showPasswordForm ? t("par_password_change_prompt") : "••••••••••••"}
                           </p>
                         </div>
                       </div>
@@ -665,14 +661,14 @@ function ParametresPageInner() {
                           setShowPasswordForm(v => !v);
                           setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
                         }}>
-                        {showPasswordForm ? <X size={13} /> : "Modifier"}
+                        {showPasswordForm ? <X size={13} /> : t("par_btn_modify")}
                       </Button>
                     </div>
 
                     {showPasswordForm && (
                       <div className="px-4 pb-4 space-y-3 border-t border-border pt-4">
                         <div className="space-y-1.5">
-                          <Label>Mot de passe actuel</Label>
+                          <Label>{t("par_current_password_label")}</Label>
                           <div className="relative">
                             <Input type={showCurrent ? "text" : "password"} value={currentPassword}
                               onChange={e => setCurrentPassword(e.target.value)}
@@ -684,11 +680,11 @@ function ParametresPageInner() {
                           </div>
                         </div>
                         <div className="space-y-1.5">
-                          <Label>Nouveau mot de passe</Label>
+                          <Label>{t("par_new_password_label")}</Label>
                           <div className="relative">
                             <Input type={showNew ? "text" : "password"} value={newPassword}
                               onChange={e => setNewPassword(e.target.value)}
-                              placeholder="Minimum 8 caractères" className="pr-9" />
+                              placeholder={t("par_new_password_placeholder")} className="pr-9" />
                             <button type="button" onClick={() => setShowNew(v => !v)}
                               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                               {showNew ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -696,20 +692,20 @@ function ParametresPageInner() {
                           </div>
                         </div>
                         <div className="space-y-1.5">
-                          <Label>Confirmer le nouveau mot de passe</Label>
+                          <Label>{t("par_confirm_password_label")}</Label>
                           <Input type="password" value={confirmPassword}
                             onChange={e => setConfirmPassword(e.target.value)}
                             placeholder="••••••••"
                             className={cn(confirmPassword && confirmPassword !== newPassword && "border-red-300 focus-visible:ring-red-200")} />
                           {confirmPassword && confirmPassword !== newPassword && (
-                            <p className="text-xs text-red-500">Les mots de passe ne correspondent pas</p>
+                            <p className="text-xs text-red-500">{t("par_password_mismatch")}</p>
                           )}
                         </div>
                         <div className="flex justify-end gap-2 pt-1">
-                          <Button variant="outline" size="sm" onClick={() => setShowPasswordForm(false)}>Annuler</Button>
+                          <Button variant="outline" size="sm" onClick={() => setShowPasswordForm(false)}>{t("btn_cancel")}</Button>
                           <Button size="sm" className="bg-blue-600 hover:bg-blue-700"
                             disabled={!passwordValid || changingPassword} onClick={handlePasswordChange}>
-                            {changingPassword ? <Loader2 size={13} className="animate-spin" /> : "Modifier le mot de passe"}
+                            {changingPassword ? <Loader2 size={13} className="animate-spin" /> : t("par_change_password_btn")}
                           </Button>
                         </div>
                       </div>
@@ -723,15 +719,15 @@ function ParametresPageInner() {
                         <CreditCard size={15} className="text-muted-foreground" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium">Sessions actives</p>
-                        <p className="text-xs text-muted-foreground">Déconnecte toutes les sessions ouvertes</p>
+                        <p className="text-sm font-medium">{t("par_sessions_title")}</p>
+                        <p className="text-xs text-muted-foreground">{t("par_sessions_desc")}</p>
                       </div>
                     </div>
                     <Button size="sm" variant="outline"
                       className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
                       onClick={handleSignOutAll} disabled={signingOut}>
                       {signingOut ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
-                      Déconnecter tout
+                      {t("par_signout_all_btn")}
                     </Button>
                   </div>
 
@@ -741,20 +737,20 @@ function ParametresPageInner() {
               <Card className="border border-red-100 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base text-red-600 flex items-center gap-2">
-                    <AlertCircle size={16} /> Zone de danger
+                    <AlertCircle size={16} /> {t("par_danger_zone")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-sm font-medium">Supprimer le compte</p>
-                      <p className="text-xs text-muted-foreground">Action irréversible — toutes vos données seront supprimées définitivement.</p>
+                      <p className="text-sm font-medium">{t("par_delete_account_title")}</p>
+                      <p className="text-xs text-muted-foreground">{t("par_delete_account_desc")}</p>
                     </div>
                     {!showDeleteConfirm && (
                       <Button size="sm" variant="outline"
                         className="text-red-500 border-red-200 hover:bg-red-50 flex-shrink-0 gap-1.5"
                         onClick={() => setShowDeleteConfirm(true)}>
-                        <Trash2 size={13} /> Supprimer
+                        <Trash2 size={13} /> {t("btn_delete")}
                       </Button>
                     )}
                   </div>
@@ -762,24 +758,24 @@ function ParametresPageInner() {
                   {showDeleteConfirm && (
                     <div className="mt-4 space-y-3 border-t border-red-100 pt-4">
                       <p className="text-sm text-red-600">
-                        Tapez <strong>SUPPRIMER</strong> pour confirmer la suppression définitive de votre compte :
+                        {t("par_delete_confirm_prompt", { word: t("par_delete_keyword") })}
                       </p>
                       <Input
                         value={deleteText}
                         onChange={e => setDeleteText(e.target.value)}
-                        placeholder="SUPPRIMER"
+                        placeholder={t("par_delete_keyword")}
                         className="border-red-200 focus-visible:ring-red-200 max-w-[240px]"
                       />
                       <div className="flex gap-2">
                         <Button variant="outline" size="sm"
                           onClick={() => { setShowDeleteConfirm(false); setDeleteText(""); }}>
-                          Annuler
+                          {t("btn_cancel")}
                         </Button>
                         <Button size="sm" className="bg-red-600 hover:bg-red-700 gap-1.5"
-                          disabled={deleteText !== "SUPPRIMER" || deletingAccount}
+                          disabled={deleteText !== t("par_delete_keyword") || deletingAccount}
                           onClick={handleDeleteAccount}>
                           {deletingAccount ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                          Supprimer définitivement
+                          {t("par_delete_permanently_btn")}
                         </Button>
                       </div>
                     </div>
@@ -794,7 +790,7 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Building2 size={16} className="text-blue-600" />
-                    Identité de l&apos;organisation
+                    {t("par_org_identity_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -811,7 +807,7 @@ function ParametresPageInner() {
                         ) : (
                           <div className="flex flex-col items-center gap-1 text-muted-foreground">
                             <Upload size={20} />
-                            <span className="text-[10px] text-center leading-tight">Ajouter<br/>un logo</span>
+                            <span className="text-[10px] text-center leading-tight">{t("par_add_logo")}</span>
                           </div>
                         )}
                         {logoUploading && (
@@ -829,7 +825,7 @@ function ParametresPageInner() {
                           disabled={logoUploading}
                         >
                           <Upload size={11} className="mr-1" />
-                          {form.logo_url ? "Changer" : "Uploader"}
+                          {form.logo_url ? t("par_change_logo_btn") : t("par_upload_logo_btn")}
                         </Button>
                         {form.logo_url && (
                           <Button
@@ -842,7 +838,7 @@ function ParametresPageInner() {
                           </Button>
                         )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground text-center">PNG, JPG, SVG<br/>max 5 Mo</p>
+                      <p className="text-[10px] text-muted-foreground text-center">{t("par_logo_format_hint")}</p>
                       <input
                         ref={logoInputRef}
                         type="file"
@@ -859,24 +855,24 @@ function ParametresPageInner() {
                     {/* Nom organisation */}
                     <div className="flex-1 space-y-3 w-full">
                       <div className="space-y-1.5">
-                        <Label>Nom de l&apos;organisation</Label>
+                        <Label>{t("par_org_name_label")}</Label>
                         <Input
-                          placeholder="Ex : Koné Transfers"
+                          placeholder={t("par_org_name_placeholder")}
                           value={form.nom_organisation}
                           onChange={e => set("nom_organisation", e.target.value)}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Ce nom apparaît en haut de votre page de réservation et dans les emails envoyés aux clients.
+                          {t("par_org_name_hint")}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <Label>URL de votre site</Label>
+                          <Label>{t("par_site_url_label")}</Label>
                           <Input placeholder="https://mon-site.com" value={form.url_site} onChange={e => set("url_site", e.target.value)} />
                         </div>
                         <div className="space-y-1.5">
-                          <Label>Titre du formulaire</Label>
+                          <Label>{t("par_form_title_label")}</Label>
                           <Input value={form.titre} onChange={e => set("titre", e.target.value)} />
                         </div>
                       </div>
@@ -892,7 +888,7 @@ function ParametresPageInner() {
                             </div>
                           )}
                           <span className="text-white text-sm font-bold truncate">{form.nom_organisation}</span>
-                          <span className="ml-auto text-[10px] text-white/30 flex-shrink-0">Aperçu lien de réservation</span>
+                          <span className="ml-auto text-[10px] text-white/30 flex-shrink-0">{t("par_preview_label")}</span>
                         </div>
                       )}
                     </div>
@@ -905,19 +901,19 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Link2 size={16} className="text-blue-600" />
-                    Lien de réservation
+                    {t("par_reservation_link_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {!data.tenant?.widget_token ? (
                     <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
                       <Lock size={16} className="flex-shrink-0" />
-                      <span>Votre compte n&apos;a pas encore de token. Finalisez la configuration de votre profil.</span>
+                      <span>{t("par_no_token_msg")}</span>
                     </div>
                   ) : (
                     <>
                       <p className="text-xs text-muted-foreground">
-                        Copiez ce lien pour l&apos;intégrer à votre site ou le partager directement avec vos clients.
+                        {t("par_copy_link_hint")}
                       </p>
                       <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border">
                         <p className="flex-1 text-xs font-mono text-muted-foreground truncate">
@@ -926,13 +922,13 @@ function ParametresPageInner() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" className="gap-1.5" onClick={copyReservationLink}>
-                          {linkCopied ? <><Check size={13} /> Copié !</> : <><Copy size={13} /> Copier le lien</>}
+                          {linkCopied ? <><Check size={13} /> {t("par_copied_btn")}</> : <><Copy size={13} /> {t("par_copy_link_btn")}</>}
                         </Button>
                         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => window.open(reservationLink, "_blank")}>
-                          <ExternalLink size={13} /> Ouvrir
+                          <ExternalLink size={13} /> {t("par_open_btn")}
                         </Button>
                         <Link href="/dashboard/widget" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "gap-1.5 ml-auto")}>
-                          Voir tous les liens <ChevronRight size={13} />
+                          {t("par_view_all_links_btn")} <ChevronRight size={13} />
                         </Link>
                       </div>
                     </>
@@ -942,13 +938,12 @@ function ParametresPageInner() {
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 <Card className="border-0 shadow-sm">
-                  <CardHeader><CardTitle className="text-base">Informations générales</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base">{t("par_general_info_title")}</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
                       <Mail size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-amber-800">
-                        Ces informations sont gérées par notre équipe pour garantir la cohérence de votre compte.
-                        Pour toute modification, contactez le support :{" "}
+                        {t("par_managed_by_team_notice")}{" "}
                         <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline underline-offset-2">
                           {SUPPORT_EMAIL}
                         </a>
@@ -957,27 +952,27 @@ function ParametresPageInner() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-muted-foreground">Pays d&apos;exploitation</Label>
+                        <Label className="text-muted-foreground">{t("par_country_label")}</Label>
                         <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border flex items-center gap-2">
                           <span>{currentCountry.flag}</span> {currentCountry.name}
                         </p>
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-muted-foreground">Devise</Label>
+                        <Label className="text-muted-foreground">{t("par_currency_label")}</Label>
                         <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border">{form.devise}</p>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-muted-foreground">Fuseau horaire</Label>
+                      <Label className="text-muted-foreground">{t("par_timezone_label")}</Label>
                       <p className="text-sm font-medium px-3 py-2.5 rounded-xl bg-muted/40 border border-border">{form.timezone}</p>
                     </div>
 
                     <div className="rounded-xl bg-muted/40 border border-border p-3 flex items-center gap-3">
                       <span className="text-2xl leading-none">{currentCountry.flag}</span>
                       <div>
-                        <p className="text-xs font-medium text-foreground">Téléphone du compte</p>
-                        <p className="text-sm font-mono text-muted-foreground">{data.tenant.telephone || "Non renseigné"}</p>
+                        <p className="text-xs font-medium text-foreground">{t("par_account_phone_label")}</p>
+                        <p className="text-sm font-mono text-muted-foreground">{data.tenant.telephone || t("par_not_provided")}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -987,15 +982,15 @@ function ParametresPageInner() {
                   <CardHeader>
                     <CardTitle className="text-base flex items-center gap-2">
                       <Palette size={16} className="text-blue-600" />
-                      Charte graphique
+                      {t("par_brand_title")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {([
-                        { label: "Couleur principale", field: "couleur_principale" as const },
-                        { label: "Couleur boutons", field: "couleur_boutons" as const },
-                        { label: "Couleur icônes", field: "couleur_icones" as const },
+                        { label: t("par_color_primary"), field: "couleur_principale" as const },
+                        { label: t("par_color_buttons"), field: "couleur_boutons" as const },
+                        { label: t("par_color_icons"), field: "couleur_icones" as const },
                       ]).map(({ label, field }) => (
                         <div key={field} className="space-y-1.5">
                           <Label>{label}</Label>
@@ -1018,11 +1013,11 @@ function ParametresPageInner() {
                     </div>
 
                     <div className="rounded-xl border border-border p-4 space-y-2">
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Aperçu</p>
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("par_preview_uppercase")}</p>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_principale }} />
                         <div className="flex-1 h-9 rounded-lg flex items-center justify-center text-white text-sm font-medium" style={{ backgroundColor: form.couleur_boutons }}>
-                          Réserver
+                          {t("par_reserve_button_preview")}
                         </div>
                         <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: form.couleur_icones }} />
                       </div>
@@ -1042,7 +1037,7 @@ function ParametresPageInner() {
                       <CheckCircle2 size={18} />
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Passerelles actives</p>
+                      <p className="text-xs text-muted-foreground">{t("par_active_gateways")}</p>
                       <p className="text-xl font-bold text-emerald-600">
                         {gateways.filter(g => g.actif).length + (connectStatus?.charges_enabled ? 1 : 0)}
                       </p>
@@ -1055,7 +1050,7 @@ function ParametresPageInner() {
                       <CreditCard size={18} />
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Passerelles disponibles</p>
+                      <p className="text-xs text-muted-foreground">{t("par_available_gateways")}</p>
                       <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length + 1}</p>
                     </div>
                   </CardContent>
@@ -1066,12 +1061,12 @@ function ParametresPageInner() {
                       <Plug size={18} />
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Méthodes de paiement</p>
+                      <p className="text-xs text-muted-foreground">{t("par_payment_methods")}</p>
                       <p className="text-sm font-bold text-violet-600">
                         {[
-                          form.paiement_chauffeur && "Chauffeur",
-                          (connectStatus?.charges_enabled || gateways.some(g => g.actif)) && "En ligne",
-                        ].filter(Boolean).join(", ") || "Aucune"}
+                          form.paiement_chauffeur && t("par_method_driver"),
+                          (connectStatus?.charges_enabled || gateways.some(g => g.actif)) && t("par_method_online"),
+                        ].filter(Boolean).join(", ") || t("par_method_none")}
                       </p>
                     </div>
                   </CardContent>
@@ -1079,12 +1074,12 @@ function ParametresPageInner() {
               </div>
 
               <Card className="border-0 shadow-sm">
-                <CardHeader><CardTitle className="text-base">Paiements acceptés</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("par_accepted_payments_title")}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex items-center justify-between p-4 rounded-xl border border-border">
                     <div>
-                      <p className="text-sm font-medium">Paiement au chauffeur</p>
-                      <p className="text-xs text-muted-foreground">Espèces ou mobile money directement au chauffeur</p>
+                      <p className="text-sm font-medium">{t("par_driver_payment_label")}</p>
+                      <p className="text-xs text-muted-foreground">{t("par_driver_payment_desc")}</p>
                     </div>
                     <Switch checked={form.paiement_chauffeur} onCheckedChange={v => set("paiement_chauffeur", v)} />
                   </div>
@@ -1096,10 +1091,10 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <CreditCard size={16} className="text-blue-600" />
-                    Intégrations
+                    {t("par_integrations_title")}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    Connectez vos passerelles de paiement — activez le toggle et renseignez vos identifiants API.
+                    {t("par_integrations_desc")}
                   </p>
                 </CardHeader>
                 <CardContent>
@@ -1117,7 +1112,7 @@ function ParametresPageInner() {
                         <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">ST</div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-foreground">Stripe</p>
-                          <p className="text-xs text-muted-foreground truncate">Passerelle internationale. Acceptez les cartes Visa, Mastercard et Apple Pay.</p>
+                          <p className="text-xs text-muted-foreground truncate">{t("par_stripe_desc")}</p>
                         </div>
                         <Switch checked={!!connectStatus?.charges_enabled} onCheckedChange={() => {}} disabled className="flex-shrink-0" />
                         <ChevronDown size={16} className={cn("text-muted-foreground flex-shrink-0 transition-transform", expandedGateway === "STRIPE" && "rotate-180")} />
@@ -1126,34 +1121,34 @@ function ParametresPageInner() {
                         <div className="p-4 pt-0 space-y-3 border-t border-border">
                           {!connectStatus ? (
                             <div className="flex items-center gap-2 text-sm text-muted-foreground pt-3">
-                              <Loader2 size={14} className="animate-spin" /> Vérification du statut…
+                              <Loader2 size={14} className="animate-spin" /> {t("par_checking_status")}
                             </div>
                           ) : !connectStatus.connected ? (
                             <Button onClick={handleConnectStripe} disabled={connectActionLoading} className="mt-3">
                               {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
-                              Connecter mon compte Stripe
+                              {t("par_connect_stripe_btn")}
                             </Button>
                           ) : connectStatus.charges_enabled ? (
                             <div className="flex items-center justify-between flex-wrap gap-3 pt-3">
                               <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-100 gap-1.5">
-                                <CheckCircle2 size={12} /> Compte connecté et actif
+                                <CheckCircle2 size={12} /> {t("par_stripe_connected_active")}
                               </Badge>
                               <Button variant="outline" size="sm" onClick={handleOpenStripeDashboard} disabled={connectActionLoading}>
                                 {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <ExternalLink size={14} className="mr-2" />}
-                                Ouvrir mon dashboard Stripe
+                                {t("par_open_stripe_dashboard_btn")}
                               </Button>
                             </div>
                           ) : (
                             <div className="space-y-3 pt-3">
                               <Badge className="bg-amber-50 text-amber-700 border border-amber-100 gap-1.5">
-                                <AlertTriangle size={12} /> Configuration incomplète
+                                <AlertTriangle size={12} /> {t("par_config_incomplete")}
                               </Badge>
                               <p className="text-xs text-muted-foreground">
-                                Stripe a besoin d&apos;informations supplémentaires avant d&apos;activer les paiements.
+                                {t("par_stripe_needs_info")}
                               </p>
                               <Button onClick={handleConnectStripe} disabled={connectActionLoading}>
                                 {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
-                                Finaliser la configuration
+                                {t("par_finish_config_btn")}
                               </Button>
                             </div>
                           )}
@@ -1191,7 +1186,7 @@ function ParametresPageInner() {
                           {isOpen && (
                             <div className="p-4 pt-3 space-y-3 border-t border-border">
                               <div className="space-y-1.5">
-                                <Label className="text-xs">Titre</Label>
+                                <Label className="text-xs">{t("par_gateway_title_label")}</Label>
                                 <Input
                                   value={f.titre}
                                   onChange={e => setGatewayTitre(type, e.target.value)}
@@ -1202,7 +1197,7 @@ function ParametresPageInner() {
 
                               <div className="flex items-center gap-2">
                                 <Switch checked={f.sandbox} onCheckedChange={v => setGatewaySandbox(type, v)} />
-                                <span className="text-xs text-muted-foreground">Mode Sandbox</span>
+                                <span className="text-xs text-muted-foreground">{t("par_sandbox_mode")}</span>
                               </div>
 
                               {fields.map(fieldDef => {
@@ -1217,7 +1212,7 @@ function ParametresPageInner() {
                                       onChange={e => setGatewayValue(type, fieldDef.key, e.target.value)}
                                       placeholder={
                                         fieldDef.type === "password"
-                                          ? (alreadySet ? "•••••••••••••• (déjà enregistrée)" : fieldDef.placeholder)
+                                          ? (alreadySet ? t("par_already_saved_placeholder") : fieldDef.placeholder)
                                           : ((typeof currentValue === "string" && currentValue) || fieldDef.placeholder)
                                       }
                                       className="font-mono text-xs"
@@ -1229,7 +1224,7 @@ function ParametresPageInner() {
                               <div className="flex items-center justify-end pt-1">
                                 <Button size="sm" onClick={() => saveGatewayKeys(type)} disabled={gatewaySaving === type} className="gap-1.5">
                                   {gatewaySaving === type && <Loader2 size={12} className="animate-spin" />}
-                                  Enregistrer les modifications
+                                  {t("par_save_changes_btn")}
                                 </Button>
                               </div>
                             </div>
@@ -1244,9 +1239,9 @@ function ParametresPageInner() {
               <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
                 <ShieldAlert size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-900">Sécurité des clés API</p>
+                  <p className="text-sm font-semibold text-amber-900">{t("par_api_security_title")}</p>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    Les clés secrètes sont stockées de façon chiffrée. Ne partagez jamais vos clés de production. Utilisez des clés de test (sandbox) pendant le développement.
+                    {t("par_api_security_desc")}
                   </p>
                 </div>
               </div>
@@ -1258,15 +1253,15 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Moon size={16} className="text-blue-600" />
-                    Mode vacances
+                    {t("par_vacation_mode_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between p-4 rounded-xl border border-border">
                     <div>
-                      <p className="text-sm font-medium">Activer le mode vacances</p>
+                      <p className="text-sm font-medium">{t("par_enable_vacation")}</p>
                       <p className="text-xs text-muted-foreground">
-                        Suspend temporairement la prise de réservations sur votre widget
+                        {t("par_vacation_desc")}
                       </p>
                     </div>
                     <Switch
@@ -1276,9 +1271,9 @@ function ParametresPageInner() {
                   </div>
                   {form.mode_vacances && (
                     <div className="space-y-1.5">
-                      <Label>Message affiché aux clients</Label>
+                      <Label>{t("par_vacation_msg_label")}</Label>
                       <Textarea
-                        placeholder="Ex : Nous sommes en congés jusqu'au 15 janvier. Réservations reprises le 16."
+                        placeholder={t("par_vacation_msg_placeholder")}
                         value={form.msg_mode_vacances}
                         onChange={e => set("msg_mode_vacances", e.target.value)}
                         rows={3}
@@ -1290,7 +1285,7 @@ function ParametresPageInner() {
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
                       <Moon size={14} className="text-amber-600 flex-shrink-0" />
                       <p className="text-xs text-amber-800">
-                        Le widget affiche votre message et bloque les nouvelles réservations.
+                        {t("par_vacation_notice")}
                       </p>
                     </div>
                   )}
@@ -1301,31 +1296,30 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Ruler size={16} className="text-blue-600" />
-                    Distance des trajets
+                    {t("par_trip_distance_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-xs text-muted-foreground">
-                    Refusez automatiquement les réservations trop courtes ou trop longues.
-                    Laissez vide pour ne pas limiter.
+                    {t("par_distance_desc")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Distance minimum (km)</Label>
+                      <Label className="text-xs">{t("par_min_distance_label")}</Label>
                       <Input
                         type="number"
                         min={0}
-                        placeholder="Aucun minimum"
+                        placeholder={t("par_no_minimum")}
                         value={form.distance_min_km ?? ""}
                         onChange={e => set("distance_min_km", e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value) || 0))}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Distance maximum (km)</Label>
+                      <Label className="text-xs">{t("par_max_distance_label")}</Label>
                       <Input
                         type="number"
                         min={0}
-                        placeholder="Aucun maximum"
+                        placeholder={t("par_no_maximum")}
                         value={form.distance_max_km ?? ""}
                         onChange={e => set("distance_max_km", e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value) || 0))}
                       />
@@ -1338,19 +1332,18 @@ function ParametresPageInner() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <MapPinned size={16} className="text-blue-600" />
-                    Frais d&apos;approche
+                    {t("par_approach_fee_title")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-xs text-muted-foreground">
-                    Facturez un supplément par km lorsque le point de prise en charge est loin de votre
-                    zone habituelle (ex. hors ville).
+                    {t("par_approach_fee_desc")}
                   </p>
                   <div className="flex items-center justify-between p-4 rounded-xl border border-border">
                     <div>
-                      <p className="text-sm font-medium">Activer les frais d&apos;approche</p>
+                      <p className="text-sm font-medium">{t("par_enable_approach_fee")}</p>
                       <p className="text-xs text-muted-foreground">
-                        Calculés automatiquement dans le tarif du widget
+                        {t("par_approach_fee_auto")}
                       </p>
                     </div>
                     <Switch
@@ -1368,15 +1361,15 @@ function ParametresPageInner() {
                   {form.frais_approche?.actif && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5 sm:col-span-2">
-                        <Label className="text-xs">Ville / zone de référence</Label>
+                        <Label className="text-xs">{t("par_ref_city_label")}</Label>
                         <Input
-                          placeholder="ex. Abidjan"
+                          placeholder={t("par_ref_city_placeholder")}
                           value={form.frais_approche.ville}
                           onChange={e => set("frais_approche", { ...form.frais_approche!, ville: e.target.value })}
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Latitude</Label>
+                        <Label className="text-xs">{t("par_latitude_label")}</Label>
                         <Input
                           type="number"
                           step="0.000001"
@@ -1386,7 +1379,7 @@ function ParametresPageInner() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Longitude</Label>
+                        <Label className="text-xs">{t("par_longitude_label")}</Label>
                         <Input
                           type="number"
                           step="0.000001"
@@ -1396,17 +1389,17 @@ function ParametresPageInner() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Distance incluse (km)</Label>
+                        <Label className="text-xs">{t("par_included_distance_label")}</Label>
                         <Input
                           type="number"
                           min={0}
                           value={form.frais_approche.distance_min}
                           onChange={e => set("frais_approche", { ...form.frais_approche!, distance_min: Math.max(0, parseFloat(e.target.value) || 0) })}
                         />
-                        <p className="text-[11px] text-muted-foreground">Aucun frais en dessous de cette distance</p>
+                        <p className="text-[11px] text-muted-foreground">{t("par_no_fee_below")}</p>
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Prix / km au-delà ({form.devise})</Label>
+                        <Label className="text-xs">{t("par_price_per_km_label", { devise: form.devise })}</Label>
                         <Input
                           type="number"
                           min={0}
@@ -1416,7 +1409,7 @@ function ParametresPageInner() {
                         />
                       </div>
                       <p className="text-[11px] text-muted-foreground sm:col-span-2">
-                        Astuce : trouvez les coordonnées de votre ville sur{" "}
+                        {t("par_coords_tip_prefix")}{" "}
                         <a href="https://www.latlong.net/" target="_blank" rel="noreferrer" className="underline text-blue-600">
                           latlong.net
                         </a>.
@@ -1447,10 +1440,10 @@ function ParametresPageInner() {
                           </div>
                           {isActive ? (
                             <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-100 gap-1 flex-shrink-0">
-                              <CheckCircle2 size={11} /> Actif
+                              <CheckCircle2 size={11} /> {t("lbl_active")}
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-muted-foreground flex-shrink-0">Inactif</Badge>
+                            <Badge variant="outline" className="text-muted-foreground flex-shrink-0">{t("lbl_inactive")}</Badge>
                           )}
                         </div>
                       </CardHeader>
@@ -1469,7 +1462,7 @@ function ParametresPageInner() {
                             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full gap-2")}
                           >
                             <Mail size={13} />
-                            Contacter le support pour l&apos;activer
+                            {t("par_contact_to_activate")}
                           </a>
                         )}
                       </CardContent>
@@ -1478,7 +1471,7 @@ function ParametresPageInner() {
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                Un nouveau module est activé à distance par notre équipe après règlement effectué en dehors de la plateforme — contactez le support pour en discuter.
+                {t("par_module_activation_note")}
               </p>
             </TabsContent>
           </Tabs>
@@ -1486,9 +1479,9 @@ function ParametresPageInner() {
           {/* ── Bouton enregistrer (persistant sur tous les onglets sauf Profil, qui a son propre save) ── */}
           {activeTab !== "profil" && (
             <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-border bg-background/95 backdrop-blur-sm py-3 -mx-1 px-1">
-              {dirty ? <p className="text-xs text-amber-600">Modifications non enregistrées</p> : <span />}
+              {dirty ? <p className="text-xs text-amber-600">{t("par_unsaved")}</p> : <span />}
               <Button className="gap-2 bg-blue-600 hover:bg-blue-700 ml-auto" onClick={submit}>
-                <Save size={14} /> Enregistrer les paramètres
+                <Save size={14} /> {t("par_save_settings_btn")}
               </Button>
             </div>
           )}
