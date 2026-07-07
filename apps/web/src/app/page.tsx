@@ -10,6 +10,7 @@ import {
   CreditCard, Headphones, FileText, MessageSquare, ChevronDown, Shield, ArrowUp,
 } from "lucide-react";
 import { APP_DOMAIN, SUPPORT_EMAIL } from "@/lib/constants";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 
 // ─── Illustrations SVG ────────────────────────────────────────────────────────
 
@@ -205,65 +206,73 @@ function DeliveryIllustration() {
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
-const MODULES = [
-  {
-    id: "vtc",
-    label: "MODULE VTC / TAXI",
-    title: "Vos clients réservent, vous gérez.",
-    desc: "Widget de réservation en 4 étapes intégré sur votre site. Calcul tarifaire automatique (forfait, km, majorations), gestion des chauffeurs, notifications Email · SMS · WhatsApp en temps réel.",
-    features: ["Widget 4 étapes en marque blanche", "Calcul tarifaire automatique", "Gestion des chauffeurs & courses", "Notifications multi-canaux instantanées"],
-    Illustration: VtcIllustration,
-    accent: "#22c55e",
-  },
-  {
-    id: "location",
-    label: "MODULE LOCATION",
-    title: "Calendrier, cautions, contrats. Automatisés.",
-    desc: "Calendrier de disponibilité par véhicule, tarification jour/semaine/mois, cautions Stripe bloquées puis libérées automatiquement, contrats PDF générés à la signature.",
-    features: ["Calendrier de disponibilité temps réel", "Tarifs jour / semaine / mois", "Cautions Stripe — bloquer & libérer", "Contrats PDF auto-générés"],
-    Illustration: LocationIllustration,
-    accent: "#34d399",
-  },
-  {
-    id: "livraison",
-    label: "MODULE LIVRAISON",
-    title: "Suivi GPS. Preuves. Zéro litige.",
-    desc: "Suivi GPS temps réel, photos du colis à la collecte et à la livraison, signature électronique du destinataire — tout horodaté et géolocalisé. Gestion multi-livreurs incluse.",
-    features: ["Suivi GPS livreur en temps réel", "Photos collecte + livraison", "Signature électronique destinataire", "Statuts à chaque étape de la chaîne"],
-    Illustration: DeliveryIllustration,
-    accent: "#2dd4bf",
-  },
-];
+function getModules(t: (key: TKey) => string) {
+  return [
+    {
+      id: "vtc",
+      label: t("mk_mod_vtc_label"),
+      title: t("mk_mod_vtc_title"),
+      desc: t("mk_mod_vtc_desc"),
+      features: [t("mk_mod_vtc_f1"), t("mk_mod_vtc_f2"), t("mk_mod_vtc_f3"), t("mk_mod_vtc_f4")],
+      Illustration: VtcIllustration,
+      accent: "#22c55e",
+    },
+    {
+      id: "location",
+      label: t("mk_mod_loc_label"),
+      title: t("mk_mod_loc_title"),
+      desc: t("mk_mod_loc_desc"),
+      features: [t("mk_mod_loc_f1"), t("mk_mod_loc_f2"), t("mk_mod_loc_f3"), t("mk_mod_loc_f4")],
+      Illustration: LocationIllustration,
+      accent: "#34d399",
+    },
+    {
+      id: "livraison",
+      label: t("mk_mod_liv_label"),
+      title: t("mk_mod_liv_title"),
+      desc: t("mk_mod_liv_desc"),
+      features: [t("mk_mod_liv_f1"), t("mk_mod_liv_f2"), t("mk_mod_liv_f3"), t("mk_mod_liv_f4")],
+      Illustration: DeliveryIllustration,
+      accent: "#2dd4bf",
+    },
+  ];
+}
 
-const BENEFITS = [
-  { icon: Zap,           label: "Mise en place en 10 min" },
-  { icon: Globe,         label: "220+ pays supportés" },
-  { icon: Shield,        label: "Sécurisé & RGPD" },
-  { icon: BarChart3,     label: "Rapports & analytics" },
-  { icon: Users,         label: "Multi-rôles inclus" },
-  { icon: Smartphone,    label: "Optimisé mobile & PWA" },
-  { icon: Bell,          label: "Email · SMS · WhatsApp" },
-  { icon: CreditCard,    label: "Stripe intégré" },
-  { icon: FileText,      label: "Factures PDF auto" },
-  { icon: Headphones,    label: "Support prioritaire" },
-  { icon: Clock,         label: "Disponible 24h/24" },
-  { icon: MessageSquare, label: "Widget 100% personnalisable" },
-];
+function getBenefits(t: (key: TKey) => string) {
+  return [
+    { icon: Zap,           label: t("mk_ben1") },
+    { icon: Globe,         label: t("mk_ben2") },
+    { icon: Shield,        label: t("mk_ben3") },
+    { icon: BarChart3,     label: t("mk_ben4") },
+    { icon: Users,         label: t("mk_ben5") },
+    { icon: Smartphone,    label: t("mk_ben6") },
+    { icon: Bell,          label: t("mk_ben7") },
+    { icon: CreditCard,    label: t("mk_ben8") },
+    { icon: FileText,      label: t("mk_ben9") },
+    { icon: Headphones,    label: t("mk_ben10") },
+    { icon: Clock,         label: t("mk_ben11") },
+    { icon: MessageSquare, label: t("mk_ben12") },
+  ];
+}
 
-const HOW_IT_WORKS = [
-  { n: "01", title: "Créez votre compte", desc: "Inscription en 2 minutes. Choisissez Particulier ou Entreprise, sélectionnez vos modules.", icon: Users },
-  { n: "02", title: "Configurez votre flotte", desc: "Ajoutez véhicules, chauffeurs, tarifs. Personnalisez le widget à vos couleurs.", icon: Car },
-  { n: "03", title: "Publiez et encaissez", desc: "Intégrez le widget sur votre site en 2 lignes. Les réservations arrivent en temps réel.", icon: Bell },
-];
+function getHowItWorks(t: (key: TKey) => string) {
+  return [
+    { n: "01", title: t("mk_how_s1_title"), desc: t("mk_how_s1_desc"), icon: Users },
+    { n: "02", title: t("mk_how_s2_title"), desc: t("mk_how_s2_desc"), icon: Car },
+    { n: "03", title: t("mk_how_s3_title"), desc: t("mk_how_s3_desc"), icon: Bell },
+  ];
+}
 
-const FAQ_ITEMS = [
-  { q: "Qu'est-ce que Tobi Drive ?", a: "Tobi Drive est une plateforme SaaS pour les opérateurs de transport et livraison. Dashboard de gestion, widget de réservation, espace chauffeur — tout en un." },
-  { q: "Comment intégrer le widget ?", a: "Après configuration, vous recevez un snippet JavaScript (2 lignes) à coller dans votre site. Le widget s'adapte automatiquement à vos couleurs." },
-  { q: "Les clients reçoivent-ils une confirmation ?", a: "Oui. Dès qu'une réservation est créée, le client reçoit email + SMS + WhatsApp selon vos paramètres. Vous êtes notifié instantanément dans le dashboard." },
-  { q: "Quelle différence entre Particulier et Entreprise ?", a: "Particulier : jusqu'à 10 véhicules, 1 site. Entreprise : illimité, superviseurs, rapports avancés, facturation B2B, API publique." },
-  { q: "Tobi Drive fonctionne en Afrique de l'Ouest ?", a: "Oui, c'est notre marché prioritaire. Devises locales (XOF, XAF…), Mobile Money (Orange, MTN, Wave), numéros africains — tout supporté." },
-  { q: "Puis-je combiner plusieurs modules ?", a: "Absolument. VTC + Location + Livraison sur le même compte. Chaque module a son propre widget et ses paramètres indépendants." },
-];
+function getFaqItems(t: (key: TKey) => string) {
+  return [
+    { q: t("mk_faq_q1"), a: t("mk_faq_a1") },
+    { q: t("mk_faq_q2"), a: t("mk_faq_a2") },
+    { q: t("mk_faq_q3"), a: t("mk_faq_a3") },
+    { q: t("mk_faq_q4"), a: t("mk_faq_a4") },
+    { q: t("mk_faq_q5"), a: t("mk_faq_a5") },
+    { q: t("mk_faq_q6"), a: t("mk_faq_a6") },
+  ];
+}
 
 // ─── FAQ Item ─────────────────────────────────────────────────────────────────
 
@@ -290,6 +299,11 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
+  const { t, lang, setLang } = useLang();
+  const MODULES = getModules(t);
+  const BENEFITS = getBenefits(t);
+  const HOW_IT_WORKS = getHowItWorks(t);
+  const FAQ_ITEMS = getFaqItems(t);
   const heroRef      = useRef<HTMLElement>(null);
   const heroTextRef  = useRef<HTMLDivElement>(null);
   const statsRef     = useRef<HTMLElement>(null);
@@ -470,7 +484,7 @@ export default function LandingPage() {
       <button
         type="button"
         onClick={scrollToTop}
-        aria-label="Retour en haut de page"
+        aria-label={t("mk_back_to_top_aria")}
         className={`fixed bottom-6 right-4 sm:right-6 z-40 w-11 h-11 rounded-full bg-green-500 hover:bg-green-400 text-white shadow-xl shadow-green-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer ${
           showBackToTop ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-3 pointer-events-none"
         }`}
@@ -488,13 +502,20 @@ export default function LandingPage() {
             <span className="font-bold text-white text-lg tracking-tight">Tobi Drive</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-white/55">
-            {[["#modules","Modules"],["#comment","Comment ça marche"],["#tarifs","Tarifs"],["#faq","FAQ"]].map(([href, label]) => (
+            {[["#modules", t("mk_nav_modules")], ["#comment", t("mk_nav_how")], ["#tarifs", t("mk_nav_pricing")], ["#faq", t("mk_nav_faq")]].map(([href, label]) => (
               <a key={href} href={href} className="hover:text-white transition-colors duration-200">{label}</a>
             ))}
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setLang(lang === "fr" ? "en" : lang === "en" ? "es" : "fr")}
+              className="hidden sm:flex items-center gap-1 text-xs font-semibold text-white/50 hover:text-white border border-white/10 hover:border-white/25 rounded-full px-2.5 py-1 transition-colors"
+              title={lang === "fr" ? "Switch to English" : lang === "en" ? "Cambiar a español" : "Passer en français"}
+            >
+              <Globe size={11} /> {lang.toUpperCase()}
+            </button>
             <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-white/55 hover:text-white transition-colors px-3 py-1.5">
-              Se connecter
+              {t("mk_nav_signin")}
             </Link>
             <Link
               href="/sign-up"
@@ -502,7 +523,7 @@ export default function LandingPage() {
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
-              S&apos;inscrire
+              {t("mk_nav_signup")}
             </Link>
           </div>
         </div>
@@ -524,20 +545,20 @@ export default function LandingPage() {
             <div className="space-y-8 relative z-10">
               <div className="hero-word inline-flex items-center gap-2 bg-green-600/10 border border-green-600/20 rounded-full px-4 py-1.5 text-xs text-green-500 font-semibold tracking-wide uppercase">
                 <Zap size={11} className="text-green-500" />
-                SaaS Gestion de flotte · Monde entier
+                {t("mk_hero_badge")}
               </div>
 
               <div className="overflow-hidden">
                 <h1 className="text-5xl sm:text-6xl xl:text-7xl font-black leading-[0.95] tracking-tighter">
-                  <span className="hero-word block overflow-hidden"><span className="block">Gérez votre</span></span>
-                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">flotte.</span></span>
-                  <span className="hero-word block overflow-hidden"><span className="block">Publiez vos</span></span>
-                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">services.</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block">{t("mk_hero_line1")}</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">{t("mk_hero_line2")}</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block">{t("mk_hero_line3")}</span></span>
+                  <span className="hero-word block overflow-hidden"><span className="block text-green-500">{t("mk_hero_line4")}</span></span>
                 </h1>
               </div>
 
               <p className="hero-sub text-base sm:text-lg text-white/60 leading-relaxed max-w-md">
-                La plateforme tout-en-un pour les opérateurs VTC, location et livraison. Widget personnalisable, dashboard temps réel, espace chauffeur.
+                {t("mk_hero_sub")}
               </p>
 
               <div className="hero-cta flex flex-col sm:flex-row gap-3">
@@ -547,16 +568,16 @@ export default function LandingPage() {
                   onMouseMove={handleMagnet}
                   onMouseLeave={handleMagnetLeave}
                 >
-                  Créer mon compte <ArrowRight size={16} />
+                  {t("mk_hero_cta_primary")} <ArrowRight size={16} />
                 </Link>
                 <a href="#modules" className="inline-flex items-center justify-center gap-2 border border-white/10 hover:border-white/25 text-white/50 hover:text-white font-medium px-8 py-4 rounded-full transition-all duration-200 text-base">
-                  Découvrir les modules
+                  {t("mk_hero_cta_secondary")}
                 </a>
               </div>
 
               <div className="hero-cta flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-white/40 font-medium">
-                {["✓ Sans carte bancaire", "✓ Accès immédiat", "✓ Annulable à tout moment"].map(t => (
-                  <span key={t}>{t}</span>
+                {[t("mk_hero_trust1"), t("mk_hero_trust2"), t("mk_hero_trust3")].map(tr => (
+                  <span key={tr}>{tr}</span>
                 ))}
               </div>
             </div>
@@ -574,9 +595,9 @@ export default function LandingPage() {
                 {/* KPI row */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
                   {[
-                    { label: "Réservations", val: "147", color: "text-green-500" },
-                    { label: "Revenus", val: "1.2M XOF", color: "text-emerald-400" },
-                    { label: "Taux completion", val: "96%", color: "text-teal-400" },
+                    { label: t("mk_mock_kpi_bookings"), val: "147", color: "text-green-500" },
+                    { label: t("mk_mock_kpi_revenue"), val: "1.2M XOF", color: "text-emerald-400" },
+                    { label: t("mk_mock_kpi_completion"), val: "96%", color: "text-teal-400" },
                   ].map(k => (
                     <div key={k.label} className="bg-white/3 border border-white/5 rounded-xl p-3">
                       <p className={`text-lg font-bold ${k.color}`}>{k.val}</p>
@@ -587,9 +608,9 @@ export default function LandingPage() {
                 {/* Booking list */}
                 <div className="space-y-2">
                   {[
-                    { ref: "TBD-VTC-A3F8K2M", client: "Jean Kouassi", status: "Confirmée", color: "text-green-500 bg-green-500/10" },
-                    { ref: "TBD-LIV-B7C1D9E", client: "Aminata Diallo", status: "En transit", color: "text-blue-400 bg-blue-400/10" },
-                    { ref: "TBD-VTC-Z4P2Q6R", client: "Ismaël Touré", status: "En attente", color: "text-amber-400 bg-amber-400/10" },
+                    { ref: "TBD-VTC-A3F8K2M", client: "Jean Kouassi", status: t("status_confirmed"), color: "text-green-500 bg-green-500/10" },
+                    { ref: "TBD-LIV-B7C1D9E", client: "Aminata Diallo", status: t("liv_status_in_transit"), color: "text-blue-400 bg-blue-400/10" },
+                    { ref: "TBD-VTC-Z4P2Q6R", client: "Ismaël Touré", status: t("status_pending"), color: "text-amber-400 bg-amber-400/10" },
                   ].map(b => (
                     <div key={b.ref} className="flex items-center justify-between bg-white/3 border border-white/5 rounded-xl px-3 py-2.5">
                       <div>
@@ -603,11 +624,11 @@ export default function LandingPage() {
               </div>
               {/* Notification badge */}
               <div className="hero-badge absolute -top-4 -right-4 bg-green-600 text-white text-xs font-bold px-3 py-2 rounded-2xl shadow-lg shadow-green-600/40 flex items-center gap-1.5">
-                <Bell size={11} /> Nouvelle réservation
+                <Bell size={11} /> {t("mk_mock_notif_badge")}
               </div>
               <div className="absolute -bottom-4 -left-4 bg-[#0a140a] border border-white/10 rounded-2xl px-4 py-2.5 shadow-xl">
-                <p className="text-[10px] text-white/30">Widget actif</p>
-                <p className="text-xs font-semibold text-green-500 mt-0.5">3 sites connectés ●</p>
+                <p className="text-[10px] text-white/30">{t("mk_mock_widget_active")}</p>
+                <p className="text-xs font-semibold text-green-500 mt-0.5">{t("mk_mock_sites_connected")}</p>
               </div>
             </div>
           </div>
@@ -615,7 +636,7 @@ export default function LandingPage() {
 
         {/* Scroll indicator — masqué sur mobile pour éviter le chevauchement avec le contenu du hero */}
         <div className="hidden sm:flex absolute bottom-8 left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-white/30">
-          <span className="text-xs font-medium tracking-widest uppercase">Scroll</span>
+          <span className="text-xs font-medium tracking-widest uppercase">{t("mk_hero_scroll")}</span>
           <div className="w-px h-12 bg-gradient-to-b from-white/30 to-transparent animate-pulse" />
         </div>
       </section>
@@ -625,15 +646,15 @@ export default function LandingPage() {
         <div className="absolute inset-0 pointer-events-none bg-[#070d07]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 w-full relative">
           <div className="text-center mb-20 reveal">
-            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Pourquoi Tobi Drive</span>
-            <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">La plateforme de référence<br />pour les opérateurs africains.</h2>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">{t("mk_stats_label")}</span>
+            <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">{t("mk_stats_title_l1")}<br />{t("mk_stats_title_l2")}</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/5">
             {[
-              { val: 220, suffix: "+", label: "Pays supportés", sub: "Couverture mondiale" },
-              { val: 3, suffix: "", label: "Modules disponibles", sub: "VTC · Location · Livraison" },
-              { val: 4, suffix: "", label: "Canaux de notification", sub: "Email · SMS · WhatsApp · App" },
-              { val: 10, suffix: " min", label: "Pour démarrer", sub: "Widget en ligne rapidement" },
+              { val: 220, suffix: "+", label: t("mk_stat1_label"), sub: t("mk_stat1_sub") },
+              { val: 3, suffix: "", label: t("mk_stat2_label"), sub: t("mk_stat2_sub") },
+              { val: 4, suffix: "", label: t("mk_stat3_label"), sub: t("mk_stat3_sub") },
+              { val: 10, suffix: " min", label: t("mk_stat4_label"), sub: t("mk_stat4_sub") },
             ].map((s, i) => (
               <div key={i} className="bg-[#070d07] p-10 text-center group hover:bg-[#0a140a] transition-colors">
                 <p className="stat-num text-5xl sm:text-6xl font-black text-green-500 mb-3 tabular-nums" data-val={s.val} data-suffix={s.suffix}>0{s.suffix}</p>
@@ -645,8 +666,8 @@ export default function LandingPage() {
           {/* Trust strip */}
           <div className="mt-16 reveal">
             <div className="flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm text-white/40 font-medium">
-              {["✓ Aucun frais caché", "✓ Disponibilité 99.9%", "✓ Notifications garanties en temps réel", "✓ Mise en place en moins de 10 min"].map(t => (
-                <span key={t} className="hover:text-white/50 transition-colors">{t}</span>
+              {[t("mk_trust1"), t("mk_trust2"), t("mk_trust3"), t("mk_trust4")].map(tr => (
+                <span key={tr} className="hover:text-white/50 transition-colors">{tr}</span>
               ))}
             </div>
           </div>
@@ -682,7 +703,7 @@ export default function LandingPage() {
                       className="inline-flex items-center gap-2 font-semibold text-sm px-6 py-3 rounded-full border transition-all duration-200 hover:scale-[1.02]"
                       style={{ color: mod.accent, borderColor: `${mod.accent}30`, background: `${mod.accent}08` } as React.CSSProperties}
                     >
-                      Activer ce module <ArrowRight size={14} />
+                      {t("mk_mod_activate_btn")} <ArrowRight size={14} />
                     </Link>
                   </div>
                 </div>
@@ -704,8 +725,8 @@ export default function LandingPage() {
       <section ref={stepsRef} id="comment" className="relative min-h-screen flex items-center border-t border-white/5 bg-[#070d07]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-24 w-full">
           <div className="text-center mb-20 reveal">
-            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Simple</span>
-            <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">Lancez-vous en 3 étapes</h2>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">{t("mk_how_label")}</span>
+            <h2 className="text-4xl sm:text-5xl font-black mt-4 tracking-tight">{t("mk_how_title")}</h2>
           </div>
           <div className="relative">
             {/* Connector line */}
@@ -734,7 +755,7 @@ export default function LandingPage() {
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
-              Créer mon compte gratuitement <ArrowRight size={16} />
+              {t("mk_how_cta")} <ArrowRight size={16} />
             </Link>
           </div>
         </div>
@@ -744,8 +765,8 @@ export default function LandingPage() {
       <section ref={benefitsRef} className="relative border-t border-white/5 bg-[#050a05] py-24 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Tout inclus</span>
-            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Tout ce qu&apos;il vous faut, dès le départ</h2>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">{t("mk_benefits_label")}</span>
+            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">{t("mk_benefits_title")}</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 stagger-group">
             {BENEFITS.map(b => (
@@ -762,21 +783,21 @@ export default function LandingPage() {
       <section ref={pricingRef} id="tarifs" className="relative border-t border-white/5 bg-[#070d07] py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">Tarifs</span>
-            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Choisissez votre module</h2>
-            <p className="text-white/50 mt-3 max-w-xl mx-auto text-sm sm:text-base">Activez uniquement ce dont vous avez besoin. Pack Tout-en-un pour l&apos;offre la plus complète.</p>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">{t("mk_pricing_label")}</span>
+            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">{t("mk_pricing_title")}</h2>
+            <p className="text-white/50 mt-3 max-w-xl mx-auto text-sm sm:text-base">{t("mk_pricing_sub")}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-group">
             {[
-              { icon: Car, title: "Module VTC", color: "#22c55e", bg: "#22c55e15", border: "#22c55e25", features: ["Widget réservation 4 étapes","Calcul tarifaire auto","Gestion des chauffeurs","Notifications multi-canaux"] },
-              { icon: MapPin, title: "Module Location", color: "#34d399", bg: "#34d39915", border: "#34d39925", features: ["Calendrier de disponibilité","Tarifs jour/semaine/mois","Cautions Stripe auto","Contrats PDF générés"] },
-              { icon: Package, title: "Module Livraison", color: "#2dd4bf", bg: "#2dd4bf15", border: "#2dd4bf25", features: ["Suivi GPS temps réel","Preuves photos + signature","Multi-livreurs","Statuts à chaque étape"] },
-              { icon: null, title: "Pack Tout-en-un", color: "#4ade80", bg: "transparent", border: "transparent", best: true, features: ["Tous les modules inclus","1 seul abonnement","Particulier ou Entreprise","Tarif réduit vs séparés"] },
+              { icon: Car, title: t("mk_price_vtc_title"), color: "#22c55e", bg: "#22c55e15", border: "#22c55e25", features: [t("mk_price_vtc_f1"), t("mk_price_vtc_f2"), t("mk_price_vtc_f3"), t("mk_price_vtc_f4")] },
+              { icon: MapPin, title: t("mk_price_loc_title"), color: "#34d399", bg: "#34d39915", border: "#34d39925", features: [t("mk_price_loc_f1"), t("mk_price_loc_f2"), t("mk_price_loc_f3"), t("mk_price_loc_f4")] },
+              { icon: Package, title: t("mk_price_liv_title"), color: "#2dd4bf", bg: "#2dd4bf15", border: "#2dd4bf25", features: [t("mk_price_liv_f1"), t("mk_price_liv_f2"), t("mk_price_liv_f3"), t("mk_price_liv_f4")] },
+              { icon: null, title: t("mk_price_bundle_title"), color: "#4ade80", bg: "transparent", border: "transparent", best: true, features: [t("mk_price_bundle_f1"), t("mk_price_bundle_f2"), t("mk_price_bundle_f3"), t("mk_price_bundle_f4")] },
             ].map((p, i) => (
               <div key={p.title} className={`stagger-item relative flex flex-col p-6 rounded-2xl border transition-all duration-200 hover:-translate-y-1 ${p.best ? "bg-green-600" : "bg-white/[0.025] hover:bg-white/[0.05]"}`} style={{ borderColor: p.best ? "transparent" : p.border }}>
                 {p.best && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#050a05] text-green-500 text-[10px] font-bold px-3 py-1 rounded-full border border-green-600/30 whitespace-nowrap">
-                    MEILLEURE VALEUR
+                    {t("mk_price_best_value")}
                   </div>
                 )}
                 <div className="mb-5">
@@ -793,12 +814,12 @@ export default function LandingPage() {
                   ))}
                 </ul>
                 <Link href="/sign-up" className={`block text-center text-sm font-bold py-2.5 rounded-full transition-all duration-200 ${p.best ? "bg-white text-green-600 hover:bg-green-50" : "border hover:opacity-80"}`} style={p.best ? {} : { borderColor: p.border, color: p.color }}>
-                  Commencer →
+                  {t("mk_price_start_btn")}
                 </Link>
               </div>
             ))}
           </div>
-          <p className="text-center text-sm text-white/35 mt-8">Tarif communiqué à l&apos;inscription · Profil Particulier ou Entreprise au choix</p>
+          <p className="text-center text-sm text-white/35 mt-8">{t("mk_price_footer")}</p>
         </div>
       </section>
 
@@ -806,14 +827,14 @@ export default function LandingPage() {
       <section id="faq" className="relative border-t border-white/5 bg-[#050a05] py-24 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-14 reveal">
-            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">FAQ</span>
-            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">Questions fréquentes</h2>
+            <span className="text-xs font-bold text-green-600 uppercase tracking-[0.25em]">{t("mk_faq_label")}</span>
+            <h2 className="text-3xl sm:text-4xl font-black mt-4 tracking-tight">{t("mk_faq_title")}</h2>
           </div>
           <div className="reveal">
             {FAQ_ITEMS.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
           <div className="text-center mt-12 reveal">
-            <p className="text-white/40 text-sm">Une autre question ? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-600 hover:text-green-500 font-medium transition-colors">Contactez-nous</a></p>
+            <p className="text-white/40 text-sm">{t("mk_faq_other_q")} <a href={`mailto:${SUPPORT_EMAIL}`} className="text-green-600 hover:text-green-500 font-medium transition-colors">{t("mk_faq_contact")}</a></p>
           </div>
         </div>
       </section>
@@ -827,14 +848,14 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-24 w-full text-center relative">
           <div className="cta-title space-y-6">
             <div className="inline-flex items-center gap-2 bg-green-600/10 border border-green-600/20 rounded-full px-4 py-1.5 text-xs text-green-500 font-semibold tracking-wide uppercase">
-              <Zap size={11} /> Démarrez en 10 minutes
+              <Zap size={11} /> {t("mk_cta_badge")}
             </div>
             <h2 className="text-4xl sm:text-6xl lg:text-7xl font-black leading-tight tracking-tighter">
-              Prêt à digitaliser<br />
-              <span className="text-green-500">votre flotte ?</span>
+              {t("mk_cta_title_l1")}<br />
+              <span className="text-green-500">{t("mk_cta_title_l2")}</span>
             </h2>
             <p className="text-white/50 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
-              Rejoignez des opérateurs en Afrique de l&apos;Ouest et dans le monde qui font confiance à Tobi Drive.
+              {t("mk_cta_sub")}
             </p>
             <Link
               href="/sign-up"
@@ -842,9 +863,9 @@ export default function LandingPage() {
               onMouseMove={handleMagnet}
               onMouseLeave={handleMagnetLeave}
             >
-              Créer mon compte <ArrowRight size={18} />
+              {t("mk_cta_btn")} <ArrowRight size={18} />
             </Link>
-            <p className="text-xs text-white/35">Tarif selon les modules activés · Accès immédiat · Annulable à tout moment</p>
+            <p className="text-xs text-white/35">{t("mk_cta_footer")}</p>
           </div>
         </div>
       </section>
@@ -859,13 +880,13 @@ export default function LandingPage() {
               </div>
               <span className="font-bold text-white text-base">Tobi Drive</span>
             </div>
-            <p className="text-xs text-white/35 max-w-xs">La plateforme SaaS pour opérateurs VTC, location et livraison.</p>
+            <p className="text-xs text-white/35 max-w-xs">{t("mk_footer_tagline")}</p>
           </div>
           <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/35">
-            <p>© 2026 Tobi Drive. Tous droits réservés.</p>
+            <p>{t("mk_footer_copyright")}</p>
             <div className="flex gap-5">
-              {["Conditions générales","Confidentialité","Mentions légales"].map(l => <Link key={l} href="#" className="hover:text-white/60 transition-colors">{l}</Link>)}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white/60 transition-colors">Contact</a>
+              {[t("mk_footer_terms"), t("mk_footer_privacy"), t("mk_footer_legal")].map(l => <Link key={l} href="#" className="hover:text-white/60 transition-colors">{l}</Link>)}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white/60 transition-colors">{t("mk_footer_contact")}</a>
             </div>
           </div>
         </div>

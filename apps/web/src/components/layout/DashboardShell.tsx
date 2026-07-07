@@ -5,7 +5,6 @@ import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { StoreProvider, useStore } from "@/contexts/StoreContext";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
-import { LanguageProvider } from "@/contexts/LanguageContext";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { Loader2, ShieldAlert } from "lucide-react";
 
@@ -93,12 +92,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
-    <LanguageProvider>
-      <StoreProvider>
-        <MobileNavProvider>
-          <Shell>{children}</Shell>
-        </MobileNavProvider>
-      </StoreProvider>
-    </LanguageProvider>
+    <StoreProvider>
+      <MobileNavProvider>
+        <Shell>{children}</Shell>
+      </MobileNavProvider>
+    </StoreProvider>
   );
 }

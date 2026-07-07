@@ -3,6 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { frFR } from "@clerk/localizations";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/PwaRegister";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -46,7 +47,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         </head>
         <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
-          {children}
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
           <Toaster position="top-right" richColors />
           <PwaRegister />
         </body>
