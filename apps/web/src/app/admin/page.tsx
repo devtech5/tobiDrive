@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
+import { useLang } from "@/contexts/LanguageContext";
 
 const REFERENCE_DEVISES = ["XOF", "XAF", "EUR", "USD", "GBP", "NGN", "GHS", "CAD"];
 
@@ -99,6 +100,7 @@ function CssBar({ label, value, max, color }: { label: string; value: number; ma
 }
 
 export default function AdminPage() {
+  const { t } = useLang();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,8 +110,8 @@ export default function AdminPage() {
     setLoading(true);
     fetch(`/api/admin/stats?ref=${devise}`)
       .then((r) => {
-        if (r.status === 403) throw new Error("Accès refusé — vous n'êtes pas super admin.");
-        if (!r.ok) throw new Error("Erreur lors du chargement des statistiques.");
+        if (r.status === 403) throw new Error(t("adm_err_forbidden"));
+        if (!r.ok) throw new Error(t("adm_err_load"));
         return r.json();
       })
       .then(setStats)
@@ -148,54 +150,54 @@ export default function AdminPage() {
 
   const KPI_CARDS = [
     {
-      label: "Revenu total",
+      label: t("adm_kpi_total_revenue"),
       value: formatCurrency(stats.revenue.total, stats.revenue.reference_devise),
-      sub: `${formatCurrency(stats.revenue.this_month, stats.revenue.reference_devise)} ce mois-ci`,
+      sub: `${formatCurrency(stats.revenue.this_month, stats.revenue.reference_devise)} ${t("adm_kpi_this_month_suffix")}`,
       icon: Wallet,
       color: "bg-green-50 text-green-600",
     },
     {
-      label: "Total Abonnés",
+      label: t("adm_kpi_total_tenants"),
       value: stats.tenants.total,
-      sub: `${stats.tenants.particulier} particuliers · ${stats.tenants.entreprise} entreprises`,
+      sub: t("adm_kpi_particuliers_entreprises", { n: stats.tenants.particulier, m: stats.tenants.entreprise }),
       icon: Users,
       color: "bg-blue-50 text-blue-600",
     },
     {
-      label: "Comptes Actifs",
+      label: t("adm_kpi_active_accounts"),
       value: stats.tenants.active,
-      sub: `sur ${stats.tenants.total} abonnés`,
+      sub: t("adm_kpi_out_of", { n: stats.tenants.total }),
       icon: CheckCircle,
       color: "bg-emerald-50 text-emerald-600",
     },
     {
-      label: "En attente",
+      label: t("adm_kpi_pending"),
       value: stats.tenants.pending,
-      sub: `${stats.tenants.suspended} suspendu${stats.tenants.suspended > 1 ? "s" : ""}`,
+      sub: `${stats.tenants.suspended} ${t("adm_kpi_suspended_suffix")}`,
       icon: Clock,
       color: "bg-amber-50 text-amber-600",
     },
     {
-      label: "Abonnements Actifs",
+      label: t("adm_kpi_active_subs"),
       value: stats.subscriptions.active + stats.subscriptions.trialing,
-      sub: `${stats.subscriptions.trialing} en essai · ${stats.subscriptions.past_due} en retard`,
+      sub: t("adm_kpi_trial_late", { n: stats.subscriptions.trialing, m: stats.subscriptions.past_due }),
       icon: CreditCard,
       color: "bg-violet-50 text-violet-600",
     },
     {
-      label: "Courses ce mois",
+      label: t("adm_kpi_courses_month"),
       value:
         stats.activity.bookings_this_month +
         stats.activity.rentals_this_month +
         stats.activity.deliveries_this_month,
-      sub: `${stats.activity.bookings_this_month} VTC · ${stats.activity.rentals_this_month} Loc. · ${stats.activity.deliveries_this_month} Livr.`,
+      sub: t("adm_kpi_breakdown", { n: stats.activity.bookings_this_month, m: stats.activity.rentals_this_month, k: stats.activity.deliveries_this_month }),
       icon: Calendar,
       color: "bg-sky-50 text-sky-600",
     },
     {
-      label: "Nouveaux (30j)",
+      label: t("adm_kpi_new_30d"),
       value: stats.new_tenants_last_30_days,
-      sub: "nouveaux abonnés",
+      sub: t("adm_kpi_new_subs"),
       icon: TrendingUp,
       color: "bg-rose-50 text-rose-600",
     },
@@ -208,24 +210,24 @@ export default function AdminPage() {
   ];
 
   const statutData = [
-    { label: "Actifs",       value: stats.tenants.active,      color: "bg-emerald-500" },
-    { label: "En attente",  value: stats.tenants.pending,      color: "bg-amber-500" },
-    { label: "Suspendus",    value: stats.tenants.suspended,    color: "bg-red-500" },
+    { label: t("flt_active"),       value: stats.tenants.active,      color: "bg-emerald-500" },
+    { label: t("adm_kpi_pending"),  value: stats.tenants.pending,      color: "bg-amber-500" },
+    { label: t("adm_status_suspended"), value: stats.tenants.suspended, color: "bg-red-500" },
   ];
   const maxStatut = Math.max(...statutData.map((s) => s.value), 1);
 
   const subData = [
-    { label: "En essai",   value: stats.subscriptions.trialing,  color: "bg-sky-400" },
-    { label: "Actif",      value: stats.subscriptions.active,    color: "bg-emerald-500" },
-    { label: "En retard",  value: stats.subscriptions.past_due,  color: "bg-amber-500" },
-    { label: "Annulé",     value: stats.subscriptions.cancelled, color: "bg-red-400" },
+    { label: t("adm_sub_trialing"),   value: stats.subscriptions.trialing,  color: "bg-sky-400" },
+    { label: t("adm_sub_active"),      value: stats.subscriptions.active,    color: "bg-emerald-500" },
+    { label: t("adm_sub_past_due"),  value: stats.subscriptions.past_due,  color: "bg-amber-500" },
+    { label: t("adm_sub_cancelled"),     value: stats.subscriptions.cancelled, color: "bg-red-400" },
   ];
   const maxSub = Math.max(...subData.map((s) => s.value), 1);
 
   const activityData = [
-    { label: "VTC (total)",       value: stats.activity.bookings_total,   color: "bg-blue-500" },
-    { label: "Location (total)",  value: stats.activity.rentals_total,    color: "bg-violet-500" },
-    { label: "Livraison (total)", value: stats.activity.deliveries_total, color: "bg-emerald-500" },
+    { label: t("adm_activity_vtc_total"),       value: stats.activity.bookings_total,   color: "bg-blue-500" },
+    { label: t("adm_activity_loc_total"),  value: stats.activity.rentals_total,    color: "bg-violet-500" },
+    { label: t("adm_activity_liv_total"), value: stats.activity.deliveries_total, color: "bg-emerald-500" },
   ];
   const maxActivity = Math.max(...activityData.map((a) => a.value), 1);
 
@@ -235,15 +237,15 @@ export default function AdminPage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-foreground">Super Admin</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t("adm_title")}</h1>
             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white uppercase tracking-wider">
               Platform Admin
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">Vue globale de la plateforme Tobi Drive</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("adm_subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted-foreground font-medium">Devise de référence</label>
+          <label className="text-xs text-muted-foreground font-medium">{t("adm_currency_label")}</label>
           <select
             className="px-3 py-2 text-sm rounded-xl border border-border bg-background outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             value={refDevise}
@@ -260,7 +262,7 @@ export default function AdminPage() {
       {stats.revenue.total_by_devise.length > 1 && (
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2 pt-5 px-5">
-            <CardTitle className="text-sm font-semibold">Revenu par devise (converti en {refDevise})</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("adm_revenue_by_currency", { currency: refDevise })}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -289,7 +291,7 @@ export default function AdminPage() {
         {/* Répartition par statut */}
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2 pt-5 px-5">
-            <CardTitle className="text-sm font-semibold">Répartition par statut</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("adm_status_breakdown")}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5 space-y-3">
             {statutData.map((item) => (
@@ -301,7 +303,7 @@ export default function AdminPage() {
         {/* Répartition abonnements */}
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2 pt-5 px-5">
-            <CardTitle className="text-sm font-semibold">Abonnements</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("adm_subs_breakdown")}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5 space-y-3">
             {subData.map((item) => (
@@ -313,7 +315,7 @@ export default function AdminPage() {
         {/* Activité globale */}
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2 pt-5 px-5">
-            <CardTitle className="text-sm font-semibold">Activité globale (total)</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("adm_global_activity")}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5 space-y-3">
             {activityData.map((item) => (
@@ -331,19 +333,19 @@ export default function AdminPage() {
           <CardHeader className="pb-2 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <User size={14} className="text-blue-600" />
-              Particuliers vs Entreprises
+              {t("adm_particuliers_vs_entreprises")}
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <div className="flex items-end gap-4">
               <div className="flex-1 text-center">
                 <p className="text-3xl font-bold text-blue-600">{stats.tenants.particulier}</p>
-                <p className="text-xs text-muted-foreground mt-1">Particuliers</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("adm_particuliers")}</p>
               </div>
               <div className="w-px h-12 bg-border" />
               <div className="flex-1 text-center">
                 <p className="text-3xl font-bold text-violet-600">{stats.tenants.entreprise}</p>
-                <p className="text-xs text-muted-foreground mt-1">Entreprises</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("adm_entreprises")}</p>
               </div>
             </div>
             {stats.tenants.total > 0 && (
@@ -365,7 +367,7 @@ export default function AdminPage() {
           <CardHeader className="pb-2 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Building2 size={14} className="text-emerald-600" />
-              Activité ce mois
+              {t("adm_activity_this_month")}
             </CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5">
@@ -376,11 +378,11 @@ export default function AdminPage() {
               </div>
               <div className="bg-violet-50 rounded-lg p-3">
                 <p className="text-2xl font-bold text-violet-600">{stats.activity.rentals_this_month}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">Location</p>
+                <p className="text-[11px] text-muted-foreground mt-1">{t("nav_location_group")}</p>
               </div>
               <div className="bg-emerald-50 rounded-lg p-3">
                 <p className="text-2xl font-bold text-emerald-600">{stats.activity.deliveries_this_month}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">Livraison</p>
+                <p className="text-[11px] text-muted-foreground mt-1">{t("nav_delivery_group")}</p>
               </div>
             </div>
           </CardContent>
