@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -94,6 +95,7 @@ function formatTime(str: string): string {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function PlanningPage() {
+  const { t } = useLang();
   const [bookings, setBookings]   = useState<Booking[]>([]);
   const [vehicles, setVehicles]   = useState<Vehicle[]>([]);
   const [loading, setLoading]     = useState(true);
@@ -149,7 +151,7 @@ export default function PlanningPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-      <DashboardHeader title="Planning" />
+      <DashboardHeader title={t("title_planning")} />
 
       <main className="flex-1 px-4 sm:px-6 py-6 max-w-7xl mx-auto w-full">
         {/* Header */}

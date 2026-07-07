@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -101,6 +102,7 @@ function clientTier(c: Client): { label: string; color: string } {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ClientsPage() {
+  const { t } = useLang();
   const [bookings, setBookings]   = useState<Booking[]>([]);
   const [loading, setLoading]     = useState(true);
   const [search, setSearch]       = useState("");
@@ -154,7 +156,7 @@ export default function ClientsPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-      <DashboardHeader title="CRM Clients" />
+      <DashboardHeader title={t("title_clients")} />
 
       <main className="flex-1 px-4 sm:px-6 py-6 max-w-7xl mx-auto w-full">
         {/* Header */}

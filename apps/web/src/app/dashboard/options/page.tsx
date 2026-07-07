@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +55,7 @@ const TYPE_CONFIG: Record<ExtraOptionType, { label: string; className: string }>
 
 export default function OptionsPage() {
   const { data, saveSettings } = useStore();
+  const { t } = useLang();
   const devise = data.settings.devise || "XOF";
 
   const [options, setOptions]           = useState<ExtraOption[]>([]);
@@ -236,8 +238,8 @@ export default function OptionsPage() {
   return (
     <>
       <DashboardHeader
-        title="Options extras"
-        subtitle="Proposez des services additionnels à vos clients (siège bébé, bouteille d'eau, accueil VIP…)"
+        title={t("title_options")}
+        subtitle={t("sub_options")}
       />
 
       <div className="flex-1 p-4 sm:p-6 space-y-4">

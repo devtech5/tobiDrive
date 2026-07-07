@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
+import { useLang } from "@/contexts/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,6 +90,7 @@ async function apiFetch<T>(url: string, opts?: RequestInit): Promise<T> {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PromosPage() {
+  const { t } = useLang();
   const [promos, setPromos]           = useState<PromoCode[]>([]);
   const [loading, setLoading]         = useState(true);
   const [open, setOpen]               = useState(false);
@@ -243,8 +245,8 @@ export default function PromosPage() {
   return (
     <>
       <DashboardHeader
-        title="Codes promo"
-        subtitle="Créez des réductions pour vos clients"
+        title={t("title_promos")}
+        subtitle={t("sub_promos")}
       />
 
       <div className="flex-1 p-4 sm:p-6 space-y-4">

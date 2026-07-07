@@ -236,6 +236,14 @@ const T = {
     maj_created: "Majoration créée",
     maj_updated: "Majoration mise à jour",
     maj_deleted: "Majoration supprimée",
+
+    // ── Autres pages ──
+    title_promos: "Codes promo",
+    sub_promos: "Créez des réductions pour vos clients",
+    title_options: "Options extras",
+    sub_options: "Proposez des services additionnels à vos clients",
+    title_clients: "CRM Clients",
+    title_planning: "Planning",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -449,6 +457,13 @@ const T = {
     maj_created: "Surcharge created",
     maj_updated: "Surcharge updated",
     maj_deleted: "Surcharge deleted",
+
+    title_promos: "Promo codes",
+    sub_promos: "Create discounts for your clients",
+    title_options: "Extra options",
+    sub_options: "Offer additional services to your clients",
+    title_clients: "CRM Clients",
+    title_planning: "Planning",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -662,6 +677,13 @@ const T = {
     maj_created: "Recargo creado",
     maj_updated: "Recargo actualizado",
     maj_deleted: "Recargo eliminado",
+
+    title_promos: "Códigos promocionales",
+    sub_promos: "Cree descuentos para sus clientes",
+    title_options: "Opciones extra",
+    sub_options: "Ofrezca servicios adicionales a sus clientes",
+    title_clients: "CRM Clientes",
+    title_planning: "Planificación",
   },
 } as const;
 
