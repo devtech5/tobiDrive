@@ -842,6 +842,34 @@ const T = {
     adt_th_name_email: "Nom / Email", adt_th_modes: "Modes", adt_th_activity: "Activité",
     adt_no_results: "Aucun abonné trouvé", adt_total_trips: "courses totales",
     adt_err_load: "Erreur chargement",
+
+    // ── Admin — Carte mondiale ──
+    adc_title: "Carte mondiale", adc_operators_toggle: "Opérateurs",
+    adc_stat_courses: "Courses", adc_no_position: "sans position",
+    adc_courses_suffix: "courses", adc_positioned_suffix: "opérateurs positionnés",
+    adc_map_loading: "Chargement de la carte…",
+    adc_density_prefix: "Densité ·", adc_density_suffix: "départs de course",
+    adc_view_profile: "Voir le profil ↗", adc_view_in_subscribers: "Voir dans les abonnés",
+    adc_total_courses_suffix: "course(s) au total",
+    adc_err_forbidden: "Accès refusé.", adc_err_load: "Erreur de chargement.",
+
+    // ── Admin — Assignations ──
+    ada_title: "Assignations", ada_total_courses_suffix: "course(s) au total",
+    ada_search_placeholder: "Client, opérateur, chauffeur, adresse…",
+    ada_th_date: "Date", ada_th_operator: "Opérateur", ada_th_fare: "Tarif",
+    ada_no_results: "Aucune course trouvée",
+    ada_page_label: "Page {page} / {total}", ada_prev: "Précédent", ada_next: "Suivant",
+
+    // ── Admin — Changements de mode ──
+    adm_modes_title: "Changements de mode",
+    adm_modes_subtitle: "Demandes de changement de mode d'exploitation en attente",
+    adm_modes_err_load: "Impossible de charger les demandes",
+    adm_modes_toast_approved: "Demande approuvée", adm_modes_toast_rejected: "Demande rejetée",
+    adm_modes_err_generic: "Une erreur est survenue",
+    adm_modes_empty: "Aucune demande en attente", adm_modes_empty_sub: "Toutes les demandes ont été traitées",
+    adm_modes_operator_message: "Message de l'opérateur",
+    adm_modes_message_placeholder: "Message optionnel (motif de rejet, instructions…)",
+    adm_modes_approve: "Approuver", adm_modes_reject: "Rejeter",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -1654,6 +1682,34 @@ const T = {
     adt_th_name_email: "Name / Email", adt_th_modes: "Modes", adt_th_activity: "Activity",
     adt_no_results: "No operators found", adt_total_trips: "total trips",
     adt_err_load: "Error loading",
+
+    // ── Admin — World map ──
+    adc_title: "World map", adc_operators_toggle: "Operators",
+    adc_stat_courses: "Trips", adc_no_position: "no position",
+    adc_courses_suffix: "trips", adc_positioned_suffix: "operators positioned",
+    adc_map_loading: "Loading map…",
+    adc_density_prefix: "Density ·", adc_density_suffix: "trip departures",
+    adc_view_profile: "View profile ↗", adc_view_in_subscribers: "View in operators",
+    adc_total_courses_suffix: "trip(s) total",
+    adc_err_forbidden: "Access denied.", adc_err_load: "Error loading.",
+
+    // ── Admin — Assignments ──
+    ada_title: "Assignments", ada_total_courses_suffix: "trip(s) total",
+    ada_search_placeholder: "Client, operator, driver, address…",
+    ada_th_date: "Date", ada_th_operator: "Operator", ada_th_fare: "Fare",
+    ada_no_results: "No trips found",
+    ada_page_label: "Page {page} / {total}", ada_prev: "Previous", ada_next: "Next",
+
+    // ── Admin — Mode changes ──
+    adm_modes_title: "Mode change requests",
+    adm_modes_subtitle: "Pending operating mode change requests",
+    adm_modes_err_load: "Unable to load requests",
+    adm_modes_toast_approved: "Request approved", adm_modes_toast_rejected: "Request rejected",
+    adm_modes_err_generic: "An error occurred",
+    adm_modes_empty: "No pending requests", adm_modes_empty_sub: "All requests have been processed",
+    adm_modes_operator_message: "Operator message",
+    adm_modes_message_placeholder: "Optional message (reason for rejection, instructions…)",
+    adm_modes_approve: "Approve", adm_modes_reject: "Reject",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -2466,6 +2522,34 @@ const T = {
     adt_th_name_email: "Nombre / Email", adt_th_modes: "Módulos", adt_th_activity: "Actividad",
     adt_no_results: "Ningún operador encontrado", adt_total_trips: "viajes totales",
     adt_err_load: "Error al cargar",
+
+    // ── Admin — Mapa mundial ──
+    adc_title: "Mapa mundial", adc_operators_toggle: "Operadores",
+    adc_stat_courses: "Viajes", adc_no_position: "sin posición",
+    adc_courses_suffix: "viajes", adc_positioned_suffix: "operadores posicionados",
+    adc_map_loading: "Cargando el mapa…",
+    adc_density_prefix: "Densidad ·", adc_density_suffix: "salidas de viaje",
+    adc_view_profile: "Ver perfil ↗", adc_view_in_subscribers: "Ver en operadores",
+    adc_total_courses_suffix: "viaje(s) en total",
+    adc_err_forbidden: "Acceso denegado.", adc_err_load: "Error al cargar.",
+
+    // ── Admin — Asignaciones ──
+    ada_title: "Asignaciones", ada_total_courses_suffix: "viaje(s) en total",
+    ada_search_placeholder: "Cliente, operador, conductor, dirección…",
+    ada_th_date: "Fecha", ada_th_operator: "Operador", ada_th_fare: "Tarifa",
+    ada_no_results: "Ningún viaje encontrado",
+    ada_page_label: "Página {page} / {total}", ada_prev: "Anterior", ada_next: "Siguiente",
+
+    // ── Admin — Cambios de modo ──
+    adm_modes_title: "Cambios de modo",
+    adm_modes_subtitle: "Solicitudes pendientes de cambio de modo de operación",
+    adm_modes_err_load: "No se pudieron cargar las solicitudes",
+    adm_modes_toast_approved: "Solicitud aprobada", adm_modes_toast_rejected: "Solicitud rechazada",
+    adm_modes_err_generic: "Ocurrió un error",
+    adm_modes_empty: "Ninguna solicitud pendiente", adm_modes_empty_sub: "Todas las solicitudes han sido procesadas",
+    adm_modes_operator_message: "Mensaje del operador",
+    adm_modes_message_placeholder: "Mensaje opcional (motivo de rechazo, instrucciones…)",
+    adm_modes_approve: "Aprobar", adm_modes_reject: "Rechazar",
   },
 } as const;
 

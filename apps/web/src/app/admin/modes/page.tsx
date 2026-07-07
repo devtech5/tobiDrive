@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle, XCircle, ArrowRight, Clock } from "lucide-react";
+import { useLang, type Lang } from "@/contexts/LanguageContext";
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 interface ModeRequest {
   id: string;
@@ -23,13 +26,14 @@ interface ModeRequest {
   };
 }
 
-const MODE_LABELS: Record<string, string> = {
-  VTC: "VTC",
-  LOCATION: "Location",
-  DELIVERY: "Livraison",
-};
-
 export default function AdminModesPage() {
+  const { t, lang } = useLang();
+  const locale = LOCALE_BY_LANG[lang];
+  const MODE_LABELS: Record<string, string> = {
+    VTC: "VTC",
+    LOCATION: t("nav_location_group"),
+    DELIVERY: t("nav_delivery_group"),
+  };
   const [requests, setRequests] = useState<ModeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [adminMessages, setAdminMessages] = useState<Record<string, string>>({});
@@ -42,10 +46,11 @@ export default function AdminModesPage() {
       const data = await res.json();
       setRequests(data);
     } catch {
-      toast.error("Impossible de charger les demandes");
+      toast.error(t("adm_modes_err_load"));
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -61,10 +66,10 @@ export default function AdminModesPage() {
         body: JSON.stringify({ statut, admin_message: adminMessages[id] ?? "" }),
       });
       if (!res.ok) throw new Error("Erreur");
-      toast.success(statut === "APPROVED" ? "Demande approuvée" : "Demande rejetée");
+      toast.success(statut === "APPROVED" ? t("adm_modes_toast_approved") : t("adm_modes_toast_rejected"));
       await fetchRequests();
     } catch {
-      toast.error("Une erreur est survenue");
+      toast.error(t("adm_modes_err_generic"));
     } finally {
       setProcessing(null);
     }
@@ -75,9 +80,9 @@ export default function AdminModesPage() {
       <div className="max-w-4xl mx-auto">
 
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Changements de mode</h1>
+          <h1 className="text-2xl font-bold text-white">{t("adm_modes_title")}</h1>
           <p className="text-slate-400 text-sm mt-1">
-            Demandes de changement de mode d&apos;exploitation en attente
+            {t("adm_modes_subtitle")}
           </p>
         </div>
 
@@ -88,8 +93,8 @@ export default function AdminModesPage() {
         ) : requests.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <CheckCircle size={48} className="text-slate-600 mb-4" />
-            <p className="text-slate-400 text-lg font-medium">Aucune demande en attente</p>
-            <p className="text-slate-600 text-sm mt-1">Toutes les demandes ont été traitées</p>
+            <p className="text-slate-400 text-lg font-medium">{t("adm_modes_empty")}</p>
+            <p className="text-slate-600 text-sm mt-1">{t("adm_modes_empty_sub")}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -105,7 +110,7 @@ export default function AdminModesPage() {
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-slate-400 flex-shrink-0">
                     <Clock size={12} />
-                    {new Date(req.created_at).toLocaleDateString("fr-FR", {
+                    {new Date(req.created_at).toLocaleDateString(locale, {
                       day: "2-digit",
                       month: "short",
                       year: "numeric",
@@ -141,14 +146,14 @@ export default function AdminModesPage() {
                 {req.message && (
                   <div className="bg-slate-900/60 border border-slate-700 rounded-xl p-3">
                     <p className="text-xs text-slate-500 mb-1 uppercase tracking-wide font-medium">
-                      Message de l&apos;opérateur
+                      {t("adm_modes_operator_message")}
                     </p>
                     <p className="text-slate-300 text-sm">{req.message}</p>
                   </div>
                 )}
 
                 <Textarea
-                  placeholder="Message optionnel (motif de rejet, instructions…)"
+                  placeholder={t("adm_modes_message_placeholder")}
                   value={adminMessages[req.id] ?? ""}
                   onChange={e =>
                     setAdminMessages(prev => ({ ...prev, [req.id]: e.target.value }))
@@ -164,7 +169,7 @@ export default function AdminModesPage() {
                     onClick={() => handleAction(req.id, "APPROVED")}
                   >
                     <CheckCircle size={14} />
-                    Approuver
+                    {t("adm_modes_approve")}
                   </Button>
                   <Button
                     variant="outline"
@@ -173,7 +178,7 @@ export default function AdminModesPage() {
                     onClick={() => handleAction(req.id, "REJECTED")}
                   >
                     <XCircle size={14} />
-                    Rejeter
+                    {t("adm_modes_reject")}
                   </Button>
                 </div>
               </div>

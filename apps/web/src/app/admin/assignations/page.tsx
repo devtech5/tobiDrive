@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { ClipboardList, Search, User, Car, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 
 type Driver = {
   id: string;
@@ -30,13 +31,17 @@ type Booking = {
   tenant: Tenant;
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: "En attente",
-  CONFIRMED: "Confirmée",
-  IN_PROGRESS: "En cours",
-  COMPLETED: "Terminée",
-  CANCELLED: "Annulée",
-};
+function getStatusLabels(t: (key: TKey) => string): Record<string, string> {
+  return {
+    PENDING: t("status_pending"),
+    CONFIRMED: t("status_confirmed"),
+    IN_PROGRESS: t("status_in_progress"),
+    COMPLETED: t("status_completed"),
+    CANCELLED: t("status_cancelled"),
+  };
+}
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "bg-amber-500/15 text-amber-400 border border-amber-500/20",
@@ -54,6 +59,9 @@ const DRIVER_STATUS_COLORS: Record<string, string> = {
 };
 
 export default function AdminAssignationsPage() {
+  const { t, lang } = useLang();
+  const locale = LOCALE_BY_LANG[lang];
+  const STATUS_LABELS = getStatusLabels(t);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -99,8 +107,8 @@ export default function AdminAssignationsPage() {
           <ClipboardList size={20} className="text-red-400" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">Assignations</h1>
-          <p className="text-sm text-white/50">{total} course{total !== 1 ? "s" : ""} au total</p>
+          <h1 className="text-xl font-bold text-white">{t("ada_title")}</h1>
+          <p className="text-sm text-white/50">{total} {t("ada_total_courses_suffix")}</p>
         </div>
       </div>
 
@@ -110,7 +118,7 @@ export default function AdminAssignationsPage() {
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             type="text"
-            placeholder="Client, opérateur, chauffeur, adresse…"
+            placeholder={t("ada_search_placeholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 pr-4 py-2 text-sm rounded-lg bg-white/6 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 w-72"
@@ -121,7 +129,7 @@ export default function AdminAssignationsPage() {
           onChange={(e) => { setStatut(e.target.value); setPage(1); }}
           className="px-3 py-2 text-sm rounded-lg bg-white/6 border border-white/10 text-white focus:outline-none focus:border-red-500/50"
         >
-          <option value="">Tous les statuts</option>
+          <option value="">{t("res_all_statuses")}</option>
           {Object.entries(STATUS_LABELS).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
@@ -134,32 +142,32 @@ export default function AdminAssignationsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Date</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Client</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Opérateur</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Trajet</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Véhicule</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Chauffeur assigné</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Tarif</th>
-                <th className="text-left px-4 py-3 text-white/50 font-medium">Statut</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("ada_th_date")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("res_th_client")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("ada_th_operator")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("liv_cmd_th_route")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("lbl_vehicle")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("res_assigned_driver")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("ada_th_fare")}</th>
+                <th className="text-left px-4 py-3 text-white/50 font-medium">{t("liv_cmd_th_status")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-16 text-white/30">Chargement…</td>
+                  <td colSpan={8} className="text-center py-16 text-white/30">{t("rec_loading")}</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-16 text-white/30">
-                    Aucune course trouvée
+                    {t("ada_no_results")}
                   </td>
                 </tr>
               ) : (
                 filtered.map((b) => (
                   <tr key={b.id} className="border-b border-white/5 hover:bg-white/3 transition-colors">
                     <td className="px-4 py-3 text-white/60 whitespace-nowrap">
-                      {new Date(b.date_aller).toLocaleDateString("fr-FR", {
+                      {new Date(b.date_aller).toLocaleDateString(locale, {
                         day: "2-digit", month: "2-digit", year: "2-digit",
                         hour: "2-digit", minute: "2-digit",
                       })}
@@ -196,11 +204,11 @@ export default function AdminAssignationsPage() {
                           </div>
                         </div>
                       ) : (
-                        <span className="text-white/25 text-xs italic">Non assigné</span>
+                        <span className="text-white/25 text-xs italic">{t("liv_cmd_unassigned_badge")}</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-white/70 text-xs whitespace-nowrap">
-                      {b.tarif_total.toLocaleString("fr-FR")} {b.devise}
+                      {b.tarif_total.toLocaleString(locale)} {b.devise}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_COLORS[b.statut] ?? "bg-white/10 text-white/50"}`}>
@@ -218,21 +226,21 @@ export default function AdminAssignationsPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between mt-4 text-sm text-white/50">
-          <span>Page {page} / {totalPages}</span>
+          <span>{t("ada_page_label", { page, total: totalPages })}</span>
           <div className="flex gap-2">
             <button
               disabled={page <= 1}
               onClick={() => setPage(p => p - 1)}
               className="px-3 py-1.5 rounded-lg bg-white/6 border border-white/10 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
             >
-              <ChevronLeft size={14} /> Précédent
+              <ChevronLeft size={14} /> {t("ada_prev")}
             </button>
             <button
               disabled={page >= totalPages}
               onClick={() => setPage(p => p + 1)}
               className="px-3 py-1.5 rounded-lg bg-white/6 border border-white/10 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
             >
-              Suivant <ChevronRight size={14} />
+              {t("ada_next")} <ChevronRight size={14} />
             </button>
           </div>
         </div>
