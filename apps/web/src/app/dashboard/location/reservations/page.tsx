@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -63,54 +64,62 @@ interface RentalOrder {
 
 // ─── Status config ─────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<RentalStatus, {
+function getStatusConfig(t: (key: TKey) => string): Record<RentalStatus, {
   label: string;
   icon: React.ElementType;
   badgeClass: string;
   dotClass: string;
-}> = {
-  PENDING:   { label: "En attente",  icon: AlertCircle,  badgeClass: "border-amber-300 text-amber-700 bg-amber-50",  dotClass: "bg-amber-400" },
-  CONFIRMED: { label: "Confirmée",   icon: CheckCircle,  badgeClass: "border-blue-300 text-blue-700 bg-blue-50",     dotClass: "bg-blue-500"  },
-  ACTIVE:    { label: "En cours",    icon: Play,         badgeClass: "border-emerald-300 text-emerald-700 bg-emerald-50", dotClass: "bg-emerald-500" },
-  COMPLETED: { label: "Terminée",    icon: CheckCircle,  badgeClass: "border-gray-300 text-gray-500 bg-gray-50",     dotClass: "bg-gray-400"  },
-  CANCELLED: { label: "Annulée",     icon: XCircle,      badgeClass: "border-red-300 text-red-600 bg-red-50",        dotClass: "bg-red-500"   },
-};
+}> {
+  return {
+    PENDING:   { label: t("status_pending"),     icon: AlertCircle,  badgeClass: "border-amber-300 text-amber-700 bg-amber-50",  dotClass: "bg-amber-400" },
+    CONFIRMED: { label: t("status_confirmed"),   icon: CheckCircle,  badgeClass: "border-blue-300 text-blue-700 bg-blue-50",     dotClass: "bg-blue-500"  },
+    ACTIVE:    { label: t("status_in_progress"), icon: Play,         badgeClass: "border-emerald-300 text-emerald-700 bg-emerald-50", dotClass: "bg-emerald-500" },
+    COMPLETED: { label: t("status_completed"),   icon: CheckCircle,  badgeClass: "border-gray-300 text-gray-500 bg-gray-50",     dotClass: "bg-gray-400"  },
+    CANCELLED: { label: t("status_cancelled"),   icon: XCircle,      badgeClass: "border-red-300 text-red-600 bg-red-50",        dotClass: "bg-red-500"   },
+  };
+}
 
-const STATUS_TRANSITIONS: Record<RentalStatus, { label: string; next: RentalStatus; class: string }[]> = {
-  PENDING:   [
-    { label: "Confirmer",  next: "CONFIRMED", class: "bg-blue-600 hover:bg-blue-700 text-white" },
-    { label: "Annuler",    next: "CANCELLED", class: "bg-red-500 hover:bg-red-600 text-white" },
-  ],
-  CONFIRMED: [
-    { label: "Démarrer la location", next: "ACTIVE",    class: "bg-emerald-600 hover:bg-emerald-700 text-white" },
-    { label: "Annuler",              next: "CANCELLED", class: "bg-red-500 hover:bg-red-600 text-white" },
-  ],
-  ACTIVE:    [
-    { label: "Marquer terminée", next: "COMPLETED", class: "bg-gray-700 hover:bg-gray-800 text-white" },
-  ],
-  COMPLETED: [],
-  CANCELLED: [],
-};
+function getStatusTransitions(t: (key: TKey) => string): Record<RentalStatus, { label: string; next: RentalStatus; class: string }[]> {
+  return {
+    PENDING:   [
+      { label: t("loc_res_action_confirm"), next: "CONFIRMED", class: "bg-blue-600 hover:bg-blue-700 text-white" },
+      { label: t("loc_res_action_cancel"),  next: "CANCELLED", class: "bg-red-500 hover:bg-red-600 text-white" },
+    ],
+    CONFIRMED: [
+      { label: t("loc_res_action_start"),  next: "ACTIVE",    class: "bg-emerald-600 hover:bg-emerald-700 text-white" },
+      { label: t("loc_res_action_cancel"), next: "CANCELLED", class: "bg-red-500 hover:bg-red-600 text-white" },
+    ],
+    ACTIVE:    [
+      { label: t("loc_res_action_complete"), next: "COMPLETED", class: "bg-gray-700 hover:bg-gray-800 text-white" },
+    ],
+    COMPLETED: [],
+    CANCELLED: [],
+  };
+}
 
-const CAUTION_LABELS: Record<CautionStatus, string> = {
-  PENDING:  "En attente",
-  BLOCKED:  "Bloquée",
-  RELEASED: "Libérée",
-};
+function getCautionLabels(t: (key: TKey) => string): Record<CautionStatus, string> {
+  return {
+    PENDING:  t("loc_res_caution_pending"),
+    BLOCKED:  t("loc_res_caution_blocked"),
+    RELEASED: t("loc_res_caution_released"),
+  };
+}
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatDate(iso: string): string {
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
+
+function formatDate(iso: string, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-FR", {
+  return new Date(iso).toLocaleString(locale, {
     day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
 }
 
-function formatDateShort(iso: string): string {
+function formatDateShort(iso: string, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("fr-FR", {
+  return new Date(iso).toLocaleDateString(locale, {
     day: "2-digit", month: "2-digit", year: "numeric",
   });
 }
@@ -125,7 +134,12 @@ function isThisMonth(iso: string): boolean {
 
 export default function LocationReservationsPage() {
   const { data: storeData } = useStore();
+  const { t, lang } = useLang();
+  const locale = LOCALE_BY_LANG[lang];
   const devise = storeData.settings.devise || "XOF";
+  const STATUS_CONFIG = getStatusConfig(t);
+  const STATUS_TRANSITIONS = getStatusTransitions(t);
+  const CAUTION_LABELS = getCautionLabels(t);
 
   const [rentals, setRentals] = useState<RentalOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -185,10 +199,10 @@ export default function LocationReservationsPage() {
       if (r.ok) {
         const updated = await r.json();
         setRentals(prev => prev.map(x => x.id === id ? { ...x, ...updated } : x));
-        toast.success(`Statut mis à jour : ${STATUS_CONFIG[statut].label}`);
+        toast.success(t("loc_res_toast_status_updated", { status: STATUS_CONFIG[statut].label }));
         if (detailId === id) setDetailId(null);
       } else {
-        toast.error("Erreur lors de la mise à jour.");
+        toast.error(t("loc_res_toast_update_error"));
       }
     } finally {
       setStatusUpdating(null);
@@ -199,7 +213,7 @@ export default function LocationReservationsPage() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/locations/${deleteTarget.id}`, { method: "DELETE" });
     if (r.ok) {
-      toast.success("Réservation supprimée");
+      toast.success(t("loc_res_toast_deleted"));
       setRentals(prev => prev.filter(x => x.id !== deleteTarget.id));
       setDetailId(null);
     }
@@ -210,7 +224,7 @@ export default function LocationReservationsPage() {
 
   return (
     <>
-      <DashboardHeader title="Réservations de location" subtitle="Gérez toutes vos réservations de véhicules à la location" />
+      <DashboardHeader title={t("loc_res_title")} subtitle={t("loc_res_subtitle")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         {/* ── Stats ── */}
@@ -219,32 +233,32 @@ export default function LocationReservationsPage() {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-1">
                 <CalendarDays size={14} className="text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">Ce mois</p>
+                <p className="text-xs text-muted-foreground">{t("loc_res_stat_month")}</p>
               </div>
               <p className="text-xl font-bold">{thisMonthRentals.length}</p>
-              <p className="text-xs text-muted-foreground">location{thisMonthRentals.length !== 1 ? "s" : ""}</p>
+              <p className="text-xs text-muted-foreground">{t("loc_res_count_rental")}</p>
             </CardContent>
           </Card>
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-1">
                 <Car size={14} className="text-emerald-500" />
-                <p className="text-xs text-muted-foreground">En cours</p>
+                <p className="text-xs text-muted-foreground">{t("loc_res_stat_ongoing")}</p>
               </div>
               <p className="text-xl font-bold text-emerald-600">{activeCount}</p>
-              <p className="text-xs text-muted-foreground">véhicule{activeCount !== 1 ? "s" : ""} loué{activeCount !== 1 ? "s" : ""}</p>
+              <p className="text-xs text-muted-foreground">{t("loc_res_count_vehicle_rented")}</p>
             </CardContent>
           </Card>
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp size={14} className="text-blue-500" />
-                <p className="text-xs text-muted-foreground">Revenus mois</p>
+                <p className="text-xs text-muted-foreground">{t("loc_res_stat_revenue")}</p>
               </div>
               <p className="text-lg font-bold text-blue-600 truncate">
                 {monthRevenue.toLocaleString()} {devise}
               </p>
-              <p className="text-xs text-muted-foreground">facturé</p>
+              <p className="text-xs text-muted-foreground">{t("loc_res_stat_billed")}</p>
             </CardContent>
           </Card>
         </div>
@@ -254,12 +268,12 @@ export default function LocationReservationsPage() {
           <div className="overflow-x-auto -mx-1 px-1">
             <div className="flex items-center gap-1 sm:gap-1.5 bg-background border border-border rounded-xl px-1 py-1 min-w-max">
               {([
-                { value: "all",       label: "Toutes" },
-                { value: "PENDING",   label: "Attente" },
-                { value: "CONFIRMED", label: "Confirmées" },
-                { value: "ACTIVE",    label: "En cours" },
-                { value: "COMPLETED", label: "Terminées" },
-                { value: "CANCELLED", label: "Annulées" },
+                { value: "all",       label: t("loc_res_filter_all") },
+                { value: "PENDING",   label: t("loc_res_filter_pending") },
+                { value: "CONFIRMED", label: t("loc_res_filter_confirmed") },
+                { value: "ACTIVE",    label: t("loc_res_filter_active") },
+                { value: "COMPLETED", label: t("loc_res_filter_completed") },
+                { value: "CANCELLED", label: t("loc_res_filter_cancelled") },
               ] as const).map(({ value, label }) => (
                 <button
                   key={value}
@@ -280,7 +294,7 @@ export default function LocationReservationsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5">
             <CalendarDays size={13} className="text-muted-foreground flex-shrink-0" />
-            <span className="text-xs text-muted-foreground">Prise en charge :</span>
+            <span className="text-xs text-muted-foreground">{t("loc_res_pickup_label")}</span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Input
@@ -299,7 +313,7 @@ export default function LocationReservationsPage() {
                 variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground hover:text-foreground px-2"
                 onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
               >
-                Effacer
+                {t("loc_res_clear")}
               </Button>
             )}
           </div>
@@ -308,7 +322,7 @@ export default function LocationReservationsPage() {
         {/* ── Table ── */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> Chargement…
+            <Loader2 size={18} className="animate-spin" /> {t("rec_loading")}
           </div>
         ) : (
           <Card className="border-0 shadow-sm">
@@ -317,7 +331,7 @@ export default function LocationReservationsPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border">
-                      {["Véhicule", "Conducteur", "Prise en charge", "Restitution", "Durée", "Montant", "Caution", "Statut", ""].map(h => (
+                      {[t("loc_res_th_vehicle"), t("loc_res_th_driver"), t("loc_res_th_pickup"), t("loc_res_th_return"), t("loc_res_th_duration"), t("loc_res_th_amount"), t("loc_res_th_deposit"), t("loc_res_th_status"), ""].map(h => (
                         <th
                           key={h}
                           className="text-left text-xs font-medium text-muted-foreground px-4 py-3 first:pl-6 last:pr-4 whitespace-nowrap"
@@ -332,7 +346,7 @@ export default function LocationReservationsPage() {
                       <tr>
                         <td colSpan={9} className="px-6 py-12 text-center">
                           <CalendarRange size={28} className="mx-auto text-muted-foreground/30 mb-3" />
-                          <p className="text-sm text-muted-foreground">Aucune réservation dans cette catégorie.</p>
+                          <p className="text-sm text-muted-foreground">{t("loc_res_empty")}</p>
                         </td>
                       </tr>
                     )}
@@ -359,13 +373,13 @@ export default function LocationReservationsPage() {
                           </td>
                           <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
                             <Clock size={11} className="inline mr-1" />
-                            {formatDateShort(r.pickup_datetime)}
+                            {formatDateShort(r.pickup_datetime, locale)}
                           </td>
                           <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
-                            {formatDateShort(r.return_datetime)}
+                            {formatDateShort(r.return_datetime, locale)}
                           </td>
                           <td className="px-4 py-3.5 text-sm whitespace-nowrap">
-                            {r.duree_jours}j
+                            {r.duree_jours}{t("loc_res_day_abbr")}
                           </td>
                           <td className="px-4 py-3.5 text-sm font-semibold whitespace-nowrap">
                             {r.tarif_total.toLocaleString()} {r.devise}
@@ -401,9 +415,9 @@ export default function LocationReservationsPage() {
                                     : <SelectValue />}
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {STATUS_TRANSITIONS[r.statut].map(t => (
-                                    <SelectItem key={t.next} value={t.next} className="text-xs">
-                                      {t.label}
+                                  {STATUS_TRANSITIONS[r.statut].map(tr => (
+                                    <SelectItem key={tr.next} value={tr.next} className="text-xs">
+                                      {tr.label}
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
@@ -447,7 +461,7 @@ export default function LocationReservationsPage() {
                 <div className="space-y-4">
                   {/* Conducteur */}
                   <div className="bg-muted/40 rounded-xl p-3 space-y-1.5">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Conducteur</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("loc_res_detail_driver")}</p>
                     <p className="text-sm font-semibold flex items-center gap-2">
                       <User size={13} className="text-muted-foreground" />
                       {activeRental.conducteur_prenom} {activeRental.conducteur_nom}
@@ -456,50 +470,50 @@ export default function LocationReservationsPage() {
                       <Phone size={13} />{activeRental.conducteur_telephone}
                     </p>
                     <p className="text-xs text-muted-foreground flex items-center gap-2">
-                      <Key size={11} /> Permis : {activeRental.conducteur_permis}
+                      <Key size={11} /> {t("loc_res_detail_license_prefix")} {activeRental.conducteur_permis}
                     </p>
                   </div>
 
                   {/* Véhicule + dates */}
                   <div className="bg-muted/40 rounded-xl p-3 space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Véhicule & Dates</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{t("loc_res_detail_vehicle_dates")}</p>
                     <div className="flex items-center gap-2">
                       <Car size={13} className="text-muted-foreground" />
                       <p className="text-sm font-medium">{activeRental.vehicle?.nom ?? "—"}</p>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-xs mt-2">
                       <div>
-                        <p className="text-muted-foreground mb-0.5">Prise en charge</p>
-                        <p className="font-medium">{formatDate(activeRental.pickup_datetime)}</p>
+                        <p className="text-muted-foreground mb-0.5">{t("loc_res_detail_pickup")}</p>
+                        <p className="font-medium">{formatDate(activeRental.pickup_datetime, locale)}</p>
                         <p className="text-muted-foreground truncate mt-0.5">{activeRental.pickup_adresse}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground mb-0.5">Restitution</p>
-                        <p className="font-medium">{formatDate(activeRental.return_datetime)}</p>
+                        <p className="text-muted-foreground mb-0.5">{t("loc_res_detail_return")}</p>
+                        <p className="font-medium">{formatDate(activeRental.return_datetime, locale)}</p>
                         <p className="text-muted-foreground truncate mt-0.5">
-                          {activeRental.meme_lieu_retour ? "Même lieu" : activeRental.return_adresse}
+                          {activeRental.meme_lieu_retour ? t("loc_res_same_location") : activeRental.return_adresse}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 pt-1 border-t border-border/40">
                       <Clock size={11} className="text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground">Durée : </span>
-                      <span className="text-xs font-semibold">{activeRental.duree_jours} jour{activeRental.duree_jours !== 1 ? "s" : ""}</span>
+                      <span className="text-xs text-muted-foreground">{t("loc_res_duration_label")} </span>
+                      <span className="text-xs font-semibold">{activeRental.duree_jours} {t("loc_res_duration_days")}</span>
                     </div>
                   </div>
 
                   {/* Tarif */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs text-muted-foreground mb-1">Montant total</p>
+                      <p className="text-xs text-muted-foreground mb-1">{t("loc_res_total_amount")}</p>
                       <p className="text-lg font-bold text-blue-700">
                         {activeRental.tarif_total.toLocaleString()} {activeRental.devise}
                       </p>
-                      <p className="text-xs text-muted-foreground">{activeRental.paiement_mode === "ONLINE" ? "En ligne" : "Chauffeur"}</p>
+                      <p className="text-xs text-muted-foreground">{activeRental.paiement_mode === "ONLINE" ? t("loc_res_pay_online") : t("loc_res_pay_driver")}</p>
                     </div>
                     {activeRental.caution !== null && (
                       <div className="bg-muted/40 rounded-xl p-3">
-                        <p className="text-xs text-muted-foreground mb-1">Caution</p>
+                        <p className="text-xs text-muted-foreground mb-1">{t("loc_res_th_deposit")}</p>
                         <p className="text-lg font-bold">{activeRental.caution.toLocaleString()} {activeRental.devise}</p>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
                           activeRental.caution_statut === "BLOCKED"  ? "bg-amber-50 text-amber-700" :
@@ -515,18 +529,18 @@ export default function LocationReservationsPage() {
                   {/* Changement statut */}
                   {transitions.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Changer le statut</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("loc_res_change_status")}</p>
                       <div className="flex gap-2 flex-wrap">
-                        {transitions.map(t => (
+                        {transitions.map(tr => (
                           <Button
-                            key={t.next}
+                            key={tr.next}
                             size="sm"
-                            className={`flex-1 ${t.class}`}
+                            className={`flex-1 ${tr.class}`}
                             disabled={statusUpdating === activeRental.id}
-                            onClick={() => handleStatusChange(activeRental.id, t.next)}
+                            onClick={() => handleStatusChange(activeRental.id, tr.next)}
                           >
                             {statusUpdating === activeRental.id && <Loader2 size={12} className="animate-spin mr-1" />}
-                            {t.label}
+                            {tr.label}
                           </Button>
                         ))}
                       </div>
@@ -540,7 +554,7 @@ export default function LocationReservationsPage() {
                     className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
                     onClick={() => { setDetailId(null); setDeleteTarget(activeRental); }}
                   >
-                    <Trash2 size={13} /> Supprimer
+                    <Trash2 size={13} /> {t("btn_delete")}
                   </Button>
                 </DialogFooter>
               </>
@@ -553,16 +567,16 @@ export default function LocationReservationsPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("loc_res_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              La réservation de{" "}
-              <strong>{deleteTarget?.conducteur_prenom} {deleteTarget?.conducteur_nom}</strong> sera définitivement supprimée.
+              {t("loc_res_delete_confirm_prefix")}{" "}
+              <strong>{deleteTarget?.conducteur_prenom} {deleteTarget?.conducteur_nom}</strong> {t("loc_res_delete_confirm_suffix")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={handleDelete}>
-              Supprimer
+              {t("btn_delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
