@@ -789,6 +789,21 @@ const T = {
     res_csv_ref: "Référence", res_csv_client: "Client", res_csv_phone: "Téléphone", res_csv_route: "Trajet",
     res_csv_date: "Date", res_csv_added: "Ajoutée le", res_csv_vehicle: "Véhicule", res_csv_driver: "Chauffeur",
     res_csv_amount: "Montant", res_csv_currency: "Devise", res_csv_status: "Statut",
+
+    // ── Détail réservation ──
+    resd_title: "Détail de la réservation", resd_loading_title: "Réservation",
+    resd_back: "Retour aux réservations",
+    resd_round_trip: "Aller-retour", resd_ride_section: "Course",
+    resd_passenger_suffix: "passager(s)", resd_luggage_suffix: "bagage(s)",
+    resd_payment_section: "Paiement",
+    resd_pay_online_full: "Paiement en ligne", resd_pay_driver_full: "Auprès du chauffeur",
+    resd_client_notes_section: "Notes client",
+    resd_client_review: "Avis client", resd_leave_review: "Laisser un avis",
+    resd_rated_on_prefix: "Noté le",
+    resd_rating_label: "Note *", resd_review_label: "Avis (optionnel)",
+    resd_review_placeholder: "Commentaire du client...",
+    resd_save_review_btn: "Enregistrer l'avis",
+    resd_toast_review_saved: "Avis enregistré",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -1548,6 +1563,21 @@ const T = {
     res_csv_ref: "Reference", res_csv_client: "Client", res_csv_phone: "Phone", res_csv_route: "Route",
     res_csv_date: "Date", res_csv_added: "Added on", res_csv_vehicle: "Vehicle", res_csv_driver: "Driver",
     res_csv_amount: "Amount", res_csv_currency: "Currency", res_csv_status: "Status",
+
+    // ── Booking detail ──
+    resd_title: "Booking detail", resd_loading_title: "Booking",
+    resd_back: "Back to bookings",
+    resd_round_trip: "Round trip", resd_ride_section: "Ride",
+    resd_passenger_suffix: "passenger(s)", resd_luggage_suffix: "bag(s)",
+    resd_payment_section: "Payment",
+    resd_pay_online_full: "Online payment", resd_pay_driver_full: "To the driver",
+    resd_client_notes_section: "Client notes",
+    resd_client_review: "Client review", resd_leave_review: "Leave a review",
+    resd_rated_on_prefix: "Rated on",
+    resd_rating_label: "Rating *", resd_review_label: "Review (optional)",
+    resd_review_placeholder: "Client comment...",
+    resd_save_review_btn: "Save review",
+    resd_toast_review_saved: "Review saved",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -2307,6 +2337,21 @@ const T = {
     res_csv_ref: "Referencia", res_csv_client: "Cliente", res_csv_phone: "Teléfono", res_csv_route: "Trayecto",
     res_csv_date: "Fecha", res_csv_added: "Añadida el", res_csv_vehicle: "Vehículo", res_csv_driver: "Conductor",
     res_csv_amount: "Importe", res_csv_currency: "Moneda", res_csv_status: "Estado",
+
+    // ── Detalle de reserva ──
+    resd_title: "Detalle de la reserva", resd_loading_title: "Reserva",
+    resd_back: "Volver a las reservas",
+    resd_round_trip: "Ida y vuelta", resd_ride_section: "Trayecto",
+    resd_passenger_suffix: "pasajero(s)", resd_luggage_suffix: "maleta(s)",
+    resd_payment_section: "Pago",
+    resd_pay_online_full: "Pago en línea", resd_pay_driver_full: "Al conductor",
+    resd_client_notes_section: "Notas del cliente",
+    resd_client_review: "Opinión del cliente", resd_leave_review: "Dejar una opinión",
+    resd_rated_on_prefix: "Calificado el",
+    resd_rating_label: "Calificación *", resd_review_label: "Opinión (opcional)",
+    resd_review_placeholder: "Comentario del cliente...",
+    resd_save_review_btn: "Guardar opinión",
+    resd_toast_review_saved: "Opinión guardada",
   },
 } as const;
 
