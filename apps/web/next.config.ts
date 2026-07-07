@@ -12,9 +12,13 @@ const securityHeaders = [
   },
 ];
 
-// Mêmes headers de sécurité, mais sans X-Frame-Options : cette page est justement
-// conçue pour être embarquée en iframe sur le site externe de l'opérateur.
+// Mêmes headers de sécurité, mais sans X-Frame-Options : ces routes sont justement
+// conçues pour être embarquées en iframe sur le site externe de l'opérateur.
 // Content-Security-Policy frame-ancestors * remplace explicitement la restriction.
+// /widget/* doit avoir la même exemption que /reserve/* : sur certains navigateurs,
+// X-Frame-Options est évalué contre TOUTE la chaîne d'ancêtres (le site externe du
+// client, tout en haut), pas seulement le parent direct (/reserve, même origine) —
+// donc le widget imbriqué reste bloqué si on ne l'exempte pas lui aussi.
 const embeddableHeaders = [
   ...securityHeaders.filter((h) => h.key !== "X-Frame-Options"),
   { key: "Content-Security-Policy", value: "frame-ancestors *;" },
@@ -26,11 +30,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!reserve).*)",
+        source: "/((?!reserve|widget).*)",
         headers: securityHeaders,
       },
       {
         source: "/reserve/:path*",
+        headers: embeddableHeaders,
+      },
+      {
+        source: "/widget/:path*",
         headers: embeddableHeaders,
       },
     ];
