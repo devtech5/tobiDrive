@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,31 +48,41 @@ const EMPTY_FORM: FormData = {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<DriverStatus, { label: string; class: string }> = {
-  DISPONIBLE:   { label: "Disponible",   class: "bg-emerald-50 text-emerald-700" },
-  EN_COURSE:    { label: "En livraison", class: "bg-blue-50 text-blue-700" },
-  INDISPONIBLE: { label: "Indisponible", class: "bg-amber-50 text-amber-700" },
-  SUSPENDU:     { label: "Suspendu",     class: "bg-red-50 text-red-600" },
-};
+function getStatusConfig(t: (key: TKey) => string): Record<DriverStatus, { label: string; class: string }> {
+  return {
+    DISPONIBLE:   { label: t("liv_drv_status_available"),   class: "bg-emerald-50 text-emerald-700" },
+    EN_COURSE:    { label: t("liv_drv_status_delivering"),  class: "bg-blue-50 text-blue-700" },
+    INDISPONIBLE: { label: t("liv_drv_status_unavailable"), class: "bg-amber-50 text-amber-700" },
+    SUSPENDU:     { label: t("liv_drv_status_suspended"),   class: "bg-red-50 text-red-600" },
+  };
+}
 
-const STATUS_FILTERS = [
-  { value: "all",          label: "Tous" },
-  { value: "DISPONIBLE",   label: "Disponibles" },
-  { value: "EN_COURSE",    label: "En livraison" },
-  { value: "INDISPONIBLE", label: "Indisponibles" },
-  { value: "SUSPENDU",     label: "Suspendus" },
-];
+function getStatusFilters(t: (key: TKey) => string) {
+  return [
+    { value: "all",          label: t("flt_all") },
+    { value: "DISPONIBLE",   label: t("liv_drv_filter_available") },
+    { value: "EN_COURSE",    label: t("liv_drv_filter_delivering") },
+    { value: "INDISPONIBLE", label: t("liv_drv_filter_unavailable") },
+    { value: "SUSPENDU",     label: t("liv_drv_filter_suspended") },
+  ];
+}
 
-const VEHICLE_LABELS: Record<string, string> = {
-  MOTO:        "Moto 2 roues",
-  TRICYCLE:    "Tricycle / 3 roues",
-  CAMIONNETTE: "Camionnette",
-  BERLINE:     "Voiture",
-};
+function getVehicleLabels(t: (key: TKey) => string): Record<string, string> {
+  return {
+    MOTO:        t("liv_drv_vehicle_moto"),
+    TRICYCLE:    t("liv_drv_vehicle_tricycle"),
+    CAMIONNETTE: t("liv_drv_vehicle_van"),
+    BERLINE:     t("liv_drv_vehicle_car"),
+  };
+}
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LivreursPage() {
+  const { t } = useLang();
+  const STATUS_CONFIG = getStatusConfig(t);
+  const STATUS_FILTERS = getStatusFilters(t);
+  const VEHICLE_LABELS = getVehicleLabels(t);
   const [livreurs, setLivreurs] = useState<Livreur[]>([]);
   const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState("");
@@ -132,7 +143,7 @@ export default function LivreursPage() {
 
   async function submit() {
     if (!form.prenom.trim() || !form.nom.trim() || !form.telephone.trim()) {
-      setError("Prénom, nom et téléphone sont obligatoires."); return;
+      setError(t("liv_drv_err_required")); return;
     }
     setSaving(true); setError("");
     const payload = {
@@ -152,12 +163,12 @@ export default function LivreursPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!r.ok) { setError("Erreur lors de l'enregistrement."); return; }
-      toast.success(editing ? "Livreur mis à jour" : "Livreur ajouté");
+      if (!r.ok) { setError(t("loc_err_save")); return; }
+      toast.success(editing ? t("liv_drv_toast_updated") : t("liv_drv_toast_added"));
       setOpen(false);
       load();
     } catch {
-      setError("Erreur réseau.");
+      setError(t("loc_err_network"));
     } finally {
       setSaving(false);
     }
@@ -170,7 +181,7 @@ export default function LivreursPage() {
       body: JSON.stringify({ statut }),
     });
     if (r.ok) {
-      toast.success("Statut mis à jour");
+      toast.success(t("toast_status_updated"));
       setLivreurs(prev => prev.map(d => d.id === livreur.id ? { ...d, statut } : d));
     }
   }
@@ -179,7 +190,7 @@ export default function LivreursPage() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/drivers/${deleteTarget.id}`, { method: "DELETE" });
     if (r.ok) {
-      toast.success("Livreur supprimé");
+      toast.success(t("liv_drv_toast_deleted"));
       setLivreurs(prev => prev.filter(d => d.id !== deleteTarget.id));
     }
     setDeleteTarget(null);
@@ -187,7 +198,7 @@ export default function LivreursPage() {
 
   return (
     <>
-      <DashboardHeader title="Livreurs" subtitle="Gérez votre équipe de livreurs" />
+      <DashboardHeader title={t("liv_drv_title")} subtitle={t("liv_drv_subtitle")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         {/* Toolbar */}
@@ -195,7 +206,7 @@ export default function LivreursPage() {
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Rechercher un livreur…"
+              placeholder={t("liv_drv_search")}
               className="pl-9 h-9 text-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -226,28 +237,28 @@ export default function LivreursPage() {
           </div>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 flex-shrink-0" onClick={openAdd}>
             <Plus size={14} />
-            <span className="hidden sm:inline">Ajouter un livreur</span>
-            <span className="sm:hidden">Ajouter</span>
+            <span className="hidden sm:inline">{t("liv_drv_add_full")}</span>
+            <span className="sm:hidden">{t("btn_add")}</span>
           </Button>
         </div>
 
         {/* List */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> Chargement…
+            <Loader2 size={18} className="animate-spin" /> {t("rec_loading")}
           </div>
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              {filtered.length} livreur{filtered.length > 1 ? "s" : ""}
+              {filtered.length} {t("liv_drv_count")}
             </p>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {filtered.length === 0 && (
                 <Card className="border-0 shadow-sm col-span-full">
                   <CardContent className="p-8 text-center text-sm text-muted-foreground">
                     {search || filterStatut !== "all"
-                      ? "Aucun livreur ne correspond à votre recherche."
-                      : "Aucun livreur. Ajoutez-en un pour commencer."}
+                      ? t("liv_drv_empty_filtered")
+                      : t("liv_drv_empty_none")}
                   </CardContent>
                 </Card>
               )}
@@ -300,7 +311,7 @@ export default function LivreursPage() {
                         )}
                         <span className="flex items-center gap-1">
                           <Package size={10} />
-                          {d.nb_courses} livraison{d.nb_courses !== 1 ? "s" : ""}
+                          {d.nb_courses} {t("liv_drv_deliveries_suffix")}
                         </span>
                         {vehicleLabel && (
                           <span className="bg-muted px-2 py-0.5 rounded-full">{vehicleLabel}</span>
@@ -317,13 +328,13 @@ export default function LivreursPage() {
                           onValueChange={v => quickStatusChange(d, v as DriverStatus)}
                         >
                           <SelectTrigger className="h-7 text-xs w-auto px-2 border-dashed">
-                            <span className="text-xs text-muted-foreground">Changer</span>
+                            <span className="text-xs text-muted-foreground">{t("liv_drv_change")}</span>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="DISPONIBLE">Disponible</SelectItem>
-                            <SelectItem value="EN_COURSE">En livraison</SelectItem>
-                            <SelectItem value="INDISPONIBLE">Indisponible</SelectItem>
-                            <SelectItem value="SUSPENDU">Suspendu</SelectItem>
+                            <SelectItem value="DISPONIBLE">{t("liv_drv_status_available")}</SelectItem>
+                            <SelectItem value="EN_COURSE">{t("liv_drv_status_delivering")}</SelectItem>
+                            <SelectItem value="INDISPONIBLE">{t("liv_drv_status_unavailable")}</SelectItem>
+                            <SelectItem value="SUSPENDU">{t("liv_drv_status_suspended")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -340,29 +351,29 @@ export default function LivreursPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier le livreur" : "Ajouter un livreur"}</DialogTitle>
+            <DialogTitle>{editing ? t("liv_drv_dialog_edit") : t("liv_drv_dialog_add")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Prénom *</Label>
+                <Label>{t("lbl_firstname")} *</Label>
                 <Input placeholder="Kouamé" value={form.prenom} onChange={e => set("prenom", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Nom *</Label>
+                <Label>{t("lbl_lastname")} *</Label>
                 <Input placeholder="Bamba" value={form.nom} onChange={e => set("nom", e.target.value)} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Téléphone *</Label>
+              <Label>{t("lbl_phone")} *</Label>
               <Input placeholder="+225 07 00 00 00" value={form.telephone} onChange={e => set("telephone", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Email (optionnel)</Label>
+              <Label>{t("liv_drv_label_email_optional")}</Label>
               <Input type="email" placeholder="livreur@email.com" value={form.email} onChange={e => set("email", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Type de véhicule</Label>
+              <Label>{t("liv_drv_label_vehicle_type")}</Label>
               <Select value={form.vehicle_type ?? undefined} onValueChange={v => { if (v != null) set("vehicle_type", v); }}>
                 <SelectTrigger>
                   <span className="flex flex-1 text-left text-sm">
@@ -370,27 +381,27 @@ export default function LivreursPage() {
                   </span>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="MOTO">Moto 2 roues</SelectItem>
-                  <SelectItem value="TRICYCLE">Tricycle / 3 roues</SelectItem>
-                  <SelectItem value="CAMIONNETTE">Camionnette</SelectItem>
-                  <SelectItem value="BERLINE">Voiture</SelectItem>
+                  <SelectItem value="MOTO">{t("liv_drv_vehicle_moto")}</SelectItem>
+                  <SelectItem value="TRICYCLE">{t("liv_drv_vehicle_tricycle")}</SelectItem>
+                  <SelectItem value="CAMIONNETTE">{t("liv_drv_vehicle_van")}</SelectItem>
+                  <SelectItem value="BERLINE">{t("liv_drv_vehicle_car")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Zone de livraison (optionnel)</Label>
+              <Label>{t("liv_drv_label_zone_optional")}</Label>
               <div className="relative">
                 <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   className="pl-8"
-                  placeholder="ex. Cocody, Plateau, Abidjan"
+                  placeholder={t("liv_drv_zone_placeholder")}
                   value={form.zone}
                   onChange={e => set("zone", e.target.value)}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Statut</Label>
+              <Label>{t("lbl_status")}</Label>
               <Select value={form.statut} onValueChange={v => set("statut", v as DriverStatus)}>
                 <SelectTrigger>
                   <span className="flex flex-1 text-left text-sm">
@@ -398,9 +409,9 @@ export default function LivreursPage() {
                   </span>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="DISPONIBLE">Disponible</SelectItem>
-                  <SelectItem value="INDISPONIBLE">Indisponible</SelectItem>
-                  <SelectItem value="SUSPENDU">Suspendu</SelectItem>
+                  <SelectItem value="DISPONIBLE">{t("liv_drv_status_available")}</SelectItem>
+                  <SelectItem value="INDISPONIBLE">{t("liv_drv_status_unavailable")}</SelectItem>
+                  <SelectItem value="SUSPENDU">{t("liv_drv_status_suspended")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -408,11 +419,11 @@ export default function LivreursPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>
-              Annuler
+              {t("btn_cancel")}
             </Button>
             <Button className="bg-blue-600 hover:bg-blue-700 gap-2" onClick={submit} disabled={saving}>
               {saving && <Loader2 size={13} className="animate-spin" />}
-              {editing ? "Enregistrer" : "Ajouter"}
+              {editing ? t("btn_save") : t("btn_add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -422,15 +433,15 @@ export default function LivreursPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce livreur ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("liv_drv_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.prenom} {deleteTarget?.nom} sera définitivement supprimé.
+              {deleteTarget?.prenom} {deleteTarget?.nom} {t("liv_drv_delete_confirm_suffix")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={confirmDelete}>
-              Supprimer
+              {t("btn_delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
