@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/contexts/LanguageContext";
 
 type NavItem = {
   href: string;
@@ -58,13 +59,14 @@ export function AdminSidebar({ pendingModes = 0 }: AdminSidebarProps) {
   const path = usePathname();
   const router = useRouter();
   const { signOut } = useClerk();
+  const { t } = useLang();
 
   const NAV: NavItem[] = [
-    { href: "/admin",         label: "Dashboard",            icon: LayoutDashboard },
-    { href: "/admin/tenants", label: "Abonnés",              icon: Building2 },
-    { href: "/admin/carte",   label: "Carte mondiale",       icon: Globe2 },
-    { href: "/admin/assignations", label: "Assignations",        icon: ClipboardList },
-    { href: "/admin/modes",        label: "Changements de mode", icon: Layers, badge: pendingModes },
+    { href: "/admin",         label: t("nav_dashboard"),   icon: LayoutDashboard },
+    { href: "/admin/tenants", label: t("adt_title"),       icon: Building2 },
+    { href: "/admin/carte",   label: t("adc_title"),       icon: Globe2 },
+    { href: "/admin/assignations", label: t("ada_title"),       icon: ClipboardList },
+    { href: "/admin/modes",        label: t("adm_modes_title"), icon: Layers, badge: pendingModes },
   ];
 
   function isActive(href: string) {
@@ -105,7 +107,7 @@ export function AdminSidebar({ pendingModes = 0 }: AdminSidebarProps) {
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all w-full"
         >
           <LogOut size={15} />
-          <span>Se déconnecter</span>
+          <span>{t("nav_signout")}</span>
         </button>
       </div>
     </aside>

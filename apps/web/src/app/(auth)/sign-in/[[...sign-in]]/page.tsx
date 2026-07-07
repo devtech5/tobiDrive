@@ -1,8 +1,12 @@
+"use client";
+
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useLang } from "@/contexts/LanguageContext";
 
 export default function SignInPage() {
+  const { t } = useLang();
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       <div className="flex flex-col items-center gap-8">
@@ -43,7 +47,7 @@ export default function SignInPage() {
           className="flex items-center gap-1.5 text-slate-500 hover:text-slate-300 text-sm transition-colors"
         >
           <ArrowLeft size={14} />
-          Retour à l'accueil
+          {t("auth_back_home")}
         </Link>
 
       </div>

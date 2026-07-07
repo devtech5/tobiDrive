@@ -1282,6 +1282,7 @@ const T = {
     pro_book_now: "Réserver maintenant",
     pro_no_vehicles: "Aucun véhicule disponible pour le moment.",
     pro_powered_by: "Propulsé par",
+    auth_back_home: "Retour à l'accueil",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -2534,6 +2535,7 @@ const T = {
     pro_book_now: "Book now",
     pro_no_vehicles: "No vehicles available at the moment.",
     pro_powered_by: "Powered by",
+    auth_back_home: "Back to home",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -3786,6 +3788,7 @@ const T = {
     pro_book_now: "Reservar ahora",
     pro_no_vehicles: "No hay vehículos disponibles por el momento.",
     pro_powered_by: "Desarrollado por",
+    auth_back_home: "Volver al inicio",
   },
 } as const;
 
