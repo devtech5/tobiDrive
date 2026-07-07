@@ -6,6 +6,7 @@ import {
   Car, Package, MapPin, Star, ArrowRight, CheckCircle2,
   ChevronDown, Check, Zap, Shield, Globe, BarChart3,
 } from "lucide-react";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 
 // ─── Démo VTC ────────────────────────────────────────────────────────────────
 
@@ -15,10 +16,11 @@ const DEMO_VTC_VEHICLES = [
 ];
 
 function DemoVtcTab() {
+  const { t } = useLang();
   const [step, setStep]           = useState(1);
   const [vehicleId, setVehicleId] = useState("berline");
   const vehicle = DEMO_VTC_VEHICLES.find(v => v.id === vehicleId)!;
-  const steps = ["Trajet", "Estimation", "Vos infos", "Confirmation"];
+  const steps = [t("mkv_demo_step_route"), t("mkv_demo_step_estimate"), t("mkv_demo_step_info"), t("mkv_demo_step_confirm")];
 
   return (
     <div className="space-y-0">
@@ -45,17 +47,17 @@ function DemoVtcTab() {
           <div className="space-y-3">
             <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-3 border border-blue-200">
               <div className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Départ</p><p className="text-sm font-medium text-gray-900">Aéroport FHB, Abidjan</p></div>
+              <div><p className="text-xs text-gray-400">{t("mkv_mock_departure_label")}</p><p className="text-sm font-medium text-gray-900">Aéroport FHB, Abidjan</p></div>
             </div>
             <div className="flex items-center gap-3 bg-emerald-50 rounded-xl px-4 py-3 border border-emerald-200">
               <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Arrivée</p><p className="text-sm font-medium text-gray-900">Hôtel Ivoire, Cocody</p></div>
+              <div><p className="text-xs text-gray-400">{t("mkv_mock_arrival_label")}</p><p className="text-sm font-medium text-gray-900">Hôtel Ivoire, Cocody</p></div>
             </div>
             <div className="flex gap-2">
               <div className="flex-1 bg-gray-50 rounded-xl px-3 py-2 border border-gray-200 text-sm text-gray-700">📅 Jeu 26 Juin · 14:30</div>
-              <div className="bg-gray-50 rounded-xl px-3 py-2 border border-gray-200 text-sm text-gray-700">Aller simple</div>
+              <div className="bg-gray-50 rounded-xl px-3 py-2 border border-gray-200 text-sm text-gray-700">{t("mkv_demo_oneway")}</div>
             </div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Choisissez votre véhicule</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("mkv_demo_choose_vehicle")}</p>
             {DEMO_VTC_VEHICLES.map(v => (
               <button key={v.id} onClick={() => setVehicleId(v.id)}
                 className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition-all text-left ${vehicleId === v.id ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
@@ -65,13 +67,13 @@ function DemoVtcTab() {
                   </div>
                   <div>
                     <p className="font-semibold text-gray-900 text-sm">{v.nom}</p>
-                    <p className="text-xs text-gray-400">{v.passagers} passagers · 14 km · 22 min</p>
+                    <p className="text-xs text-gray-400">{v.passagers} {t("mkv_demo_passengers_suffix")} · 14 km · 22 min</p>
                   </div>
                 </div>
                 <p className="font-bold text-gray-900 text-sm">{v.tarif.toLocaleString()} XOF</p>
               </button>
             ))}
-            <button onClick={() => setStep(2)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">Continuer →</button>
+            <button onClick={() => setStep(2)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_continue")}</button>
           </div>
         )}
         {step === 2 && (
@@ -82,27 +84,27 @@ function DemoVtcTab() {
                 <div><p className="font-bold text-gray-900">{vehicle.nom}</p><p className="text-xs text-gray-500">14 km · 22 min</p></div>
               </div>
               <div className="text-xs text-gray-500 space-y-1 border-t border-blue-100 pt-3">
-                <div className="flex justify-between"><span>Tarif de base</span><span>5 000 XOF</span></div>
+                <div className="flex justify-between"><span>{t("mkv_demo_base_fare")}</span><span>5 000 XOF</span></div>
                 <div className="flex justify-between"><span>9 km × 470 XOF/km</span><span>4 230 XOF</span></div>
-                {vehicle.id === "van" && <div className="flex justify-between"><span>Supplément Van</span><span>4 270 XOF</span></div>}
-                <div className="flex justify-between font-bold text-gray-900 border-t border-blue-100 pt-2 text-sm"><span>Total</span><span>{vehicle.tarif.toLocaleString()} XOF</span></div>
+                {vehicle.id === "van" && <div className="flex justify-between"><span>{t("mkv_demo_van_supplement")}</span><span>4 270 XOF</span></div>}
+                <div className="flex justify-between font-bold text-gray-900 border-t border-blue-100 pt-2 text-sm"><span>{t("mkv_demo_total")}</span><span>{vehicle.tarif.toLocaleString()} XOF</span></div>
               </div>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">← Retour</button>
-              <button onClick={() => setStep(3)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">Réserver →</button>
+              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">{t("mkv_demo_back")}</button>
+              <button onClick={() => setStep(3)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_reserve")}</button>
             </div>
           </div>
         )}
         {step === 3 && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              {[["Prénom","Jean"],["Nom","Kouassi"]].map(([l,v]) => (
+              {[[t("lbl_firstname"),"Jean"],[t("lbl_lastname"),"Kouassi"]].map(([l,v]) => (
                 <div key={l}><label className="text-xs font-medium text-gray-500">{l}</label>
                 <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 mt-1">{v}</div></div>
               ))}
             </div>
-            {[["Email","jean.kouassi@gmail.com"],["Téléphone","+225 07 12 34 56"]].map(([l,v]) => (
+            {[[t("lbl_email"),"jean.kouassi@gmail.com"],[t("lbl_phone"),"+225 07 12 34 56"]].map(([l,v]) => (
               <div key={l}><label className="text-xs font-medium text-gray-500">{l}</label>
               <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 mt-1">{v}</div></div>
             ))}
@@ -110,20 +112,20 @@ function DemoVtcTab() {
               <span>{vehicle.nom}</span><span className="font-bold text-gray-900">{vehicle.tarif.toLocaleString()} XOF</span>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setStep(2)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">← Retour</button>
-              <button onClick={() => setStep(4)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">Confirmer →</button>
+              <button onClick={() => setStep(2)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">{t("mkv_demo_back")}</button>
+              <button onClick={() => setStep(4)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_confirm_btn")}</button>
             </div>
           </div>
         )}
         {step === 4 && (
           <div className="flex flex-col items-center text-center space-y-3 py-2">
             <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center"><Check size={28} className="text-emerald-600" strokeWidth={3} /></div>
-            <div><p className="text-lg font-bold text-gray-900">Réservation confirmée !</p><p className="text-xs text-gray-500 mt-1">Réf. <span className="font-mono font-bold">#TBD-X7K2P9</span></p></div>
+            <div><p className="text-lg font-bold text-gray-900">{t("mkv_demo_confirmed_title")}</p><p className="text-xs text-gray-500 mt-1">{t("mkv_demo_ref_label")} <span className="font-mono font-bold">#TBD-X7K2P9</span></p></div>
             <div className="w-full bg-gray-50 rounded-xl p-3 text-xs space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-gray-600"><span>📧</span>Email envoyé à jean.kouassi@gmail.com</div>
-              <div className="flex items-center gap-2 text-gray-600"><span>📱</span>SMS + WhatsApp envoyés</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>📧</span>{t("mkv_demo_email_sent", { email: "jean.kouassi@gmail.com" })}</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>📱</span>{t("mkt_sms_whatsapp_sent")}</div>
             </div>
-            <button onClick={() => { setStep(1); setVehicleId("berline"); }} className="w-full border border-blue-200 text-blue-600 font-semibold py-2.5 rounded-xl text-sm">Nouvelle réservation</button>
+            <button onClick={() => { setStep(1); setVehicleId("berline"); }} className="w-full border border-blue-200 text-blue-600 font-semibold py-2.5 rounded-xl text-sm">{t("mkv_demo_new_booking")}</button>
           </div>
         )}
       </div>
@@ -139,11 +141,12 @@ const DEMO_LOCATION_CARS = [
 ];
 
 function DemoLocationTab() {
+  const { t } = useLang();
   const [step, setStep]   = useState(1);
   const [carId, setCarId] = useState("rav4");
   const car   = DEMO_LOCATION_CARS.find(c => c.id === carId)!;
   const total = car.prixJour * 3;
-  const steps = ["Véhicule & Dates", "Conducteur", "Confirmation"];
+  const steps = [t("mkl_demo_step_vehicle_dates"), t("mkl_demo_step_driver"), t("mkv_demo_step_confirm")];
 
   return (
     <div>
@@ -176,48 +179,48 @@ function DemoLocationTab() {
                   </div>
                   <div><p className="font-semibold text-gray-900 text-sm">{c.nom}</p><p className="text-xs text-gray-400">{c.prixJour.toLocaleString()} XOF/jour</p></div>
                 </div>
-                <div className="text-right"><p className="text-xs text-gray-400">Caution</p><p className="text-sm font-bold text-gray-700">{c.caution.toLocaleString()}</p></div>
+                <div className="text-right"><p className="text-xs text-gray-400">{t("mkl_demo_deposit_label")}</p><p className="text-sm font-bold text-gray-700">{c.caution.toLocaleString()}</p></div>
               </button>
             ))}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3"><p className="text-xs text-gray-400">Prise en charge</p><p className="text-sm font-medium text-gray-800 mt-0.5">Lun 30 Juin · 09:00</p></div>
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3"><p className="text-xs text-gray-400">Restitution</p><p className="text-sm font-medium text-gray-800 mt-0.5">Jeu 3 Juil · 09:00</p></div>
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3"><p className="text-xs text-gray-400">{t("mkl_demo_pickup")}</p><p className="text-sm font-medium text-gray-800 mt-0.5">Lun 30 Juin · 09:00</p></div>
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3"><p className="text-xs text-gray-400">{t("mkl_demo_return")}</p><p className="text-sm font-medium text-gray-800 mt-0.5">Jeu 3 Juil · 09:00</p></div>
             </div>
             <div className="bg-violet-50 border border-violet-100 rounded-xl px-4 py-3 flex justify-between">
-              <span className="text-sm text-violet-700 font-medium">Durée : 3 jours</span>
+              <span className="text-sm text-violet-700 font-medium">{t("mkl_demo_duration_prefix")} 3 {t("mkl_demo_duration_days")}</span>
               <span className="font-bold text-violet-800">{total.toLocaleString()} XOF</span>
             </div>
-            <button onClick={() => setStep(2)} className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl text-sm">Continuer →</button>
+            <button onClick={() => setStep(2)} className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_continue")}</button>
           </div>
         )}
         {step === 2 && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              {[["Prénom","Aminata"],["Nom","Diallo"]].map(([l,v]) => (
+              {[[t("lbl_firstname"),"Aminata"],[t("lbl_lastname"),"Diallo"]].map(([l,v]) => (
                 <div key={l}><label className="text-xs font-medium text-gray-500">{l}</label>
                 <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 mt-1">{v}</div></div>
               ))}
             </div>
-            {[["Téléphone","+225 05 98 76 54"],["N° Permis","CI-2019-456789"]].map(([l,v]) => (
+            {[[t("lbl_phone"),"+225 05 98 76 54"],[t("mkl_demo_license_label"),"CI-2019-456789"]].map(([l,v]) => (
               <div key={l}><label className="text-xs font-medium text-gray-500">{l}</label>
               <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 mt-1">{v}</div></div>
             ))}
-            <div className="bg-gray-50 rounded-xl p-3 text-xs flex justify-between"><span className="text-gray-500">{car.nom} · 3 jours</span><span className="font-bold text-gray-900">{total.toLocaleString()} XOF</span></div>
+            <div className="bg-gray-50 rounded-xl p-3 text-xs flex justify-between"><span className="text-gray-500">{car.nom} · 3 {t("mkl_demo_duration_days")}</span><span className="font-bold text-gray-900">{total.toLocaleString()} XOF</span></div>
             <div className="flex gap-2">
-              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">← Retour</button>
-              <button onClick={() => setStep(3)} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl text-sm">Confirmer →</button>
+              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">{t("mkv_demo_back")}</button>
+              <button onClick={() => setStep(3)} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_confirm_btn")}</button>
             </div>
           </div>
         )}
         {step === 3 && (
           <div className="flex flex-col items-center text-center space-y-3 py-2">
             <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center"><Check size={28} className="text-emerald-600" strokeWidth={3} /></div>
-            <div><p className="text-lg font-bold text-gray-900">Location confirmée !</p><p className="text-xs text-gray-500 mt-1">{car.nom} · 3 jours · {total.toLocaleString()} XOF</p></div>
+            <div><p className="text-lg font-bold text-gray-900">{t("mkl_demo_confirmed_title")}</p><p className="text-xs text-gray-500 mt-1">{car.nom} · 3 {t("mkl_demo_duration_days")} · {total.toLocaleString()} XOF</p></div>
             <div className="w-full bg-gray-50 rounded-xl p-3 text-xs space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-gray-600"><span>📄</span>Contrat PDF envoyé par email</div>
-              <div className="flex items-center gap-2 text-gray-600"><span>💳</span>Caution {car.caution.toLocaleString()} XOF bloquée</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>📄</span>{t("mkl_demo_contract_sent")}</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>💳</span>{t("mkl_demo_deposit_blocked_card", { amount: car.caution.toLocaleString() })}</div>
             </div>
-            <button onClick={() => { setStep(1); setCarId("rav4"); }} className="w-full border border-violet-200 text-violet-600 font-semibold py-2.5 rounded-xl text-sm">Nouvelle location</button>
+            <button onClick={() => { setStep(1); setCarId("rav4"); }} className="w-full border border-violet-200 text-violet-600 font-semibold py-2.5 rounded-xl text-sm">{t("mkl_demo_new_rental")}</button>
           </div>
         )}
       </div>
@@ -227,18 +230,22 @@ function DemoLocationTab() {
 
 // ─── Démo Livraison ───────────────────────────────────────────────────────────
 
-const VEHICLE_TYPES_LIV = [
-  { id: "moto",     label: "Moto 2 roues", emoji: "🏍️" },
-  { id: "tricycle", label: "Tricycle",     emoji: "🛺" },
-  { id: "camion",   label: "Camionnette",  emoji: "🚐" },
-  { id: "voiture",  label: "Voiture",      emoji: "🚗" },
-];
+function getVehicleTypesLiv(t: (key: TKey) => string) {
+  return [
+    { id: "moto",     label: t("mkd_vehicle_moto"), emoji: "🏍️" },
+    { id: "tricycle", label: t("mkd_vehicle_tricycle"), emoji: "🛺" },
+    { id: "camion",   label: t("mkd_vehicle_camion"), emoji: "🚐" },
+    { id: "voiture",  label: t("mkd_vehicle_voiture"), emoji: "🚗" },
+  ];
+}
 
 function DemoLivraisonTab() {
+  const { t } = useLang();
+  const VEHICLE_TYPES_LIV = getVehicleTypesLiv(t);
   const [step, setStep]           = useState(1);
   const [vehicleType, setVehicleType] = useState("moto");
   const [express, setExpress]     = useState(false);
-  const steps = ["Véhicule", "Trajet", "Colis", "Confirmation"];
+  const steps = [t("mkd_demo_step_vehicle"), t("mkv_demo_step_route"), t("mkd_demo_step_package"), t("mkv_demo_step_confirm")];
 
   return (
     <div>
@@ -271,15 +278,15 @@ function DemoLivraisonTab() {
                 </button>
               ))}
             </div>
-            <button onClick={() => setStep(2)} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">Continuer →</button>
+            <button onClick={() => setStep(2)} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_continue")}</button>
           </div>
         )}
         {step === 2 && (
           <div className="space-y-3">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Expéditeur</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{t("mkd_demo_sender")}</p>
               <div className="space-y-1.5">
-                <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 flex justify-between"><span className="text-gray-400 text-xs">Nom</span><span>Kofi Asante</span></div>
+                <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 flex justify-between"><span className="text-gray-400 text-xs">{t("lbl_lastname")}</span><span>Kofi Asante</span></div>
                 <div className="flex items-center gap-2 bg-blue-50 rounded-xl px-3 py-2.5 border border-blue-200">
                   <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0" />
                   <span className="text-sm text-gray-700">Marché de Treichville, Abidjan</span>
@@ -287,9 +294,9 @@ function DemoLivraisonTab() {
               </div>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Destinataire</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{t("mkd_demo_recipient")}</p>
               <div className="space-y-1.5">
-                <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 flex justify-between"><span className="text-gray-400 text-xs">Nom</span><span>Marie Diallo</span></div>
+                <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 flex justify-between"><span className="text-gray-400 text-xs">{t("lbl_lastname")}</span><span>Marie Diallo</span></div>
                 <div className="flex items-center gap-2 bg-emerald-50 rounded-xl px-3 py-2.5 border border-emerald-200">
                   <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
                   <span className="text-sm text-gray-700">Angré Djibi, Abidjan</span>
@@ -297,47 +304,47 @@ function DemoLivraisonTab() {
               </div>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">← Retour</button>
-              <button onClick={() => setStep(3)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">Continuer →</button>
+              <button onClick={() => setStep(1)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">{t("mkv_demo_back")}</button>
+              <button onClick={() => setStep(3)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkv_demo_continue")}</button>
             </div>
           </div>
         )}
         {step === 3 && (
           <div className="space-y-3">
-            <div><label className="text-xs font-medium text-gray-500">Description</label>
+            <div><label className="text-xs font-medium text-gray-500">{t("mkd_demo_package_desc")}</label>
             <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 mt-1">Documents administratifs</div></div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 mb-2">Type de livraison</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2">{t("mkd_demo_delivery_type")}</p>
               <div className="grid grid-cols-2 gap-2">
-                {[{id:false,l:"Standard",d:"~45 min · 2 500 XOF"},{id:true,l:"Express",d:"~20 min · 4 000 XOF"}].map(t => (
-                  <button key={String(t.id)} onClick={() => setExpress(t.id)}
-                    className={`p-3 rounded-xl border-2 transition-all text-left ${express === t.id ? "border-emerald-600 bg-emerald-50" : "border-gray-200 hover:border-gray-300"}`}>
-                    <p className={`text-sm font-bold ${express === t.id ? "text-emerald-700" : "text-gray-700"}`}>{t.l}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{t.d}</p>
+                {[{id:false,l:t("mkd_demo_standard"),d:t("mkd_demo_standard_detail")},{id:true,l:t("mkd_demo_express"),d:t("mkd_demo_express_detail")}].map(opt => (
+                  <button key={String(opt.id)} onClick={() => setExpress(opt.id)}
+                    className={`p-3 rounded-xl border-2 transition-all text-left ${express === opt.id ? "border-emerald-600 bg-emerald-50" : "border-gray-200 hover:border-gray-300"}`}>
+                    <p className={`text-sm font-bold ${express === opt.id ? "text-emerald-700" : "text-gray-700"}`}>{opt.l}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{opt.d}</p>
                   </button>
                 ))}
               </div>
             </div>
             <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex justify-between">
-              <span className="text-sm text-emerald-700 font-medium">{express ? "Express" : "Standard"}</span>
+              <span className="text-sm text-emerald-700 font-medium">{express ? t("mkd_demo_express") : t("mkd_demo_standard")}</span>
               <span className="font-bold text-emerald-800">{express ? "4 000" : "2 500"} XOF</span>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setStep(2)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">← Retour</button>
-              <button onClick={() => setStep(4)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">Commander →</button>
+              <button onClick={() => setStep(2)} className="flex-1 border border-gray-200 text-gray-600 font-medium py-3 rounded-xl text-sm">{t("mkv_demo_back")}</button>
+              <button onClick={() => setStep(4)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm">{t("mkd_demo_order_btn")}</button>
             </div>
           </div>
         )}
         {step === 4 && (
           <div className="flex flex-col items-center text-center space-y-3 py-2">
             <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center"><Check size={28} className="text-emerald-600" strokeWidth={3} /></div>
-            <div><p className="text-lg font-bold text-gray-900">Commande envoyée !</p></div>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 text-sm font-semibold text-amber-800">⏳ En attente d&apos;assignation</div>
+            <div><p className="text-lg font-bold text-gray-900">{t("mkd_demo_order_sent")}</p></div>
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 text-sm font-semibold text-amber-800">⏳ {t("mkd_demo_awaiting_assignment")}</div>
             <div className="w-full bg-gray-50 rounded-xl p-3 text-xs space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-gray-600"><span>📍</span>Suivi GPS en temps réel activé</div>
-              <div className="flex items-center gap-2 text-gray-600"><span>📸</span>Photo + signature à la livraison</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>📍</span>{t("mkd_demo_gps_tracking")}</div>
+              <div className="flex items-center gap-2 text-gray-600"><span>📸</span>{t("mkd_demo_photo_signature")}</div>
             </div>
-            <button onClick={() => { setStep(1); setVehicleType("moto"); setExpress(false); }} className="w-full border border-emerald-200 text-emerald-600 font-semibold py-2.5 rounded-xl text-sm">Nouvelle commande</button>
+            <button onClick={() => { setStep(1); setVehicleType("moto"); setExpress(false); }} className="w-full border border-emerald-200 text-emerald-600 font-semibold py-2.5 rounded-xl text-sm">{t("mkd_demo_new_order")}</button>
           </div>
         )}
       </div>
@@ -347,13 +354,15 @@ function DemoLivraisonTab() {
 
 // ─── FAQ ─────────────────────────────────────────────────────────────────────
 
-const FAQ_ITEMS = [
-  { q: "Le Pack Tout-en-un est-il obligatoire ou puis-je prendre un seul module ?", a: "Vous pouvez activer uniquement les modules dont vous avez besoin. Le Pack Tout-en-un est simplement l'option la plus avantageuse si vous souhaitez combiner plusieurs activités (ex. : VTC + Livraison)." },
-  { q: "Puis-je ajouter un module plus tard ?", a: "Oui. Vous pouvez démarrer avec un seul module et ajouter les autres à tout moment depuis votre tableau de bord, sans interruption de service." },
-  { q: "Les widgets des 3 modules sont-ils séparés ou unifiés ?", a: "Chaque module a son propre widget intégrable. Vous pouvez les intégrer sur différentes pages de votre site selon vos besoins." },
-  { q: "Le Pack Tout-en-un inclut-il les superviseurs ?", a: "Les superviseurs sont disponibles sur le profil Entreprise. En Particulier, vous gérez tout seul. Le pack n'impose pas de profil — vous choisissez au moment de l'inscription." },
-  { q: "Y a-t-il une limite de véhicules ou de chauffeurs par module ?", a: "En profil Particulier : max 10 véhicules et 10 chauffeurs toutes activités confondues. En profil Entreprise : illimité." },
-];
+function getFaqItems(t: (key: TKey) => string) {
+  return [
+    { q: t("mkt_faq_q1"), a: t("mkt_faq_a1") },
+    { q: t("mkt_faq_q2"), a: t("mkt_faq_a2") },
+    { q: t("mkt_faq_q3"), a: t("mkt_faq_a3") },
+    { q: t("mkt_faq_q4"), a: t("mkt_faq_a4") },
+    { q: t("mkt_faq_q5"), a: t("mkt_faq_a5") },
+  ];
+}
 
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
@@ -370,29 +379,31 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 // ─── Page principale ──────────────────────────────────────────────────────────
 
-const MODULES = [
-  {
-    icon: Car,
-    label: "Module VTC",
-    color: "blue",
-    href: "/modules/vtc",
-    features: ["Widget réservation 4 étapes", "Calcul tarifaire automatique", "Gestion des chauffeurs", "Forfaits & majorations"],
-  },
-  {
-    icon: MapPin,
-    label: "Module Location",
-    color: "violet",
-    href: "/modules/location",
-    features: ["Calendrier de disponibilité", "Cautions Stripe auto", "Contrats PDF générés", "Tarifs jour / semaine / mois"],
-  },
-  {
-    icon: Package,
-    label: "Module Livraison",
-    color: "emerald",
-    href: "/modules/livraison",
-    features: ["Suivi GPS temps réel", "Preuves photos + signature", "Multi-livreurs", "Statuts à chaque étape"],
-  },
-];
+function getModules(t: (key: TKey) => string) {
+  return [
+    {
+      icon: Car,
+      label: t("mkt_mod_vtc_label"),
+      color: "blue",
+      href: "/modules/vtc",
+      features: [t("mkt_mod_vtc_f1"), t("mkt_mod_vtc_f2"), t("mkt_mod_vtc_f3"), t("mkt_mod_vtc_f4")],
+    },
+    {
+      icon: MapPin,
+      label: t("mkt_mod_loc_label"),
+      color: "violet",
+      href: "/modules/location",
+      features: [t("mkt_mod_loc_f1"), t("mkt_mod_loc_f2"), t("mkt_mod_loc_f3"), t("mkt_mod_loc_f4")],
+    },
+    {
+      icon: Package,
+      label: t("mkt_mod_liv_label"),
+      color: "emerald",
+      href: "/modules/livraison",
+      features: [t("mkt_mod_liv_f1"), t("mkt_mod_liv_f2"), t("mkt_mod_liv_f3"), t("mkt_mod_liv_f4")],
+    },
+  ];
+}
 
 const COLOR_MAP: Record<string, { badge: string; icon: string; border: string }> = {
   blue:    { badge: "bg-blue-100 text-blue-700",   icon: "text-blue-600 bg-blue-100",   border: "border-blue-200" },
@@ -403,12 +414,15 @@ const COLOR_MAP: Record<string, { badge: string; icon: string; border: string }>
 type DemoTab = "vtc" | "location" | "livraison";
 
 export default function ToutEnUnPage() {
+  const { t } = useLang();
   const [activeDemo, setActiveDemo] = useState<DemoTab>("vtc");
+  const MODULES = getModules(t);
+  const FAQ_ITEMS = getFaqItems(t);
 
   const DEMO_TABS: { id: DemoTab; label: string; icon: typeof Car; color: string; activeClass: string }[] = [
     { id: "vtc",       label: "VTC",      icon: Car,     color: "blue",    activeClass: "bg-blue-600 text-white" },
-    { id: "location",  label: "Location", icon: MapPin,  color: "violet",  activeClass: "bg-violet-600 text-white" },
-    { id: "livraison", label: "Livraison",icon: Package, color: "emerald", activeClass: "bg-emerald-600 text-white" },
+    { id: "location",  label: t("nav_location_group"), icon: MapPin,  color: "violet",  activeClass: "bg-violet-600 text-white" },
+    { id: "livraison", label: t("nav_delivery_group"),icon: Package, color: "emerald", activeClass: "bg-emerald-600 text-white" },
   ];
 
   return (
@@ -425,13 +439,13 @@ export default function ToutEnUnPage() {
           </Link>
           <div className="hidden md:flex items-center gap-5 text-sm font-medium text-gray-500">
             <Link href="/modules/vtc"       className="hover:text-gray-900">VTC</Link>
-            <Link href="/modules/location"  className="hover:text-gray-900">Location</Link>
-            <Link href="/modules/livraison" className="hover:text-gray-900">Livraison</Link>
+            <Link href="/modules/location"  className="hover:text-gray-900">{t("nav_location_group")}</Link>
+            <Link href="/modules/livraison" className="hover:text-gray-900">{t("nav_delivery_group")}</Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-1.5">Se connecter</Link>
+            <Link href="/sign-in" className="hidden sm:block text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-1.5">{t("mk_nav_signin")}</Link>
             <Link href="/sign-up" className="text-sm font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white px-4 py-2 rounded-xl transition-all">
-              Démarrer
+              {t("mkv_nav_start")}
             </Link>
           </div>
         </div>
@@ -450,33 +464,33 @@ export default function ToutEnUnPage() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm font-medium text-white/80">
             <Star size={13} className="text-amber-400 fill-amber-400" />
-            Pack Tout-en-un — La formule complète
+            {t("mkt_hero_badge")}
           </div>
 
           {/* Module pills */}
           <div className="flex flex-wrap justify-center gap-2">
             {[
               { label: "VTC",      color: "bg-blue-500/20 border-blue-400/30 text-blue-300" },
-              { label: "Location", color: "bg-violet-500/20 border-violet-400/30 text-violet-300" },
-              { label: "Livraison",color: "bg-emerald-500/20 border-emerald-400/30 text-emerald-300" },
+              { label: t("nav_location_group"), color: "bg-violet-500/20 border-violet-400/30 text-violet-300" },
+              { label: t("nav_delivery_group"),color: "bg-emerald-500/20 border-emerald-400/30 text-emerald-300" },
             ].map(m => (
               <span key={m.label} className={`text-xs font-semibold px-3 py-1 rounded-full border ${m.color}`}>{m.label}</span>
             ))}
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight">
-            Toutes vos activités<br />
+            {t("mkt_hero_title_l1")}<br />
             <span className="bg-gradient-to-r from-blue-400 via-violet-400 to-emerald-400 bg-clip-text text-transparent">
-              dans un seul abonnement
+              {t("mkt_hero_title_l2")}
             </span>
           </h1>
           <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            VTC, Location de véhicules et Livraison — les 3 modules en 1. Un tableau de bord, un widget par service, une tarification unifiée.
+            {t("mkt_hero_desc")}
           </p>
 
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto pt-2">
-            {[["3", "Modules inclus"], ["1", "Abonnement"], ["∞", "Widgets"]].map(([val, label]) => (
+            {[["3", t("mkt_stat1_label")], ["1", t("mkt_stat2_label")], ["∞", t("mkt_stat3_label")]].map(([val, label]) => (
               <div key={label} className="text-center">
                 <p className="text-3xl font-bold text-white">{val}</p>
                 <p className="text-xs text-slate-500 mt-0.5">{label}</p>
@@ -486,10 +500,10 @@ export default function ToutEnUnPage() {
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link href="/sign-up" className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-semibold px-7 py-3.5 rounded-xl transition-all text-base shadow-lg shadow-blue-600/20">
-              Démarrer avec le pack <ArrowRight size={16} />
+              {t("mkt_hero_cta1")} <ArrowRight size={16} />
             </Link>
             <a href="#demo" className="inline-flex items-center justify-center gap-2 border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white font-medium px-7 py-3.5 rounded-xl transition-colors text-base">
-              Essayer la démo
+              {t("mkt_hero_cta2")}
             </a>
           </div>
         </div>
@@ -499,9 +513,9 @@ export default function ToutEnUnPage() {
       <section className="py-20 px-4 sm:px-6 bg-gray-50">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">Ce qui est inclus</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">3 modules, 1 seul abonnement</h2>
-            <p className="text-gray-500 mt-2 max-w-xl mx-auto text-sm">Activez les 3 dès le départ ou commencez par un seul — vous pouvez activer les autres quand vous le souhaitez.</p>
+            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">{t("mkt_included_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkt_included_title")}</h2>
+            <p className="text-gray-500 mt-2 max-w-xl mx-auto text-sm">{t("mkt_included_sub")}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -514,7 +528,7 @@ export default function ToutEnUnPage() {
                     <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${c.icon}`}>
                       <Icon size={20} />
                     </div>
-                    <Link href={m.href} className="text-xs font-medium text-gray-400 hover:text-gray-700">Voir la page →</Link>
+                    <Link href={m.href} className="text-xs font-medium text-gray-400 hover:text-gray-700">{t("mkt_view_page")}</Link>
                   </div>
                   <p className="font-bold text-gray-900 text-lg">{m.label}</p>
                   <ul className="space-y-2">
@@ -532,13 +546,13 @@ export default function ToutEnUnPage() {
 
           {/* + all common features */}
           <div className="mt-8 bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">Inclus dans tous les modules</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">{t("mkt_common_title")}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { icon: Zap,      label: "Notifications Email / SMS / WhatsApp" },
-                { icon: Globe,    label: "Widget intégrable sur votre site" },
-                { icon: Shield,   label: "Paiement sécurisé Stripe" },
-                { icon: BarChart3,label: "Rapports & export CSV" },
+                { icon: Zap,      label: t("mkt_common_f1") },
+                { icon: Globe,    label: t("mkt_common_f2") },
+                { icon: Shield,   label: t("mkt_common_f3") },
+                { icon: BarChart3,label: t("mkt_common_f4") },
               ].map(f => (
                 <div key={f.label} className="flex items-start gap-2.5 text-sm text-gray-600">
                   <f.icon size={15} className="text-blue-500 flex-shrink-0 mt-0.5" />
@@ -554,9 +568,9 @@ export default function ToutEnUnPage() {
       <section id="demo" className="py-20 px-4 sm:px-6 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10">
-            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">Démo interactive</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">Testez les 3 modules</h2>
-            <p className="text-gray-500 mt-2 text-sm">Sélectionnez un module et naviguez à travers le formulaire comme le ferait un client.</p>
+            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">{t("mkt_demo_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkt_demo_title")}</h2>
+            <p className="text-gray-500 mt-2 text-sm">{t("mkt_demo_sub")}</p>
           </div>
 
           <div className="max-w-md mx-auto">
@@ -584,7 +598,7 @@ export default function ToutEnUnPage() {
             <div className={`text-white text-xs font-bold text-center py-2 mt-2 rounded-t-2xl tracking-widest ${
               activeDemo === "vtc" ? "bg-blue-600" : activeDemo === "location" ? "bg-violet-600" : "bg-emerald-600"
             }`}>
-              DÉMO — DONNÉES FICTIVES
+              {t("mkv_demo_badge")}
             </div>
 
             <div className={`bg-white border-t-0 rounded-b-2xl shadow-2xl overflow-hidden ${
@@ -596,8 +610,8 @@ export default function ToutEnUnPage() {
             </div>
 
             <p className="text-center text-xs text-gray-400 mt-4">
-              Votre widget sera personnalisé à vos couleurs.{" "}
-              <Link href="/sign-up" className="text-blue-600 font-medium hover:underline">Créer mon compte →</Link>
+              {t("mkt_demo_footer_prefix")}{" "}
+              <Link href="/sign-up" className="text-blue-600 font-medium hover:underline">{t("mkv_demo_footer_cta")}</Link>
             </p>
           </div>
         </div>
@@ -607,14 +621,14 @@ export default function ToutEnUnPage() {
       <section className="py-16 px-4 sm:px-6 bg-slate-950 text-white">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold">Pack vs modules séparés</h2>
-            <p className="text-slate-400 mt-2 text-sm">Pourquoi choisir le pack plutôt que d&apos;activer les modules un par un ?</p>
+            <h2 className="text-2xl sm:text-3xl font-bold">{t("mkt_compare_title")}</h2>
+            <p className="text-slate-400 mt-2 text-sm">{t("mkt_compare_sub")}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {[
-              { title: "Tarif réduit", desc: "Le pack coûte moins cher que la somme des 3 modules pris séparément.", icon: "💰" },
-              { title: "1 seul tableau de bord", desc: "Gérez VTC, locations et livraisons depuis une interface unifiée, sans changer de compte.", icon: "📊" },
-              { title: "Clients communs", desc: "Vos clients qui ont voyagé avec vous peuvent aussi demander une livraison — tout est connecté.", icon: "👥" },
+              { title: t("mkt_compare1_title"), desc: t("mkt_compare1_desc"), icon: "💰" },
+              { title: t("mkt_compare2_title"), desc: t("mkt_compare2_desc"), icon: "📊" },
+              { title: t("mkt_compare3_title"), desc: t("mkt_compare3_desc"), icon: "👥" },
             ].map(b => (
               <div key={b.title} className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-2">
                 <span className="text-3xl">{b.icon}</span>
@@ -630,44 +644,44 @@ export default function ToutEnUnPage() {
       <section className="py-20 px-4 sm:px-6 bg-gray-50">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
-            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">Tarifs — Pack Tout-en-un</span>
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">Choisissez votre profil</h2>
-            <p className="text-gray-500 mt-2 text-sm">Tarif communiqué à l&apos;inscription selon votre configuration</p>
+            <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest">{t("mkt_pricing_label")}</span>
+            <h2 className="text-3xl font-bold text-gray-900 mt-2">{t("mkv_pricing_title")}</h2>
+            <p className="text-gray-500 mt-2 text-sm">{t("mkv_pricing_sub")}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {[
               {
-                plan: "Particulier Pack",
-                desc: "Indépendants multi-activités",
+                plan: t("mkt_plan_particular_title"),
+                desc: t("mkt_plan_particular_desc"),
                 highlight: false,
                 features: [
-                  "VTC + Location + Livraison inclus",
-                  "Jusqu'à 10 véhicules",
-                  "Jusqu'à 10 chauffeurs / livreurs",
-                  "3 widgets intégrables (1 par module)",
-                  "Notifications Email + SMS + WhatsApp",
-                  "Support standard 48h",
+                  t("mkt_plan_particular_f1"),
+                  t("mkt_plan_particular_f2"),
+                  t("mkt_plan_particular_f3"),
+                  t("mkt_plan_particular_f4"),
+                  t("mkt_plan_particular_f5"),
+                  t("mkt_plan_particular_f6"),
                 ],
               },
               {
-                plan: "Entreprise Pack",
-                desc: "Sociétés & agences multi-services",
+                plan: t("mkt_plan_enterprise_title"),
+                desc: t("mkt_plan_enterprise_desc"),
                 highlight: true,
                 features: [
-                  "VTC + Location + Livraison inclus",
-                  "Véhicules & chauffeurs illimités",
-                  "Superviseurs inclus",
-                  "Widgets illimités par module",
-                  "Rapports avancés + Facturation B2B",
-                  "API publique + Support prioritaire 24h",
+                  t("mkt_plan_enterprise_f1"),
+                  t("mkt_plan_enterprise_f2"),
+                  t("mkt_plan_enterprise_f3"),
+                  t("mkt_plan_enterprise_f4"),
+                  t("mkt_plan_enterprise_f5"),
+                  t("mkt_plan_enterprise_f6"),
                 ],
               },
             ].map(p => (
               <div key={p.plan} className={`rounded-2xl p-6 space-y-5 ${p.highlight ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-xl shadow-blue-600/20" : "bg-white border border-gray-100 shadow-sm"}`}>
                 {p.highlight && (
                   <div className="inline-flex items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-xs font-semibold text-white">
-                    <Star size={11} className="fill-amber-300 text-amber-300" /> MEILLEURE VALEUR
+                    <Star size={11} className="fill-amber-300 text-amber-300" /> {t("mkt_best_value")}
                   </div>
                 )}
                 <div>
@@ -683,7 +697,7 @@ export default function ToutEnUnPage() {
                   ))}
                 </ul>
                 <Link href="/sign-up" className={`block text-center font-semibold py-3 rounded-xl transition-colors text-sm ${p.highlight ? "bg-white text-blue-700 hover:bg-blue-50" : "bg-gradient-to-r from-blue-600 to-violet-600 text-white hover:from-blue-700 hover:to-violet-700"}`}>
-                  Démarrer
+                  {t("mkv_nav_start")}
                 </Link>
               </div>
             ))}
@@ -691,9 +705,9 @@ export default function ToutEnUnPage() {
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
-              { href: "/modules/vtc",       label: "Module VTC seul →",      color: "text-blue-600 border-blue-200 hover:bg-blue-50" },
-              { href: "/modules/location",  label: "Module Location seul →", color: "text-violet-600 border-violet-200 hover:bg-violet-50" },
-              { href: "/modules/livraison", label: "Module Livraison seul →",color: "text-emerald-600 border-emerald-200 hover:bg-emerald-50" },
+              { href: "/modules/vtc",       label: t("mkt_link_vtc"),      color: "text-blue-600 border-blue-200 hover:bg-blue-50" },
+              { href: "/modules/location",  label: t("mkt_link_loc"), color: "text-violet-600 border-violet-200 hover:bg-violet-50" },
+              { href: "/modules/livraison", label: t("mkt_link_liv"),color: "text-emerald-600 border-emerald-200 hover:bg-emerald-50" },
             ].map(l => (
               <Link key={l.href} href={l.href} className={`block text-center text-xs font-semibold border rounded-xl py-2.5 transition-colors ${l.color}`}>
                 {l.label}
@@ -711,13 +725,13 @@ export default function ToutEnUnPage() {
               {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={16} className="text-amber-400 fill-amber-400" />)}
             </div>
             <p className="text-gray-600 leading-relaxed text-lg italic">
-              &ldquo;Avec le Pack Tout-en-un, j&apos;ai lancé mon service VTC en semaine 1, la location de véhicules en semaine 2, et la livraison de colis en semaine 3. Trois activités, un seul abonnement, un seul dashboard.&rdquo;
+              &ldquo;{t("mkt_testi_text")}&rdquo;
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white text-sm font-bold">SK</div>
               <div className="text-left">
                 <p className="font-semibold text-gray-900 text-sm">Seydou Koné</p>
-                <p className="text-xs text-gray-400">Fondateur — SkyMobility, Dakar & Abidjan</p>
+                <p className="text-xs text-gray-400">{t("mkt_testi_role")}</p>
               </div>
             </div>
           </div>
@@ -727,7 +741,7 @@ export default function ToutEnUnPage() {
       {/* FAQ */}
       <section className="py-16 px-4 sm:px-6 bg-gray-50">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">Questions fréquentes — Pack Tout-en-un</h2>
+          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">{t("mkt_faq_title")}</h2>
           <div className="space-y-3">
             {FAQ_ITEMS.map(item => <FaqItem key={item.q} q={item.q} a={item.a} />)}
           </div>
@@ -746,12 +760,12 @@ export default function ToutEnUnPage() {
               <span key={l} className="text-xs font-semibold bg-white/10 border border-white/20 px-3 py-1 rounded-full text-white/80">{l}</span>
             ))}
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold">Lancez vos 3 activités aujourd&apos;hui</h2>
-          <p className="text-slate-400 max-w-lg mx-auto">Un seul compte. Trois modules. Tous les outils pour gérer votre flotte, publier vos services et recevoir des réservations.</p>
+          <h2 className="text-3xl sm:text-4xl font-bold">{t("mkt_cta_title")}</h2>
+          <p className="text-slate-400 max-w-lg mx-auto">{t("mkt_cta_desc")}</p>
           <Link href="/sign-up" className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-semibold px-8 py-4 rounded-xl transition-all shadow-lg shadow-blue-600/25">
-            Créer mon compte — Pack Tout-en-un <ArrowRight size={16} />
+            {t("mkt_cta_btn")} <ArrowRight size={16} />
           </Link>
-          <p className="text-xs text-slate-500">Tarif selon votre profil · Accès immédiat</p>
+          <p className="text-xs text-slate-500">{t("mkv_cta_footer")}</p>
         </div>
       </section>
 
@@ -764,11 +778,11 @@ export default function ToutEnUnPage() {
           </Link>
           <div className="flex gap-4">
             <Link href="/modules/vtc"       className="hover:text-slate-300">VTC</Link>
-            <Link href="/modules/location"  className="hover:text-slate-300">Location</Link>
-            <Link href="/modules/livraison" className="hover:text-slate-300">Livraison</Link>
-            <Link href="/#tarifs"           className="hover:text-slate-300">Tarifs</Link>
+            <Link href="/modules/location"  className="hover:text-slate-300">{t("nav_location_group")}</Link>
+            <Link href="/modules/livraison" className="hover:text-slate-300">{t("nav_delivery_group")}</Link>
+            <Link href="/#tarifs"           className="hover:text-slate-300">{t("mk_nav_pricing")}</Link>
           </div>
-          <p>© 2026 Tobi Drive.</p>
+          <p>{t("mkv_footer_copyright")}</p>
         </div>
       </footer>
     </div>
