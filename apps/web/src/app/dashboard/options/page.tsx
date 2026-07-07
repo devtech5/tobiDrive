@@ -374,7 +374,7 @@ export default function OptionsPage() {
                         {TYPE_CONFIG[option.type].label}
                       </Badge>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${option.actif ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
-                        {option.actif ? t("lbl_active") : "Inactif"}
+                        {option.actif ? t("lbl_active") : t("lbl_inactive")}
                       </span>
                     </div>
 

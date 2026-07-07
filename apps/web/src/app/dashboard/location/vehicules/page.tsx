@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -65,10 +66,6 @@ const VEHICLE_EMOJIS: Record<VehicleType, string> = {
   BERLINE: "🚗", VAN: "🚐", LIMOUSINE: "🚙",
 };
 
-const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
-  BERLINE: "Berline", VAN: "Van / Minibus", LIMOUSINE: "SUV / Limousine",
-};
-
 function toForm(v: LocationVehicle): FormData {
   return {
     nom: v.nom,
@@ -87,7 +84,11 @@ function toForm(v: LocationVehicle): FormData {
 
 export default function LocationVehiculesPage() {
   const { data: storeData } = useStore();
+  const { t } = useLang();
   const devise = storeData.settings.devise || "XOF";
+  const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
+    BERLINE: t("loc_veh_type_berline"), VAN: t("loc_veh_type_van"), LIMOUSINE: t("loc_veh_type_limousine"),
+  };
 
   const [vehicles, setVehicles] = useState<LocationVehicle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -143,8 +144,8 @@ export default function LocationVehiculesPage() {
   }
 
   async function submit() {
-    if (!form.nom.trim()) { setError("Le nom du véhicule est obligatoire."); return; }
-    if (!form.prix_jour)  { setError("Le prix par jour est obligatoire.");   return; }
+    if (!form.nom.trim()) { setError(t("loc_veh_err_name")); return; }
+    if (!form.prix_jour)  { setError(t("loc_veh_err_price"));   return; }
 
     setSaving(true);
     setError("");
@@ -170,12 +171,12 @@ export default function LocationVehiculesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!r.ok) { setError("Erreur lors de l'enregistrement."); return; }
-      toast.success(editing ? "Véhicule mis à jour" : "Véhicule ajouté");
+      if (!r.ok) { setError(t("loc_err_save")); return; }
+      toast.success(editing ? t("loc_veh_toast_updated") : t("loc_veh_toast_added"));
       setOpen(false);
       load();
     } catch {
-      setError("Erreur réseau.");
+      setError(t("loc_err_network"));
     } finally {
       setSaving(false);
     }
@@ -188,7 +189,7 @@ export default function LocationVehiculesPage() {
       body: JSON.stringify({ actif: !v.actif }),
     });
     if (r.ok) {
-      toast.success(v.actif ? "Véhicule désactivé" : "Véhicule activé");
+      toast.success(v.actif ? t("loc_veh_toast_disabled") : t("loc_veh_toast_enabled"));
       setVehicles(prev => prev.map(x => x.id === v.id ? { ...x, actif: !v.actif } : x));
     }
   }
@@ -197,7 +198,7 @@ export default function LocationVehiculesPage() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/vehicles/${deleteTarget.id}`, { method: "DELETE" });
     if (r.ok) {
-      toast.success("Véhicule supprimé");
+      toast.success(t("loc_veh_toast_deleted"));
       setVehicles(prev => prev.filter(x => x.id !== deleteTarget.id));
     }
     setDeleteTarget(null);
@@ -205,7 +206,7 @@ export default function LocationVehiculesPage() {
 
   return (
     <>
-      <DashboardHeader title="Véhicules de location" subtitle="Gérez votre flotte disponible à la location" />
+      <DashboardHeader title={t("loc_veh_title")} subtitle={t("loc_veh_subtitle")} />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         {/* Toolbar */}
@@ -213,7 +214,7 @@ export default function LocationVehiculesPage() {
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Rechercher un véhicule..."
+              placeholder={t("loc_veh_search")}
               className="pl-9 h-9 text-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -226,7 +227,7 @@ export default function LocationVehiculesPage() {
                 onClick={() => setFilterActif(v)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${filterActif === v ? "bg-blue-600 text-white" : "text-muted-foreground hover:text-foreground"}`}
               >
-                {v === "all" ? "Tous" : v === "actif" ? "Actifs" : "Inactifs"}
+                {v === "all" ? t("flt_all") : v === "actif" ? t("flt_active") : t("flt_inactive")}
                 <span className="ml-1 opacity-70">
                   {v === "all" ? vehicles.length : vehicles.filter(x => v === "actif" ? x.actif : !x.actif).length}
                 </span>
@@ -235,19 +236,19 @@ export default function LocationVehiculesPage() {
           </div>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 flex-shrink-0" onClick={openAdd}>
             <Plus size={14} />
-            <span className="hidden sm:inline">Ajouter un véhicule de location</span>
-            <span className="sm:hidden">Ajouter</span>
+            <span className="hidden sm:inline">{t("loc_veh_add_full")}</span>
+            <span className="sm:hidden">{t("btn_add")}</span>
           </Button>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> Chargement…
+            <Loader2 size={18} className="animate-spin" /> {t("rec_loading")}
           </div>
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              {filtered.length} véhicule{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} {t("loc_veh_count")}
             </p>
 
             <div className="grid gap-4">
@@ -257,8 +258,8 @@ export default function LocationVehiculesPage() {
                     <Car size={32} className="mx-auto text-muted-foreground/40 mb-3" />
                     <p className="text-sm font-medium text-muted-foreground">
                       {search || filterActif !== "all"
-                        ? "Aucun véhicule ne correspond à la recherche."
-                        : "Aucun véhicule de location. Ajoutez-en un pour commencer."}
+                        ? t("loc_veh_empty_filtered")
+                        : t("loc_veh_empty_none")}
                     </p>
                   </CardContent>
                 </Card>
@@ -282,26 +283,26 @@ export default function LocationVehiculesPage() {
                               ({VEHICLE_TYPE_LABELS[v.type]})
                             </span>
                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${v.actif ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
-                              {v.actif ? "Actif" : "Inactif"}
+                              {v.actif ? t("lbl_active") : t("lbl_inactive")}
                             </span>
                           </div>
                           {v.passagers && (
                             <p className="text-xs text-muted-foreground flex items-center gap-1">
-                              <Users size={11} /> {v.passagers} places
+                              <Users size={11} /> {v.passagers} {t("loc_veh_seats_suffix")}
                             </p>
                           )}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => openEdit(v)} title="Modifier">
+                        <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => openEdit(v)} title={t("btn_edit")}>
                           <Pencil size={13} />
                         </Button>
                         <Button
                           variant="outline" size="icon"
                           className={`w-8 h-8 ${v.actif ? "text-amber-500 border-amber-200 hover:bg-amber-50" : ""}`}
                           onClick={() => toggleActif(v)}
-                          title={v.actif ? "Désactiver" : "Activer"}
+                          title={v.actif ? t("btn_deactivate") : t("btn_activate")}
                         >
                           <Power size={13} />
                         </Button>
@@ -309,7 +310,7 @@ export default function LocationVehiculesPage() {
                           variant="outline" size="icon"
                           className="w-8 h-8 text-muted-foreground hover:text-red-500 hover:border-red-200"
                           onClick={() => setDeleteTarget(v)}
-                          title="Supprimer"
+                          title={t("btn_delete")}
                         >
                           <Trash2 size={13} />
                         </Button>
@@ -320,7 +321,7 @@ export default function LocationVehiculesPage() {
                     <div className="flex flex-wrap gap-4 pt-3 border-t border-border/50">
                       {v.prix_jour !== null && (
                         <div>
-                          <p className="text-xs text-muted-foreground">/ jour</p>
+                          <p className="text-xs text-muted-foreground">{t("loc_veh_per_day")}</p>
                           <p className="text-sm font-semibold whitespace-nowrap">
                             {v.prix_jour.toLocaleString()} {devise}
                           </p>
@@ -328,7 +329,7 @@ export default function LocationVehiculesPage() {
                       )}
                       {v.prix_semaine !== null && (
                         <div>
-                          <p className="text-xs text-muted-foreground">/ semaine</p>
+                          <p className="text-xs text-muted-foreground">{t("loc_veh_per_week")}</p>
                           <p className="text-sm font-semibold whitespace-nowrap">
                             {v.prix_semaine.toLocaleString()} {devise}
                           </p>
@@ -337,7 +338,7 @@ export default function LocationVehiculesPage() {
                       {v.caution !== null && (
                         <div>
                           <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Key size={10} /> Caution
+                            <Key size={10} /> {t("loc_veh_deposit")}
                           </p>
                           <p className="text-sm font-semibold whitespace-nowrap">
                             {v.caution.toLocaleString()} {devise}
@@ -346,13 +347,13 @@ export default function LocationVehiculesPage() {
                       )}
                       {v.km_inclus !== null && (
                         <div>
-                          <p className="text-xs text-muted-foreground">Km inclus/jour</p>
+                          <p className="text-xs text-muted-foreground">{t("loc_veh_km_included")}</p>
                           <p className="text-sm font-semibold">{v.km_inclus} km</p>
                         </div>
                       )}
                       {v.supplement_km !== null && (
                         <div>
-                          <p className="text-xs text-muted-foreground">Suppl. km</p>
+                          <p className="text-xs text-muted-foreground">{t("loc_veh_extra_km")}</p>
                           <p className="text-sm font-semibold whitespace-nowrap">
                             +{v.supplement_km.toLocaleString()} {devise}/km
                           </p>
@@ -372,16 +373,16 @@ export default function LocationVehiculesPage() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifier le véhicule de location" : "Ajouter un véhicule de location"}
+              {editing ? t("loc_veh_dialog_edit") : t("loc_veh_dialog_add")}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             {/* Nom */}
             <div className="space-y-1.5">
-              <Label>Nom du véhicule *</Label>
+              <Label>{t("loc_veh_label_name")}</Label>
               <Input
-                placeholder="ex. Berline Premium"
+                placeholder={t("loc_veh_name_placeholder")}
                 value={form.nom}
                 onChange={e => set("nom", e.target.value)}
               />
@@ -389,13 +390,13 @@ export default function LocationVehiculesPage() {
 
             {/* Type */}
             <div className="space-y-1.5">
-              <Label>Type *</Label>
+              <Label>{t("loc_veh_label_type")}</Label>
               <Select value={form.type} onValueChange={v => set("type", v as VehicleType)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[]).map(t => (
-                    <SelectItem key={t} value={t}>
-                      {VEHICLE_EMOJIS[t]} {VEHICLE_TYPE_LABELS[t]}
+                  {(Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[]).map(tk => (
+                    <SelectItem key={tk} value={tk}>
+                      {VEHICLE_EMOJIS[tk]} {VEHICLE_TYPE_LABELS[tk]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -404,7 +405,7 @@ export default function LocationVehiculesPage() {
 
             {/* Places */}
             <div className="space-y-1.5">
-              <Label>Nombre de places</Label>
+              <Label>{t("loc_veh_label_seats")}</Label>
               <Input
                 type="number" min={1}
                 value={form.passagers}
@@ -415,11 +416,11 @@ export default function LocationVehiculesPage() {
             {/* Tarifs */}
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-                Tarification
+                {t("loc_veh_pricing_title")}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Prix / jour ({devise}) *</Label>
+                  <Label>{t("loc_veh_label_price_day", { devise })}</Label>
                   <Input
                     type="number" min={0} placeholder="ex. 25000"
                     value={form.prix_jour}
@@ -427,7 +428,7 @@ export default function LocationVehiculesPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Prix / semaine ({devise})</Label>
+                  <Label>{t("loc_veh_label_price_week", { devise })}</Label>
                   <Input
                     type="number" min={0} placeholder="ex. 150000"
                     value={form.prix_semaine}
@@ -435,7 +436,7 @@ export default function LocationVehiculesPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Caution ({devise})</Label>
+                  <Label>{t("loc_veh_label_deposit", { devise })}</Label>
                   <Input
                     type="number" min={0} placeholder="ex. 100000"
                     value={form.caution}
@@ -443,7 +444,7 @@ export default function LocationVehiculesPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Km inclus / jour</Label>
+                  <Label>{t("loc_veh_label_km_included")}</Label>
                   <Input
                     type="number" min={0} placeholder="ex. 200"
                     value={form.km_inclus}
@@ -452,7 +453,7 @@ export default function LocationVehiculesPage() {
                 </div>
               </div>
               <div className="space-y-1.5 mt-3">
-                <Label>Supplément km ({devise}/km)</Label>
+                <Label>{t("loc_veh_label_extra_km", { devise })}</Label>
                 <Input
                   type="number" min={0} placeholder="ex. 150"
                   value={form.supplement_km}
@@ -464,11 +465,11 @@ export default function LocationVehiculesPage() {
             {/* Exemple calcul */}
             {form.prix_jour && (
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-sm text-blue-700">
-                <span className="font-medium">Exemple 3 jours :</span>{" "}
+                <span className="font-medium">{t("loc_veh_example_prefix")}</span>{" "}
                 {(parseFloat(form.prix_jour) * 3).toLocaleString()} {devise}
                 {form.caution && (
                   <span className="text-blue-500">
-                    {" "}+ {parseFloat(form.caution).toLocaleString()} {devise} de caution
+                    {" "}+ {parseFloat(form.caution).toLocaleString()} {devise} {t("loc_veh_example_deposit_suffix")}
                   </span>
                 )}
               </div>
@@ -477,8 +478,8 @@ export default function LocationVehiculesPage() {
             {/* Actif */}
             <div className="flex items-center justify-between rounded-xl border border-border p-3">
               <div>
-                <p className="text-sm font-medium">Véhicule actif</p>
-                <p className="text-xs text-muted-foreground">Disponible à la location dans le widget</p>
+                <p className="text-sm font-medium">{t("loc_veh_active_toggle_label")}</p>
+                <p className="text-xs text-muted-foreground">{t("loc_veh_active_toggle_desc")}</p>
               </div>
               <Switch checked={form.actif} onCheckedChange={v => set("actif", v)} />
             </div>
@@ -487,10 +488,10 @@ export default function LocationVehiculesPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Annuler</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>{t("btn_cancel")}</Button>
             <Button className="bg-blue-600 hover:bg-blue-700 gap-2" onClick={submit} disabled={saving}>
               {saving && <Loader2 size={13} className="animate-spin" />}
-              {editing ? "Enregistrer" : "Ajouter"}
+              {editing ? t("btn_save") : t("btn_add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -500,15 +501,15 @@ export default function LocationVehiculesPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce véhicule ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("loc_veh_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              <strong>{deleteTarget?.nom}</strong> sera définitivement supprimé. Les réservations de location existantes ne seront pas affectées.
+              <strong>{deleteTarget?.nom}</strong> {t("loc_veh_delete_confirm_desc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={confirmDelete}>
-              Supprimer
+              {t("btn_delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
