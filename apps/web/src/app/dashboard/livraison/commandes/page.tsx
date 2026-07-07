@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
+import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,12 +38,14 @@ type DeliveryStop = {
   statut: DeliveryStopStatus;
 };
 
-const STOP_STATUT_LABELS: Record<DeliveryStopStatus, string> = {
-  PENDING: "En attente",
-  IN_TRANSIT: "En route",
-  DELIVERED: "Livré",
-  FAILED: "Échec",
-};
+function getStopStatutLabels(t: (key: TKey) => string): Record<DeliveryStopStatus, string> {
+  return {
+    PENDING: t("liv_status_pending"),
+    IN_TRANSIT: t("liv_status_in_transit"),
+    DELIVERED: t("liv_status_delivered"),
+    FAILED: t("liv_status_failed"),
+  };
+}
 
 type DeliveryOrder = {
   id: string;
@@ -97,16 +100,18 @@ type Livreur = {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<DeliveryStatus, { label: string; class: string; dot: string }> = {
-  PENDING:    { label: "En attente",    class: "border-amber-300 text-amber-700 bg-amber-50",          dot: "bg-amber-400" },
-  ASSIGNED:   { label: "Assignée",      class: "border-blue-300 text-blue-700 bg-blue-50",             dot: "bg-blue-400" },
-  COLLECTING: { label: "Collecte",      class: "border-violet-300 text-violet-700 bg-violet-50",       dot: "bg-violet-400" },
-  COLLECTED:  { label: "Collecté",      class: "border-orange-300 text-orange-700 bg-orange-50",       dot: "bg-orange-400" },
-  IN_TRANSIT: { label: "En transit",    class: "border-indigo-300 text-indigo-700 bg-indigo-50",       dot: "bg-indigo-400" },
-  DELIVERED:  { label: "Livré",         class: "border-emerald-300 text-emerald-700 bg-emerald-50",    dot: "bg-emerald-400" },
-  FAILED:     { label: "Échec",         class: "border-red-300 text-red-700 bg-red-50",                dot: "bg-red-400" },
-  RETURNED:   { label: "Retourné",      class: "border-gray-300 text-gray-600 bg-gray-50",             dot: "bg-gray-400" },
-};
+function getStatusConfig(t: (key: TKey) => string): Record<DeliveryStatus, { label: string; class: string; dot: string }> {
+  return {
+    PENDING:    { label: t("liv_status_pending"),    class: "border-amber-300 text-amber-700 bg-amber-50",          dot: "bg-amber-400" },
+    ASSIGNED:   { label: t("liv_status_assigned"),   class: "border-blue-300 text-blue-700 bg-blue-50",             dot: "bg-blue-400" },
+    COLLECTING: { label: t("liv_status_collecting"), class: "border-violet-300 text-violet-700 bg-violet-50",       dot: "bg-violet-400" },
+    COLLECTED:  { label: t("liv_status_collected"),  class: "border-orange-300 text-orange-700 bg-orange-50",       dot: "bg-orange-400" },
+    IN_TRANSIT: { label: t("liv_status_in_transit"), class: "border-indigo-300 text-indigo-700 bg-indigo-50",       dot: "bg-indigo-400" },
+    DELIVERED:  { label: t("liv_status_delivered"),  class: "border-emerald-300 text-emerald-700 bg-emerald-50",    dot: "bg-emerald-400" },
+    FAILED:     { label: t("liv_status_failed"),     class: "border-red-300 text-red-700 bg-red-50",                dot: "bg-red-400" },
+    RETURNED:   { label: t("liv_status_returned"),   class: "border-gray-300 text-gray-600 bg-gray-50",             dot: "bg-gray-400" },
+  };
+}
 
 const STATUS_ORDER: DeliveryStatus[] = [
   "PENDING", "ASSIGNED", "COLLECTING", "COLLECTED", "IN_TRANSIT", "DELIVERED", "FAILED", "RETURNED",
@@ -114,51 +119,59 @@ const STATUS_ORDER: DeliveryStatus[] = [
 
 type StatusTransition = { label: string; next: DeliveryStatus; class: string };
 
-const STATUS_TRANSITIONS: Record<DeliveryStatus, StatusTransition[]> = {
-  PENDING:    [{ label: "Démarrer collecte", next: "COLLECTING", class: "bg-violet-600 hover:bg-violet-700 text-white" }],
-  ASSIGNED:   [{ label: "Démarrer collecte", next: "COLLECTING", class: "bg-violet-600 hover:bg-violet-700 text-white" }],
-  COLLECTING: [{ label: "Colis collecté",    next: "COLLECTED",  class: "bg-orange-500 hover:bg-orange-600 text-white" }],
-  COLLECTED:  [{ label: "Mettre en transit", next: "IN_TRANSIT", class: "bg-indigo-600 hover:bg-indigo-700 text-white" }],
-  IN_TRANSIT: [
-    { label: "Marquer livré",  next: "DELIVERED", class: "bg-emerald-600 hover:bg-emerald-700 text-white" },
-    { label: "Signaler échec", next: "FAILED",    class: "bg-red-500 hover:bg-red-600 text-white" },
-  ],
-  FAILED:   [
-    { label: "Réessayer",  next: "ASSIGNED",  class: "bg-blue-600 hover:bg-blue-700 text-white" },
-    { label: "Retourner",  next: "RETURNED",  class: "bg-gray-500 hover:bg-gray-600 text-white" },
-  ],
-  DELIVERED: [],
-  RETURNED:  [],
-};
+function getStatusTransitions(t: (key: TKey) => string): Record<DeliveryStatus, StatusTransition[]> {
+  return {
+    PENDING:    [{ label: t("liv_action_start_collect"), next: "COLLECTING", class: "bg-violet-600 hover:bg-violet-700 text-white" }],
+    ASSIGNED:   [{ label: t("liv_action_start_collect"), next: "COLLECTING", class: "bg-violet-600 hover:bg-violet-700 text-white" }],
+    COLLECTING: [{ label: t("liv_action_collected"),     next: "COLLECTED",  class: "bg-orange-500 hover:bg-orange-600 text-white" }],
+    COLLECTED:  [{ label: t("liv_action_in_transit"),    next: "IN_TRANSIT", class: "bg-indigo-600 hover:bg-indigo-700 text-white" }],
+    IN_TRANSIT: [
+      { label: t("liv_action_delivered"),     next: "DELIVERED", class: "bg-emerald-600 hover:bg-emerald-700 text-white" },
+      { label: t("liv_action_report_failed"), next: "FAILED",    class: "bg-red-500 hover:bg-red-600 text-white" },
+    ],
+    FAILED:   [
+      { label: t("liv_action_retry"),  next: "ASSIGNED",  class: "bg-blue-600 hover:bg-blue-700 text-white" },
+      { label: t("liv_action_return"), next: "RETURNED",  class: "bg-gray-500 hover:bg-gray-600 text-white" },
+    ],
+    DELIVERED: [],
+    RETURNED:  [],
+  };
+}
 
-const PACKAGE_SIZE_LABELS: Record<PackageSize, string> = {
-  SMALL:     "Petit",
-  MEDIUM:    "Moyen",
-  LARGE:     "Grand",
-  OVERSIZED: "Hors gabarit",
-};
+function getPackageSizeLabels(t: (key: TKey) => string): Record<PackageSize, string> {
+  return {
+    SMALL:     t("liv_size_small"),
+    MEDIUM:    t("liv_size_medium"),
+    LARGE:     t("liv_size_large"),
+    OVERSIZED: t("liv_size_oversized"),
+  };
+}
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "all",        label: "Toutes" },
-  { value: "PENDING",    label: "En attente" },
-  { value: "ASSIGNED",   label: "Assignées" },
-  { value: "COLLECTING", label: "Collecte" },
-  { value: "COLLECTED",  label: "Collectées" },
-  { value: "IN_TRANSIT", label: "En transit" },
-  { value: "DELIVERED",  label: "Livrées" },
-  { value: "FAILED",     label: "Échec" },
-  { value: "RETURNED",   label: "Retournées" },
-] as const;
+function getStatusFilterOptions(t: (key: TKey) => string) {
+  return [
+    { value: "all",        label: t("flt_all") },
+    { value: "PENDING",    label: t("liv_status_pending") },
+    { value: "ASSIGNED",   label: t("liv_cmd_filter_assigned") },
+    { value: "COLLECTING", label: t("liv_cmd_filter_collecting") },
+    { value: "COLLECTED",  label: t("liv_cmd_filter_collected") },
+    { value: "IN_TRANSIT", label: t("liv_cmd_filter_in_transit") },
+    { value: "DELIVERED",  label: t("liv_cmd_filter_delivered") },
+    { value: "FAILED",     label: t("liv_status_failed") },
+    { value: "RETURNED",   label: t("liv_cmd_filter_returned") },
+  ] as const;
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
 function truncateAddress(addr: string, max = 30): string {
   if (addr.length <= max) return addr;
   return addr.slice(0, max) + "…";
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", {
+function formatDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -173,6 +186,13 @@ function isThisMonth(iso: string): boolean {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function CommandesLivraisonPage() {
+  const { t, lang } = useLang();
+  const locale = LOCALE_BY_LANG[lang];
+  const STATUS_CONFIG = getStatusConfig(t);
+  const STATUS_TRANSITIONS = getStatusTransitions(t);
+  const PACKAGE_SIZE_LABELS = getPackageSizeLabels(t);
+  const STATUS_FILTER_OPTIONS = getStatusFilterOptions(t);
+  const STOP_STATUT_LABELS = getStopStatutLabels(t);
   const [commandes, setCommandes]     = useState<DeliveryOrder[]>([]);
   const [livreurs, setLivreurs]       = useState<Livreur[]>([]);
   const [loading, setLoading]         = useState(true);
@@ -200,7 +220,7 @@ export default function CommandesLivraisonPage() {
 
   async function addStop(orderId: string) {
     if (!newStop.dest_prenom.trim() || !newStop.dest_nom.trim() || !newStop.dest_telephone.trim() || !newStop.dest_adresse.trim()) {
-      toast.error("Prénom, nom, téléphone et adresse sont obligatoires"); return;
+      toast.error(t("liv_cmd_err_stop_required")); return;
     }
     setSavingStop(true);
     try {
@@ -214,9 +234,9 @@ export default function CommandesLivraisonPage() {
       setStops(prev => [...prev, created]);
       setNewStop({ dest_prenom: "", dest_nom: "", dest_telephone: "", dest_adresse: "", dest_instructions: "" });
       setShowAddStop(false);
-      toast.success("Arrêt ajouté");
+      toast.success(t("liv_cmd_toast_stop_added"));
     } catch {
-      toast.error("Impossible d'ajouter l'arrêt");
+      toast.error(t("liv_cmd_err_stop_add"));
     } finally {
       setSavingStop(false);
     }
@@ -233,7 +253,7 @@ export default function CommandesLivraisonPage() {
       const updated = await res.json();
       setStops(prev => prev.map(s => s.id === stopId ? updated : s));
     } catch {
-      toast.error("Impossible de mettre à jour l'arrêt");
+      toast.error(t("liv_cmd_err_stop_update"));
     }
   }
 
@@ -242,9 +262,9 @@ export default function CommandesLivraisonPage() {
       const res = await fetch(`/api/livraisons/${orderId}/stops/${stopId}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setStops(prev => prev.filter(s => s.id !== stopId));
-      toast.success("Arrêt supprimé");
+      toast.success(t("liv_cmd_toast_stop_removed"));
     } catch {
-      toast.error("Impossible de supprimer l'arrêt");
+      toast.error(t("liv_cmd_err_stop_remove"));
     }
   }
 
@@ -323,15 +343,15 @@ export default function CommandesLivraisonPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ statut }),
       });
-      if (!r.ok) { toast.error("Erreur lors de la mise à jour"); return; }
+      if (!r.ok) { toast.error(t("liv_cmd_err_update")); return; }
       const updated: DeliveryOrder = await r.json();
       setCommandes(prev => prev.map(c => c.id === id ? updated : c));
-      toast.success(`Statut mis à jour : ${STATUS_CONFIG[statut].label}`);
+      toast.success(t("liv_cmd_toast_status_updated", { status: STATUS_CONFIG[statut].label }));
       if (detailId === id) {
         // keep detail open but with updated data
       }
     } catch {
-      toast.error("Erreur réseau");
+      toast.error(t("liv_cmd_err_network"));
     } finally {
       setSaving(false);
     }
@@ -346,14 +366,14 @@ export default function CommandesLivraisonPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ driver_id: assignDriverId, statut: "ASSIGNED" }),
       });
-      if (!r.ok) { toast.error("Erreur lors de l'assignation"); return; }
+      if (!r.ok) { toast.error(t("liv_cmd_err_assign")); return; }
       const updated: DeliveryOrder = await r.json();
       setCommandes(prev => prev.map(c => c.id === assignId ? updated : c));
-      toast.success("Livreur assigné");
+      toast.success(t("liv_cmd_toast_driver_assigned"));
       setAssignId(null);
       setAssignDriverId("");
     } catch {
-      toast.error("Erreur réseau");
+      toast.error(t("liv_cmd_err_network"));
     } finally {
       setSaving(false);
     }
@@ -366,8 +386,8 @@ export default function CommandesLivraisonPage() {
   return (
     <>
       <DashboardHeader
-        title="Commandes de livraison"
-        subtitle="Gérez et suivez toutes vos livraisons"
+        title={t("liv_cmd_title")}
+        subtitle={t("liv_cmd_subtitle")}
       />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
@@ -376,43 +396,43 @@ export default function CommandesLivraisonPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-muted-foreground">Ce mois</p>
+                <p className="text-xs text-muted-foreground">{t("liv_cmd_stat_month")}</p>
                 <Package size={14} className="text-blue-500" />
               </div>
               <p className="text-2xl font-bold">{stats.total_mois}</p>
-              <p className="text-xs text-muted-foreground">commande{stats.total_mois !== 1 ? "s" : ""}</p>
+              <p className="text-xs text-muted-foreground">{t("liv_cmd_count_order")}</p>
             </CardContent>
           </Card>
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-muted-foreground">En cours</p>
+                <p className="text-xs text-muted-foreground">{t("liv_cmd_stat_ongoing")}</p>
                 <Truck size={14} className="text-indigo-500" />
               </div>
               <p className="text-2xl font-bold">{stats.en_cours}</p>
-              <p className="text-xs text-muted-foreground">collecte + transit</p>
+              <p className="text-xs text-muted-foreground">{t("liv_cmd_ongoing_sub")}</p>
             </CardContent>
           </Card>
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-muted-foreground">Livrées</p>
+                <p className="text-xs text-muted-foreground">{t("liv_cmd_stat_delivered")}</p>
                 <CheckCircle2 size={14} className="text-emerald-500" />
               </div>
               <p className="text-2xl font-bold">{stats.livrees}</p>
-              <p className="text-xs text-muted-foreground">avec succès</p>
+              <p className="text-xs text-muted-foreground">{t("liv_cmd_delivered_sub")}</p>
             </CardContent>
           </Card>
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-muted-foreground">Taux de succès</p>
+                <p className="text-xs text-muted-foreground">{t("liv_cmd_stat_success_rate")}</p>
                 <AlertCircle size={14} className="text-amber-500" />
               </div>
               <p className="text-2xl font-bold">
                 {stats.taux_succes !== null ? `${stats.taux_succes}%` : "—"}
               </p>
-              <p className="text-xs text-muted-foreground">livraisons réussies</p>
+              <p className="text-xs text-muted-foreground">{t("liv_cmd_success_rate_sub")}</p>
             </CardContent>
           </Card>
         </div>
@@ -449,15 +469,15 @@ export default function CommandesLivraisonPage() {
             <SelectTrigger className="h-8 text-xs w-48">
               <span className="text-xs">
                 {filterDriverId === "all"
-                  ? "Tous les livreurs"
+                  ? t("liv_cmd_all_drivers")
                   : filterDriverId === "none"
-                    ? "Non assignées"
-                    : (() => { const l = livreurs.find(x => x.id === filterDriverId); return l ? `${l.prenom} ${l.nom}` : "Livreur"; })()}
+                    ? t("liv_cmd_unassigned")
+                    : (() => { const l = livreurs.find(x => x.id === filterDriverId); return l ? `${l.prenom} ${l.nom}` : t("liv_cmd_default_driver_label"); })()}
               </span>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous les livreurs</SelectItem>
-              <SelectItem value="none">Non assignées</SelectItem>
+              <SelectItem value="all">{t("liv_cmd_all_drivers")}</SelectItem>
+              <SelectItem value="none">{t("liv_cmd_unassigned")}</SelectItem>
               {livreurs.map(l => (
                 <SelectItem key={l.id} value={l.id}>{l.prenom} {l.nom}</SelectItem>
               ))}
@@ -485,12 +505,12 @@ export default function CommandesLivraisonPage() {
               variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground"
               onClick={() => { setFilterStatut("all"); setFilterDriverId("all"); setFilterDateFrom(""); setFilterDateTo(""); }}
             >
-              Effacer filtres
+              {t("liv_cmd_clear_filters")}
             </Button>
           )}
           {hasFilters && (
             <span className="text-xs text-blue-600 font-medium">
-              {filtered.length} résultat{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} {t("liv_cmd_results_count")}
             </span>
           )}
         </div>
@@ -498,7 +518,7 @@ export default function CommandesLivraisonPage() {
         {/* ── Table ── */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> Chargement…
+            <Loader2 size={18} className="animate-spin" /> {t("rec_loading")}
           </div>
         ) : (
           <Card className="border-0 shadow-sm">
@@ -507,7 +527,7 @@ export default function CommandesLivraisonPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border">
-                      {["Réf", "Trajet", "Livreur", "Type", "Statut", "Tarif", "Collecte", ""].map(h => (
+                      {[t("liv_cmd_th_ref"), t("liv_cmd_th_route"), t("liv_cmd_th_driver"), t("liv_cmd_th_type"), t("liv_cmd_th_status"), t("liv_cmd_th_fare"), t("liv_cmd_th_pickup"), ""].map(h => (
                         <th
                           key={h}
                           className="text-left text-xs font-medium text-muted-foreground px-4 py-3 first:pl-6 last:pr-4 whitespace-nowrap"
@@ -523,7 +543,7 @@ export default function CommandesLivraisonPage() {
                         <td colSpan={8} className="px-6 py-12 text-center">
                           <div className="flex flex-col items-center gap-2 text-muted-foreground">
                             <Package size={24} className="opacity-30" />
-                            <p className="text-sm">Aucune commande dans cette catégorie.</p>
+                            <p className="text-sm">{t("liv_cmd_empty")}</p>
                           </div>
                         </td>
                       </tr>
@@ -558,7 +578,7 @@ export default function CommandesLivraisonPage() {
                               <span className="text-sm">{c.driver.prenom} {c.driver.nom}</span>
                             ) : (
                               <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
-                                Non assigné
+                                {t("liv_cmd_unassigned_badge")}
                               </span>
                             )}
                           </td>
@@ -574,7 +594,7 @@ export default function CommandesLivraisonPage() {
                               )}
                             >
                               {c.type_livraison === "EXPRESS" && <Zap size={9} className="mr-1" />}
-                              {c.type_livraison === "EXPRESS" ? "Express" : "Standard"}
+                              {c.type_livraison === "EXPRESS" ? t("liv_cmd_type_express") : t("liv_cmd_type_standard")}
                             </Badge>
                           </td>
 
@@ -594,7 +614,7 @@ export default function CommandesLivraisonPage() {
                           {/* Date collecte */}
                           <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
                             <Clock size={10} className="inline mr-1" />
-                            {formatDate(c.date_collecte)}
+                            {formatDate(c.date_collecte, locale)}
                           </td>
 
                           {/* Actions */}
@@ -604,7 +624,7 @@ export default function CommandesLivraisonPage() {
                                 variant="outline" size="sm" className="h-7 text-xs px-2"
                                 onClick={() => setDetailId(c.id)}
                               >
-                                Détail
+                                {t("liv_cmd_btn_detail")}
                               </Button>
                               {!c.driver_id && (
                                 <Button
@@ -612,7 +632,7 @@ export default function CommandesLivraisonPage() {
                                   className="h-7 text-xs px-2 border-blue-200 text-blue-700 hover:bg-blue-50"
                                   onClick={() => { setAssignId(c.id); setAssignDriverId(""); }}
                                 >
-                                  Assigner
+                                  {t("liv_cmd_btn_assign")}
                                 </Button>
                               )}
                             </div>
@@ -661,7 +681,7 @@ export default function CommandesLivraisonPage() {
                         )}
                       >
                         {activeCommande.type_livraison === "EXPRESS" && <Zap size={9} className="mr-1" />}
-                        {activeCommande.type_livraison === "EXPRESS" ? "Express" : "Standard"}
+                        {activeCommande.type_livraison === "EXPRESS" ? t("liv_cmd_type_express") : t("liv_cmd_type_standard")}
                       </Badge>
                     </div>
                   </div>
@@ -715,11 +735,11 @@ export default function CommandesLivraisonPage() {
 
                   {/* Trajet */}
                   <div className="bg-muted/40 rounded-xl p-3 space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Trajet</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("liv_cmd_section_route")}</p>
                     <div className="flex items-start gap-2">
                       <div className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
                       <div>
-                        <p className="text-xs text-muted-foreground">Collecte</p>
+                        <p className="text-xs text-muted-foreground">{t("liv_cmd_pickup_label")}</p>
                         <p className="text-sm font-medium">{activeCommande.exp_adresse}</p>
                         {activeCommande.exp_instructions && (
                           <p className="text-xs text-muted-foreground mt-0.5">→ {activeCommande.exp_instructions}</p>
@@ -729,7 +749,7 @@ export default function CommandesLivraisonPage() {
                     <div className="flex items-start gap-2">
                       <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
                       <div>
-                        <p className="text-xs text-muted-foreground">Livraison</p>
+                        <p className="text-xs text-muted-foreground">{t("liv_cmd_delivery_label")}</p>
                         <p className="text-sm font-medium">{activeCommande.dest_adresse}</p>
                         {activeCommande.dest_instructions && (
                           <p className="text-xs text-muted-foreground mt-0.5">→ {activeCommande.dest_instructions}</p>
@@ -742,10 +762,10 @@ export default function CommandesLivraisonPage() {
                   <div className="bg-muted/40 rounded-xl p-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Arrêts additionnels {stops.length > 0 && `(${stops.length})`}
+                        {t("liv_cmd_stops_section")} {stops.length > 0 && `(${stops.length})`}
                       </p>
                       <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setShowAddStop(v => !v)}>
-                        + Ajouter
+                        {t("liv_cmd_add_stop_btn")}
                       </Button>
                     </div>
 
@@ -783,44 +803,44 @@ export default function CommandesLivraisonPage() {
                     {showAddStop && (
                       <div className="bg-background rounded-lg p-3 space-y-2">
                         <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="Prénom" className="h-8 text-xs" value={newStop.dest_prenom} onChange={e => setNewStop(p => ({ ...p, dest_prenom: e.target.value }))} />
-                          <Input placeholder="Nom" className="h-8 text-xs" value={newStop.dest_nom} onChange={e => setNewStop(p => ({ ...p, dest_nom: e.target.value }))} />
+                          <Input placeholder={t("liv_cmd_stop_placeholder_firstname")} className="h-8 text-xs" value={newStop.dest_prenom} onChange={e => setNewStop(p => ({ ...p, dest_prenom: e.target.value }))} />
+                          <Input placeholder={t("liv_cmd_stop_placeholder_lastname")} className="h-8 text-xs" value={newStop.dest_nom} onChange={e => setNewStop(p => ({ ...p, dest_nom: e.target.value }))} />
                         </div>
-                        <Input placeholder="Téléphone" className="h-8 text-xs" value={newStop.dest_telephone} onChange={e => setNewStop(p => ({ ...p, dest_telephone: e.target.value }))} />
-                        <Input placeholder="Adresse" className="h-8 text-xs" value={newStop.dest_adresse} onChange={e => setNewStop(p => ({ ...p, dest_adresse: e.target.value }))} />
-                        <Input placeholder="Instructions (optionnel)" className="h-8 text-xs" value={newStop.dest_instructions} onChange={e => setNewStop(p => ({ ...p, dest_instructions: e.target.value }))} />
+                        <Input placeholder={t("liv_cmd_stop_placeholder_phone")} className="h-8 text-xs" value={newStop.dest_telephone} onChange={e => setNewStop(p => ({ ...p, dest_telephone: e.target.value }))} />
+                        <Input placeholder={t("liv_cmd_stop_placeholder_address")} className="h-8 text-xs" value={newStop.dest_adresse} onChange={e => setNewStop(p => ({ ...p, dest_adresse: e.target.value }))} />
+                        <Input placeholder={t("liv_cmd_stop_placeholder_instructions")} className="h-8 text-xs" value={newStop.dest_instructions} onChange={e => setNewStop(p => ({ ...p, dest_instructions: e.target.value }))} />
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setShowAddStop(false)}>Annuler</Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setShowAddStop(false)}>{t("btn_cancel")}</Button>
                           <Button size="sm" className="h-7 text-xs bg-blue-600 hover:bg-blue-700" disabled={savingStop} onClick={() => activeCommande && addStop(activeCommande.id)}>
-                            {savingStop ? "Ajout…" : "Ajouter l'arrêt"}
+                            {savingStop ? t("liv_cmd_adding") : t("liv_cmd_add_stop_confirm")}
                           </Button>
                         </div>
                       </div>
                     )}
 
                     {stops.length === 0 && !showAddStop && (
-                      <p className="text-xs text-muted-foreground">Aucun arrêt additionnel — livraison simple (1 destinataire).</p>
+                      <p className="text-xs text-muted-foreground">{t("liv_cmd_no_stops")}</p>
                     )}
                   </div>
 
                   {/* 3 colonnes : commanditaire, expéditeur, destinataire */}
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Commanditaire</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("liv_cmd_sender_label")}</p>
                       <p className="text-sm font-semibold">{activeCommande.cmd_prenom} {activeCommande.cmd_nom}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
                         <Phone size={9} /> {activeCommande.cmd_telephone}
                       </p>
                     </div>
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Expéditeur</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("liv_cmd_expeditor_label")}</p>
                       <p className="text-sm font-semibold">{activeCommande.exp_prenom} {activeCommande.exp_nom}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
                         <Phone size={9} /> {activeCommande.exp_telephone}
                       </p>
                     </div>
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Destinataire</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("liv_cmd_recipient_label")}</p>
                       <p className="text-sm font-semibold">{activeCommande.dest_prenom} {activeCommande.dest_nom}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
                         <Phone size={9} /> {activeCommande.dest_telephone}
@@ -830,7 +850,7 @@ export default function CommandesLivraisonPage() {
 
                   {/* Colis */}
                   <div className="bg-muted/40 rounded-xl p-3">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Colis</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("liv_cmd_package_label")}</p>
                     <p className="text-sm font-medium">{activeCommande.description}</p>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {activeCommande.poids_kg !== null && (
@@ -845,12 +865,12 @@ export default function CommandesLivraisonPage() {
                       )}
                       {activeCommande.fragile && (
                         <span className="text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1 font-medium">
-                          Fragile
+                          {t("liv_cmd_fragile")}
                         </span>
                       )}
                       {activeCommande.valeur_declaree !== null && (
                         <span className="text-xs text-muted-foreground bg-background rounded-lg px-2 py-1">
-                          Valeur : {activeCommande.valeur_declaree.toLocaleString()} {activeCommande.devise}
+                          {t("liv_cmd_value_prefix")} {activeCommande.valeur_declaree.toLocaleString()} {activeCommande.devise}
                         </span>
                       )}
                     </div>
@@ -859,14 +879,14 @@ export default function CommandesLivraisonPage() {
                   {/* Tarif + date */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs text-muted-foreground mb-1">Tarif</p>
+                      <p className="text-xs text-muted-foreground mb-1">{t("liv_cmd_fare_label")}</p>
                       <p className="text-base font-bold text-blue-700">
                         {activeCommande.tarif_total.toLocaleString()} {activeCommande.devise}
                       </p>
                     </div>
                     <div className="bg-muted/40 rounded-xl p-3">
-                      <p className="text-xs text-muted-foreground mb-1">Date de collecte</p>
-                      <p className="text-sm font-medium">{formatDate(activeCommande.date_collecte)}</p>
+                      <p className="text-xs text-muted-foreground mb-1">{t("liv_cmd_pickup_date_label")}</p>
+                      <p className="text-sm font-medium">{formatDate(activeCommande.date_collecte, locale)}</p>
                     </div>
                   </div>
 
@@ -874,7 +894,7 @@ export default function CommandesLivraisonPage() {
                   {activeCommande.statut !== "DELIVERED" && activeCommande.statut !== "RETURNED" && (
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                        Livreur assigné
+                        {t("liv_cmd_assigned_driver_label")}
                       </p>
                       {activeCommande.driver ? (
                         <div className="flex items-center gap-3 bg-muted/40 rounded-xl p-3">
@@ -883,13 +903,13 @@ export default function CommandesLivraisonPage() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold">{activeCommande.driver.prenom} {activeCommande.driver.nom}</p>
-                            <p className="text-xs text-muted-foreground">Livreur assigné</p>
+                            <p className="text-xs text-muted-foreground">{t("liv_cmd_assigned_driver_label")}</p>
                           </div>
                           <Button
                             variant="ghost" size="sm" className="ml-auto text-xs text-muted-foreground h-7"
                             onClick={() => { setAssignId(activeCommande.id); setAssignDriverId(""); setDetailId(null); }}
                           >
-                            Changer
+                            {t("liv_cmd_change_btn")}
                           </Button>
                         </div>
                       ) : (
@@ -899,12 +919,12 @@ export default function CommandesLivraisonPage() {
                               <span className="flex-1 text-left text-sm">
                                 {assignDriverId
                                   ? (() => { const l = livreurs.find(x => x.id === assignDriverId); return l ? `${l.prenom} ${l.nom}` : "—"; })()
-                                  : <span className="text-muted-foreground">— Choisir un livreur disponible</span>}
+                                  : <span className="text-muted-foreground">{t("liv_cmd_choose_available_driver")}</span>}
                               </span>
                             </SelectTrigger>
                             <SelectContent>
                               {disponibles.length === 0 && (
-                                <SelectItem value="none" disabled>Aucun livreur disponible</SelectItem>
+                                <SelectItem value="none" disabled>{t("liv_cmd_no_driver_available")}</SelectItem>
                               )}
                               {disponibles.map(l => (
                                 <SelectItem key={l.id} value={l.id}>{l.prenom} {l.nom}</SelectItem>
@@ -922,7 +942,7 @@ export default function CommandesLivraisonPage() {
                               }}
                             >
                               {saving && <Loader2 size={13} className="animate-spin" />}
-                              Assigner ce livreur
+                              {t("liv_cmd_assign_this_driver")}
                             </Button>
                           )}
                         </div>
@@ -934,21 +954,21 @@ export default function CommandesLivraisonPage() {
                   {transitions.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Changer le statut
+                        {t("liv_cmd_change_status")}
                       </p>
                       <div className="flex gap-2 flex-wrap">
-                        {transitions.map(t => (
+                        {transitions.map(tr => (
                           <Button
-                            key={t.next}
+                            key={tr.next}
                             size="sm"
-                            className={cn("flex-1", t.class)}
+                            className={cn("flex-1", tr.class)}
                             disabled={saving}
                             onClick={async () => {
-                              await handleStatusChange(activeCommande.id, t.next);
+                              await handleStatusChange(activeCommande.id, tr.next);
                             }}
                           >
                             {saving && <Loader2 size={12} className="animate-spin mr-1" />}
-                            {t.label}
+                            {tr.label}
                           </Button>
                         ))}
                       </div>
@@ -959,11 +979,11 @@ export default function CommandesLivraisonPage() {
                 <DialogFooter className="border-t border-border pt-4 mt-2">
                   <p className="text-xs text-muted-foreground mr-auto flex items-center gap-1">
                     <CalendarDays size={11} />
-                    Créée le {formatDate(activeCommande.created_at)}
-                    {activeCommande.nb_tentatives > 0 && ` · ${activeCommande.nb_tentatives} tentative${activeCommande.nb_tentatives > 1 ? "s" : ""}`}
+                    {t("liv_cmd_created_on")} {formatDate(activeCommande.created_at, locale)}
+                    {activeCommande.nb_tentatives > 0 && ` · ${activeCommande.nb_tentatives} ${t("liv_cmd_attempts_suffix")}`}
                   </p>
                   <Button variant="outline" size="sm" onClick={() => setDetailId(null)}>
-                    Fermer
+                    {t("liv_cmd_close")}
                   </Button>
                 </DialogFooter>
               </>
@@ -976,12 +996,12 @@ export default function CommandesLivraisonPage() {
       <Dialog open={!!assignId && !detailId} onOpenChange={open => { if (!open) { setAssignId(null); setAssignDriverId(""); } }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Assigner un livreur</DialogTitle>
+            <DialogTitle>{t("liv_cmd_assign_dialog_title")}</DialogTitle>
           </DialogHeader>
           {assignTarget && (
             <div className="space-y-4 py-1">
               <div className="bg-muted/40 rounded-xl p-3 text-sm">
-                <p className="text-xs text-muted-foreground mb-1">Commande</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("liv_cmd_order_label")}</p>
                 <p className="font-mono text-xs">{assignTarget.id.slice(0, 12)}…</p>
                 <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
                   <MapPin size={10} /> {truncateAddress(assignTarget.exp_adresse, 28)}
@@ -990,18 +1010,18 @@ export default function CommandesLivraisonPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Livreur disponible</Label>
+                <Label>{t("liv_cmd_available_driver_label")}</Label>
                 <Select value={assignDriverId} onValueChange={(v) => setAssignDriverId(v ?? "")}>
                   <SelectTrigger>
                     <span className="flex-1 text-left text-sm">
                       {assignDriverId
                         ? (() => { const l = livreurs.find(x => x.id === assignDriverId); return l ? `${l.prenom} ${l.nom}` : "—"; })()
-                        : <span className="text-muted-foreground">Choisir un livreur</span>}
+                        : <span className="text-muted-foreground">{t("liv_cmd_choose_driver")}</span>}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     {disponibles.length === 0 && (
-                      <SelectItem value="none" disabled>Aucun livreur disponible</SelectItem>
+                      <SelectItem value="none" disabled>{t("liv_cmd_no_driver_available")}</SelectItem>
                     )}
                     {disponibles.map(l => (
                       <SelectItem key={l.id} value={l.id}>
@@ -1020,7 +1040,7 @@ export default function CommandesLivraisonPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setAssignId(null); setAssignDriverId(""); }}>
-              Annuler
+              {t("btn_cancel")}
             </Button>
             <Button
               className="bg-blue-600 hover:bg-blue-700 gap-2"
@@ -1028,7 +1048,7 @@ export default function CommandesLivraisonPage() {
               onClick={handleAssign}
             >
               {saving && <Loader2 size={13} className="animate-spin" />}
-              Confirmer
+              {t("liv_cmd_confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
