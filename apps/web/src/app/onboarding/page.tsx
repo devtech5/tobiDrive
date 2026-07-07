@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COUNTRIES, getCountry } from "@/lib/countries";
 import { formatCurrency } from "@/lib/currency";
+import { useLang, type TKey } from "@/contexts/LanguageContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -32,17 +33,17 @@ interface FormData {
   logo_url:         string;
 }
 
-const MODES: { id: Mode; label: string; desc: string; icon: React.ElementType; color: string; price: number }[] = [
-  { id: "VTC",      label: "VTC / Taxi",    desc: "Réservation de véhicules avec chauffeur",  icon: Car,     color: "blue",    price: 0 },
-  { id: "LOCATION", label: "Location",      desc: "Location de véhicules sans chauffeur",      icon: MapPin,  color: "violet",  price: 0 },
-  { id: "DELIVERY", label: "Livraison",     desc: "Coursiers, colis, livraisons à domicile",   icon: Package, color: "emerald", price: 0 },
-];
-
-function formatModulePrice(price: number, devise: string): string {
-  return price === 0 ? "Gratuit" : formatCurrency(price, devise);
+function getModes(t: (key: TKey) => string): { id: Mode; label: string; desc: string; icon: React.ElementType; color: string; price: number }[] {
+  return [
+    { id: "VTC",      label: t("ob_mode_vtc_label"),      desc: t("ob_mode_vtc_desc"),      icon: Car,     color: "blue",    price: 0 },
+    { id: "LOCATION", label: t("ob_mode_location_label"), desc: t("ob_mode_location_desc"), icon: MapPin,  color: "violet",  price: 0 },
+    { id: "DELIVERY", label: t("ob_mode_delivery_label"), desc: t("ob_mode_delivery_desc"), icon: Package, color: "emerald", price: 0 },
+  ];
 }
 
-const STEPS = ["Votre profil", "Informations générales", "Vos activités", "Confirmation"];
+function formatModulePrice(price: number, devise: string, freeLabel: string): string {
+  return price === 0 ? freeLabel : formatCurrency(price, devise);
+}
 
 // ─── Phone input with dial code prefix ────────────────────────────────────────
 
@@ -83,6 +84,9 @@ function OnboardingContent() {
   const searchParams = useSearchParams();
   const refCode = searchParams.get("ref");
   const { user, isLoaded: userLoaded } = useUser();
+  const { t } = useLang();
+  const MODES = getModes(t);
+  const STEPS = [t("ob_step_profile"), t("ob_step_general"), t("ob_step_activities"), t("ob_step_confirm")];
   const [step, setStep]       = useState(0);
   const [loading, setLoading] = useState(false);
   const [checkingTenant, setCheckingTenant] = useState(true);
@@ -149,10 +153,10 @@ function OnboardingContent() {
       fd.append("file", file);
       const res = await fetch("/api/onboarding/upload-logo", { method: "POST", body: fd });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Erreur upload");
+      if (!res.ok) throw new Error(json.error ?? t("ob_upload_error"));
       set("logo_url", json.url);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur upload logo");
+      toast.error(e instanceof Error ? e.message : t("ob_upload_logo_error"));
     } finally {
       setLogoUploading(false);
     }
@@ -224,7 +228,7 @@ function OnboardingContent() {
 
       router.push("/dashboard");
     } catch (e) {
-      toast.error("Une erreur est survenue. Réessayez.");
+      toast.error(t("ob_generic_error"));
       console.error(e);
     } finally {
       setLoading(false);
@@ -271,7 +275,7 @@ function OnboardingContent() {
             ))}
           </div>
           <h1 className="text-lg font-bold text-white">{STEPS[step]}</h1>
-          <p className="text-sm text-slate-400">Étape {step + 1} sur {STEPS.length}</p>
+          <p className="text-sm text-slate-400">{t("ob_step_progress", { current: step + 1, total: STEPS.length })}</p>
         </div>
 
         <div className="px-6 pb-6 space-y-4">
@@ -280,7 +284,7 @@ function OnboardingContent() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-slate-300 text-sm">Prénom *</Label>
+                  <Label className="text-slate-300 text-sm">{t("lbl_firstname")} *</Label>
                   <Input
                     placeholder="Jean"
                     value={form.prenom}
@@ -289,7 +293,7 @@ function OnboardingContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-slate-300 text-sm">Nom *</Label>
+                  <Label className="text-slate-300 text-sm">{t("lbl_lastname")} *</Label>
                   <Input
                     placeholder="Dupont"
                     value={form.nom}
@@ -300,7 +304,7 @@ function OnboardingContent() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Email</Label>
+                <Label className="text-slate-300 text-sm">{t("lbl_email")}</Label>
                 <Input
                   type="email"
                   value={form.email}
@@ -311,7 +315,7 @@ function OnboardingContent() {
 
               {/* ── Pays → auto-fill devise ── */}
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Pays *</Label>
+                <Label className="text-slate-300 text-sm">{t("ob_country_label")}</Label>
                 <select
                   value={form.pays}
                   onChange={e => handleCountryChange(e.target.value)}
@@ -327,7 +331,7 @@ function OnboardingContent() {
 
               {/* ── Téléphone avec préfixe auto ── */}
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Téléphone *</Label>
+                <Label className="text-slate-300 text-sm">{t("lbl_phone")} *</Label>
                 <PhoneInput
                   value={form.telephone}
                   onChange={v => set("telephone", v)}
@@ -336,13 +340,13 @@ function OnboardingContent() {
                   phoneFormat={currentCountry.phoneFormat}
                 />
                 <p className="text-xs text-slate-500">
-                  Format : {currentCountry.dialCode} {currentCountry.phoneFormat}
+                  {t("ob_phone_format_prefix")} {currentCountry.dialCode} {currentCountry.phoneFormat}
                 </p>
               </div>
 
               {/* ── Devise (auto-remplie, modifiable) ── */}
               <div className="space-y-1.5">
-                <Label className="text-slate-300 text-sm">Devise</Label>
+                <Label className="text-slate-300 text-sm">{t("ob_currency_label")}</Label>
                 <div className="flex items-center gap-2">
                   <select
                     value={form.devise}
@@ -359,12 +363,12 @@ function OnboardingContent() {
                   </select>
                   {form.devise === currentCountry.currency && (
                     <span className="text-xs text-emerald-400 whitespace-nowrap flex items-center gap-1">
-                      <CheckCircle2 size={12} /> Auto
+                      <CheckCircle2 size={12} /> {t("ob_auto")}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-500">
-                  Devise par défaut pour {currentCountry.name} : <strong className="text-slate-400">{currentCountry.currencyLabel}</strong>
+                  {t("ob_currency_default", { country: currentCountry.name })} <strong className="text-slate-400">{currentCountry.currencyLabel}</strong>
                 </p>
               </div>
             </div>
@@ -409,7 +413,7 @@ function OnboardingContent() {
                     onClick={() => logoInputRef.current?.click()}
                     disabled={logoUploading}
                   >
-                    {form.logo_url ? "Changer le logo" : "Ajouter un logo"}
+                    {form.logo_url ? t("ob_change_logo") : t("ob_add_logo")}
                   </Button>
                   {form.logo_url && (
                     <Button
@@ -419,16 +423,16 @@ function OnboardingContent() {
                       className="text-xs h-7 text-red-400 hover:text-red-300"
                       onClick={() => set("logo_url", "")}
                     >
-                      <X size={12} className="mr-1" /> Retirer
+                      <X size={12} className="mr-1" /> {t("ob_remove")}
                     </Button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500">Optionnel — PNG, JPG, SVG, max 5 Mo</p>
+                <p className="text-[11px] text-slate-500">{t("ob_logo_hint")}</p>
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-slate-300 text-sm flex items-center gap-1.5">
-                  <Building2 size={13} /> Nom de l&apos;organisation *
+                  <Building2 size={13} /> {t("ob_org_name_label")}
                 </Label>
                 <Input
                   placeholder="Koné Transfers"
@@ -437,13 +441,13 @@ function OnboardingContent() {
                   className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                 />
                 <p className="text-xs text-slate-500">
-                  Ce nom apparaîtra sur votre page de réservation publique et dans les emails envoyés à vos clients.
+                  {t("ob_org_name_hint")}
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-slate-300 text-sm flex items-center gap-1.5">
-                  <Globe size={13} /> Adresse du site (optionnel)
+                  <Globe size={13} /> {t("ob_website_label")}
                 </Label>
                 <Input
                   placeholder="https://mon-site.com"
@@ -458,7 +462,7 @@ function OnboardingContent() {
           {/* ── Étape 2 : Activités (cards avec prix) ── */}
           {step === 2 && (
             <div className="space-y-3">
-              <p className="text-slate-400 text-sm">Sélectionnez un ou plusieurs modules. Chaque module choisi vous donne un accès illimité à ses fonctionnalités.</p>
+              <p className="text-slate-400 text-sm">{t("ob_modules_hint")}</p>
               {MODES.map(({ id, label, desc, icon: Icon, color, price }) => {
                 const selected = form.modes.includes(id);
                 return (
@@ -497,7 +501,7 @@ function OnboardingContent() {
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className={cn("text-sm font-bold", selected ? "text-emerald-400" : "text-slate-300")}>
-                          {formatModulePrice(price, form.devise)}
+                          {formatModulePrice(price, form.devise, t("ob_free"))}
                         </p>
                       </div>
                       <div className={cn(
@@ -509,7 +513,7 @@ function OnboardingContent() {
                     </div>
                     {selected && (
                       <p className="text-xs text-emerald-400/80 mt-2 pt-2 border-t border-slate-700/60">
-                        Accès illimité inclus aux fonctionnalités {label}
+                        {t("ob_module_unlimited", { label })}
                       </p>
                     )}
                   </button>
@@ -518,8 +522,8 @@ function OnboardingContent() {
 
               {form.modes.length >= 2 && (
                 <div className="flex items-center justify-between p-3 rounded-xl bg-blue-500/10 border border-blue-500/30">
-                  <span className="text-sm text-blue-300 font-medium">Total ({form.modes.length} modules)</span>
-                  <span className="text-sm font-bold text-white">{formatModulePrice(totalPrice, form.devise)}</span>
+                  <span className="text-sm text-blue-300 font-medium">{t("ob_total_modules", { count: form.modes.length })}</span>
+                  <span className="text-sm font-bold text-white">{formatModulePrice(totalPrice, form.devise, t("ob_free"))}</span>
                 </div>
               )}
             </div>
@@ -530,15 +534,15 @@ function OnboardingContent() {
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
                 {[
-                  { label: "Organisation", value: form.nom_organisation || "—" },
-                  { label: "Contact",    value: `${form.prenom} ${form.nom}`.trim() },
-                  { label: "Email",      value: form.email },
-                  { label: "Téléphone",  value: form.telephone ? `${currentCountry.dialCode} ${form.telephone}` : "—" },
-                  { label: "Site web",   value: form.url_site || "—" },
-                  { label: "Pays",       value: `${currentCountry.flag} ${currentCountry.name}` },
-                  { label: "Modules",    value: form.modes.map(m => MODES.find(x => x.id === m)?.label).join(", ") || "—" },
-                  { label: "Total",      value: formatModulePrice(totalPrice, form.devise) },
-                  { label: "Devise",     value: `${form.devise} — ${currentCountry.currencyLabel.split(" — ")[1] ?? form.devise}` },
+                  { label: t("ob_field_org"), value: form.nom_organisation || "—" },
+                  { label: t("ob_field_contact"),    value: `${form.prenom} ${form.nom}`.trim() },
+                  { label: t("lbl_email"),      value: form.email },
+                  { label: t("ob_field_phone"),  value: form.telephone ? `${currentCountry.dialCode} ${form.telephone}` : "—" },
+                  { label: t("ob_field_website"),   value: form.url_site || "—" },
+                  { label: t("ob_field_country"),       value: `${currentCountry.flag} ${currentCountry.name}` },
+                  { label: t("ob_field_modules"),    value: form.modes.map(m => MODES.find(x => x.id === m)?.label).join(", ") || "—" },
+                  { label: t("ob_field_total"),      value: formatModulePrice(totalPrice, form.devise, t("ob_free")) },
+                  { label: t("ob_field_currency"),     value: `${form.devise} — ${currentCountry.currencyLabel.split(" — ")[1] ?? form.devise}` },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex justify-between text-sm">
                     <span className="text-slate-400">{label}</span>
@@ -547,8 +551,7 @@ function OnboardingContent() {
                 ))}
               </div>
               <p className="text-xs text-slate-500 text-center">
-                En continuant, vous acceptez nos conditions d&apos;utilisation et notre politique de confidentialité.
-                Votre compte sera activé automatiquement dès que vous aurez <strong className="text-slate-400">vérifié votre adresse email</strong>.
+                {t("ob_disclaimer_before")} <strong className="text-slate-400">{t("ob_disclaimer_bold")}</strong>.
               </p>
             </div>
           )}
@@ -561,7 +564,7 @@ function OnboardingContent() {
                 onClick={() => setStep(s => s - 1)}
                 className="border-slate-700 bg-slate-800 text-white hover:bg-slate-700 gap-2"
               >
-                <ArrowLeft size={14} /> Retour
+                <ArrowLeft size={14} /> {t("ob_back")}
               </Button>
             )}
             <Button
@@ -570,11 +573,11 @@ function OnboardingContent() {
               onClick={() => step < STEPS.length - 1 ? setStep(s => s + 1) : submit()}
             >
               {loading ? (
-                <><Loader2 size={14} className="animate-spin" /> Création en cours…</>
+                <><Loader2 size={14} className="animate-spin" /> {t("ob_creating")}</>
               ) : step < STEPS.length - 1 ? (
-                <>Continuer <ArrowRight size={14} /></>
+                <>{t("ob_continue")} <ArrowRight size={14} /></>
               ) : (
-                <>Créer mon compte <CheckCircle2 size={14} /></>
+                <>{t("mk_cta_btn")} <CheckCircle2 size={14} /></>
               )}
             </Button>
           </div>
