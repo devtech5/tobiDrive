@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Plus, Repeat, Trash2, RefreshCw, Car } from "lucide-react";
-import { FREQUENCE_LABELS, JOURS_SEMAINE_LABELS, type RecurrenceFrequency } from "@/lib/recurring";
+import type { RecurrenceFrequency } from "@/lib/recurring";
 import { cn } from "@/lib/utils";
 
 interface RecurringRule {
@@ -47,6 +48,14 @@ const EMPTY_FORM = {
 
 export default function RecurrentesPage() {
   const { data } = useStore();
+  const { t } = useLang();
+  const FREQUENCE_LABELS: Record<RecurrenceFrequency, string> = {
+    DAILY: t("rec_freq_daily"), WEEKLY: t("rec_freq_weekly"), MONTHLY: t("rec_freq_monthly"),
+  };
+  const JOURS_SEMAINE_LABELS = [
+    t("rec_dow_sun"), t("rec_dow_mon"), t("rec_dow_tue"), t("rec_dow_wed"),
+    t("rec_dow_thu"), t("rec_dow_fri"), t("rec_dow_sat"),
+  ];
   const [rules, setRules] = useState<RecurringRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -61,7 +70,7 @@ export default function RecurrentesPage() {
       if (!res.ok) throw new Error();
       setRules(await res.json());
     } catch {
-      toast.error("Impossible de charger les réservations récurrentes");
+      toast.error(t("rec_load_error"));
     } finally {
       setLoading(false);
     }
@@ -84,10 +93,10 @@ export default function RecurrentesPage() {
 
   async function submit() {
     if (!form.vehicle_id || !form.client_prenom.trim() || !form.client_nom.trim() || !form.client_email.trim()) {
-      setFormError("Véhicule, client et email sont obligatoires."); return;
+      setFormError(t("rec_err_required")); return;
     }
     if (!form.depart_adresse.trim() || !form.arrivee_adresse.trim()) {
-      setFormError("Adresses de départ et d'arrivée obligatoires."); return;
+      setFormError(t("rec_err_addresses")); return;
     }
     setSaving(true);
     setFormError("");
@@ -104,12 +113,12 @@ export default function RecurrentesPage() {
       });
       if (!res.ok) throw new Error();
       const { generated } = await res.json();
-      toast.success(`Règle créée — ${generated} réservation${generated > 1 ? "s" : ""} générée${generated > 1 ? "s" : ""}`);
+      toast.success(t("rec_created_toast", { n: generated }));
       setOpen(false);
       setForm(EMPTY_FORM);
       load();
     } catch {
-      setFormError("Une erreur est survenue. Veuillez réessayer.");
+      setFormError(t("rec_err_generic"));
     } finally {
       setSaving(false);
     }
@@ -123,10 +132,10 @@ export default function RecurrentesPage() {
         body: JSON.stringify({ actif: !rule.actif }),
       });
       if (!res.ok) throw new Error();
-      toast.success(rule.actif ? "Récurrence désactivée" : "Récurrence activée");
+      toast.success(rule.actif ? t("rec_toggle_off") : t("rec_toggle_on"));
       load();
     } catch {
-      toast.error("Impossible de modifier la règle");
+      toast.error(t("rec_toggle_error"));
     }
   }
 
@@ -135,10 +144,10 @@ export default function RecurrentesPage() {
       const res = await fetch(`/api/recurring-bookings/${rule.id}/generate`, { method: "POST" });
       if (!res.ok) throw new Error();
       const { generated } = await res.json();
-      toast.success(`${generated} nouvelle${generated > 1 ? "s" : ""} réservation${generated > 1 ? "s" : ""} générée${generated > 1 ? "s" : ""}`);
+      toast.success(t("rec_regenerate_toast", { n: generated }));
       load();
     } catch {
-      toast.error("Impossible de générer les prochaines réservations");
+      toast.error(t("rec_regenerate_error"));
     }
   }
 
@@ -147,10 +156,10 @@ export default function RecurrentesPage() {
     try {
       const res = await fetch(`/api/recurring-bookings/${deleteTarget.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      toast.success("Règle supprimée");
+      toast.success(t("rec_delete_toast"));
       setRules(prev => prev.filter(r => r.id !== deleteTarget.id));
     } catch {
-      toast.error("Impossible de supprimer");
+      toast.error(t("rec_delete_error"));
     } finally {
       setDeleteTarget(null);
     }
@@ -160,7 +169,7 @@ export default function RecurrentesPage() {
     if (rule.frequence === "WEEKLY") {
       return rule.jours_semaine.map(d => JOURS_SEMAINE_LABELS[d]).join(", ");
     }
-    if (rule.frequence === "MONTHLY") return `le ${rule.jour_du_mois}`;
+    if (rule.frequence === "MONTHLY") return `${t("rec_monthly_day_prefix")} ${rule.jour_du_mois}`;
     return "";
   }
 
@@ -169,19 +178,19 @@ export default function RecurrentesPage() {
   return (
     <>
       <DashboardHeader
-        title="Réservations récurrentes"
-        subtitle="Automatisez les trajets réguliers de vos clients fidèles"
+        title={t("rec_title")}
+        subtitle={t("rec_subtitle")}
       />
       <div className="flex-1 p-4 sm:p-6 space-y-4">
 
         <div className="flex items-center justify-end">
           <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={() => setOpen(true)}>
-            <Plus size={14} /> Nouvelle récurrence
+            <Plus size={14} /> {t("rec_new")}
           </Button>
         </div>
 
         {loading && (
-          <Card className="border-0 shadow-sm"><CardContent className="p-8 text-center text-sm text-muted-foreground">Chargement…</CardContent></Card>
+          <Card className="border-0 shadow-sm"><CardContent className="p-8 text-center text-sm text-muted-foreground">{t("rec_loading")}</CardContent></Card>
         )}
 
         {!loading && rules.length === 0 && (
@@ -189,7 +198,7 @@ export default function RecurrentesPage() {
             <CardContent className="p-10 flex flex-col items-center gap-3 text-center">
               <Repeat size={32} className="text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">
-                Aucune réservation récurrente. Créez-en une pour un client qui réserve le même trajet régulièrement.
+                {t("rec_empty")}
               </p>
             </CardContent>
           </Card>
@@ -209,22 +218,22 @@ export default function RecurrentesPage() {
                           <Repeat size={10} /> {FREQUENCE_LABELS[rule.frequence]} {frequenceDetail(rule)} à {rule.heure}
                         </Badge>
                         <span className={cn("text-xs px-2 py-0.5 rounded-full font-medium", rule.actif ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500")}>
-                          {rule.actif ? "Active" : "Suspendue"}
+                          {rule.actif ? t("rec_status_active") : t("rec_status_paused")}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">{rule.depart_adresse} → {rule.arrivee_adresse}</p>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1"><Car size={11} /> {rule.vehicle.nom}</span>
                         <span className="font-semibold text-foreground">{rule.tarif_total.toLocaleString()} {rule.devise}</span>
-                        <span>{upcoming} réservation{upcoming > 1 ? "s" : ""} à venir</span>
+                        <span>{upcoming} {t("rec_upcoming")}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-blue-600" title="Générer les prochaines" onClick={() => regenerate(rule)}>
+                      <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-blue-600" title={t("rec_generate_tooltip")} onClick={() => regenerate(rule)}>
                         <RefreshCw size={13} />
                       </Button>
                       <Switch checked={rule.actif} onCheckedChange={() => toggleActif(rule)} />
-                      <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-red-500" title="Supprimer" onClick={() => setDeleteTarget(rule)}>
+                      <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-red-500" title={t("rec_delete_tooltip")} onClick={() => setDeleteTarget(rule)}>
                         <Trash2 size={13} />
                       </Button>
                     </div>
@@ -236,10 +245,10 @@ export default function RecurrentesPage() {
         </div>
 
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-700">
-          <strong>Comment ça marche ?</strong>
+          <strong>{t("rec_how_title")}</strong>
           <p className="text-xs mt-1 text-blue-600">
-            Les réservations sont générées automatiquement 60 jours à l&apos;avance. Utilisez le bouton{" "}
-            <RefreshCw size={11} className="inline" /> pour forcer la génération des prochaines occurrences à tout moment.
+            {t("rec_how_desc_pre")}{" "}
+            <RefreshCw size={11} className="inline" /> {t("rec_how_desc_post")}
           </p>
         </div>
       </div>
@@ -248,13 +257,13 @@ export default function RecurrentesPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouvelle réservation récurrente</DialogTitle>
+            <DialogTitle>{t("rec_dialog_title")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label>Véhicule *</Label>
+              <Label>{t("rec_label_vehicle")}</Label>
               <Select value={form.vehicle_id} onValueChange={v => { if (v) setField("vehicle_id", v); }}>
-                <SelectTrigger><SelectValue placeholder="Sélectionner un véhicule" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t("rec_vehicle_placeholder")} /></SelectTrigger>
                 <SelectContent>
                   {activeVehicles.map(v => <SelectItem key={v.id} value={v.id}>{v.nom}</SelectItem>)}
                 </SelectContent>
@@ -263,66 +272,66 @@ export default function RecurrentesPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Prénom client *</Label>
+                <Label>{t("rec_label_first_name")}</Label>
                 <Input value={form.client_prenom} onChange={e => setField("client_prenom", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Nom client *</Label>
+                <Label>{t("rec_label_last_name")}</Label>
                 <Input value={form.client_nom} onChange={e => setField("client_nom", e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Email *</Label>
+                <Label>{t("rec_label_email")}</Label>
                 <Input type="email" value={form.client_email} onChange={e => setField("client_email", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Téléphone</Label>
+                <Label>{t("rec_label_phone")}</Label>
                 <Input value={form.client_telephone} onChange={e => setField("client_telephone", e.target.value)} />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label>Adresse de départ *</Label>
+              <Label>{t("rec_label_depart")}</Label>
               <Input value={form.depart_adresse} onChange={e => setField("depart_adresse", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Adresse d&apos;arrivée *</Label>
+              <Label>{t("rec_label_arrivee")}</Label>
               <Input value={form.arrivee_adresse} onChange={e => setField("arrivee_adresse", e.target.value)} />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Distance (km)</Label>
+                <Label>{t("rec_label_distance")}</Label>
                 <Input type="number" min={0} value={form.distance_km} onChange={e => setField("distance_km", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Tarif ({data.settings.devise})</Label>
+                <Label>{t("rec_label_tarif", { devise: data.settings.devise })}</Label>
                 <Input type="number" min={0} value={form.tarif_total} onChange={e => setField("tarif_total", e.target.value)} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Fréquence</Label>
+                <Label>{t("rec_label_frequence")}</Label>
                 <Select value={form.frequence} onValueChange={v => { if (v) setField("frequence", v as RecurrenceFrequency); }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="DAILY">Tous les jours</SelectItem>
-                    <SelectItem value="WEEKLY">Toutes les semaines</SelectItem>
-                    <SelectItem value="MONTHLY">Tous les mois</SelectItem>
+                    <SelectItem value="DAILY">{t("rec_freq_daily")}</SelectItem>
+                    <SelectItem value="WEEKLY">{t("rec_freq_weekly")}</SelectItem>
+                    <SelectItem value="MONTHLY">{t("rec_freq_monthly")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Heure de prise en charge</Label>
+                <Label>{t("rec_label_heure")}</Label>
                 <Input type="time" value={form.heure} onChange={e => setField("heure", e.target.value)} />
               </div>
             </div>
 
             {form.frequence === "WEEKLY" && (
               <div className="space-y-1.5">
-                <Label>Jours de la semaine</Label>
+                <Label>{t("rec_label_days")}</Label>
                 <div className="flex gap-1.5 flex-wrap">
                   {JOURS_SEMAINE_LABELS.map((label, i) => (
                     <button
@@ -342,18 +351,18 @@ export default function RecurrentesPage() {
             )}
             {form.frequence === "MONTHLY" && (
               <div className="space-y-1.5">
-                <Label>Jour du mois</Label>
+                <Label>{t("rec_label_day_of_month")}</Label>
                 <Input type="number" min={1} max={31} value={form.jour_du_mois} onChange={e => setField("jour_du_mois", e.target.value)} />
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Date de début</Label>
+                <Label>{t("rec_label_date_debut")}</Label>
                 <Input type="date" value={form.date_debut} onChange={e => setField("date_debut", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Date de fin <span className="text-muted-foreground text-xs">(optionnel)</span></Label>
+                <Label>{t("rec_label_date_fin")} <span className="text-muted-foreground text-xs">{t("rec_optional")}</span></Label>
                 <Input type="date" value={form.date_fin} onChange={e => setField("date_fin", e.target.value)} />
               </div>
             </div>
@@ -361,9 +370,9 @@ export default function RecurrentesPage() {
             {formError && <p className="text-xs text-red-500">{formError}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Annuler</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>{t("btn_cancel")}</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" onClick={submit} disabled={saving}>
-              {saving ? "Création…" : "Créer la récurrence"}
+              {saving ? t("rec_creating") : t("rec_create")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -373,14 +382,14 @@ export default function RecurrentesPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette récurrence ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("rec_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Les réservations déjà générées restent dans votre historique, mais aucune nouvelle occurrence ne sera créée.
+              {t("rec_delete_confirm_desc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={deleteRule}>Supprimer</AlertDialogAction>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={deleteRule}>{t("btn_delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
