@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { useStore } from "@/contexts/StoreContext";
+import { useLang } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -185,15 +186,16 @@ function DonutChart({ segments }: { segments: { label: string; value: number; co
 
 // ─── Main Page ─────────────────────────────────────────────────────────────
 
-const PERIOD_LABELS: Record<Period, string> = {
-  today: "Aujourd'hui",
-  "7d": "7 derniers jours",
-  "30d": "30 derniers jours",
-  month: "Ce mois",
-  all: "Tout",
-  custom: "Personnalisé",
-};
-
+function periodLabels(t: (key: import("@/contexts/LanguageContext").TKey) => string): Record<Period, string> {
+  return {
+    today: t("period_today"),
+    "7d": t("period_7d"),
+    "30d": t("period_30d"),
+    month: t("period_month"),
+    all: t("period_all"),
+    custom: t("period_custom"),
+  };
+}
 const STATUS_COLORS: Record<BookingStatus, string> = {
   completed: "#10b981",
   confirmed: "#3b82f6",
@@ -204,6 +206,8 @@ const STATUS_COLORS: Record<BookingStatus, string> = {
 
 export default function RapportPage() {
   const { data } = useStore();
+  const { t } = useLang();
+  const PERIOD_LABELS = periodLabels(t);
   const devise = data.settings.devise || "XOF";
   const [period, setPeriod] = useState<Period>("all");
   const [customFrom, setCustomFrom] = useState("");
@@ -449,7 +453,7 @@ export default function RapportPage() {
 
   return (
     <>
-      <DashboardHeader title="Rapport" subtitle="Analysez vos performances par période" />
+      <DashboardHeader title={t("title_rapport")} subtitle={t("sub_rapport")} />
       <div className="flex-1 p-4 sm:p-6 space-y-5 print:p-4">
 
         {/* ── Period selector + actions ── */}
@@ -473,7 +477,7 @@ export default function RapportPage() {
 
           <div className="ml-auto flex items-center gap-2 print:hidden">
             <Button size="sm" variant="outline" className="gap-1.5" onClick={refresh}>
-              <RefreshCw size={13} /> Actualiser
+              <RefreshCw size={13} /> {t("btn_refresh")}
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" onClick={handleExportExcel} disabled={filtered.length === 0}>
               <FileSpreadsheet size={13} /> Excel
@@ -482,7 +486,7 @@ export default function RapportPage() {
               <FileDown size={13} /> PDF
             </Button>
             <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700" onClick={handlePrint}>
-              <Printer size={13} /> Imprimer
+              <Printer size={13} /> {t("btn_print")}
             </Button>
           </div>
         </div>
@@ -492,11 +496,11 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex flex-wrap gap-4 items-end">
               <div className="space-y-1">
-                <Label className="text-xs">Date de début</Label>
+                <Label className="text-xs">{t("lbl_date_start")}</Label>
                 <Input type="date" className="w-44 text-sm" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Date de fin</Label>
+                <Label className="text-xs">{t("lbl_date_end")}</Label>
                 <Input type="date" className="w-44 text-sm" value={customTo} onChange={e => setCustomTo(e.target.value)} />
               </div>
             </CardContent>
@@ -508,9 +512,9 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex items-start justify-between">
               <div>
-                <p className="text-xs text-muted-foreground font-medium">Total courses</p>
+                <p className="text-xs text-muted-foreground font-medium">{t("rap_total_courses")}</p>
                 <p className="text-2xl font-bold mt-1">{filtered.length}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{completed} terminées</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t("rap_completed_of", { n: completed })}</p>
               </div>
               <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
                 <Calendar size={16} className="text-blue-600" />
@@ -521,7 +525,7 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex items-start justify-between">
               <div>
-                <p className="text-xs text-muted-foreground font-medium">Revenu total</p>
+                <p className="text-xs text-muted-foreground font-medium">{t("rap_total_revenue")}</p>
                 <p className="text-2xl font-bold mt-1">{totalRevenu.toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{devise}</p>
               </div>
@@ -534,9 +538,9 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex items-start justify-between">
               <div>
-                <p className="text-xs text-muted-foreground font-medium">Panier moyen</p>
+                <p className="text-xs text-muted-foreground font-medium">{t("rap_avg_basket")}</p>
                 <p className="text-2xl font-bold mt-1">{avgMontant.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{devise} / course</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t("rap_per_course", { devise })}</p>
               </div>
               <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center">
                 <Car size={16} className="text-violet-600" />
@@ -547,10 +551,10 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex items-start justify-between">
               <div>
-                <p className="text-xs text-muted-foreground font-medium">Annulations</p>
+                <p className="text-xs text-muted-foreground font-medium">{t("rap_cancellations")}</p>
                 <p className="text-2xl font-bold mt-1">{cancelled}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {filtered.length > 0 ? Math.round((cancelled / filtered.length) * 100) : 0}% taux
+                  {t("rap_cancel_rate", { pct: filtered.length > 0 ? Math.round((cancelled / filtered.length) * 100) : 0 })}
                 </p>
               </div>
               <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center">
@@ -564,8 +568,8 @@ export default function RapportPage() {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-12 text-center space-y-2">
               <AlertCircle size={32} className="mx-auto text-muted-foreground/40" />
-              <p className="text-sm font-medium text-muted-foreground">Aucune donnée pour la période sélectionnée</p>
-              <p className="text-xs text-muted-foreground">Essayez &quot;Tout&quot; pour voir toutes vos réservations</p>
+              <p className="text-sm font-medium text-muted-foreground">{t("rap_no_data_period")}</p>
+              <p className="text-xs text-muted-foreground">{t("rap_try_all")}</p>
             </CardContent>
           </Card>
         ) : (
@@ -575,11 +579,11 @@ export default function RapportPage() {
               {/* Bar chart */}
               <Card className="border-0 shadow-sm lg:col-span-2">
                 <CardHeader className="pb-2 pt-4 px-5">
-                  <CardTitle className="text-sm font-semibold">Réservations par jour</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{t("dash_bookings_per_day")}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5 pb-4">
                   {barData.length === 0 ? (
-                    <div className="h-28 flex items-center justify-center text-xs text-muted-foreground">Aucune donnée</div>
+                    <div className="h-28 flex items-center justify-center text-xs text-muted-foreground">{t("dash_no_data")}</div>
                   ) : (
                     <BarChart data={barData} color="#3b82f6" />
                   )}
@@ -589,7 +593,7 @@ export default function RapportPage() {
               {/* Donut chart */}
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2 pt-4 px-5">
-                  <CardTitle className="text-sm font-semibold">Répartition des statuts</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{t("dash_statuses")}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5 pb-4 flex items-center gap-4">
                   {donutSegments.length > 0 && <DonutChart segments={donutSegments} />}
@@ -609,7 +613,7 @@ export default function RapportPage() {
             {/* ── Revenue line chart ── */}
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-2 pt-4 px-5">
-                <CardTitle className="text-sm font-semibold">Évolution des revenus ({devise})</CardTitle>
+                <CardTitle className="text-sm font-semibold">{t("dash_revenue_evolution", { devise })}</CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-4">
                 <LineChart data={lineData} devise={devise} />
@@ -627,12 +631,12 @@ export default function RapportPage() {
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2 pt-4 px-5">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Car size={14} className="text-blue-600" /> Top véhicules
+                    <Car size={14} className="text-blue-600" /> {t("dash_top_vehicles")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-5 pb-4">
                   {topVehicles.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">Aucune donnée</p>
+                    <p className="text-xs text-muted-foreground">{t("dash_no_data")}</p>
                   ) : (
                     <div className="space-y-2">
                       {topVehicles.map((v, i) => (
@@ -654,12 +658,12 @@ export default function RapportPage() {
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-2 pt-4 px-5">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Users size={14} className="text-violet-600" /> Top chauffeurs
+                    <Users size={14} className="text-violet-600" /> {t("dash_top_drivers")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-5 pb-4">
                   {topDrivers.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">Aucun chauffeur assigné sur la période</p>
+                    <p className="text-xs text-muted-foreground">{t("dash_no_driver_period")}</p>
                   ) : (
                     <div className="space-y-2">
                       {topDrivers.map((d, i) => (
