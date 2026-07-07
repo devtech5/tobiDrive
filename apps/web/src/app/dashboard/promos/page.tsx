@@ -178,13 +178,13 @@ export default function PromosPage() {
           method: "PATCH", body: JSON.stringify(payload),
         });
         setPromos(prev => prev.map(p => p.id === editing.id ? updated : p));
-        toast.success("Code promo mis à jour");
+        toast.success(t("promo_updated"));
       } else {
         const created = await apiFetch<PromoCode>("/api/promos", {
           method: "POST", body: JSON.stringify(payload),
         });
         setPromos(prev => [created, ...prev]);
-        toast.success("Code promo créé");
+        toast.success(t("promo_created"));
       }
       setOpen(false);
     } catch (e) {
@@ -201,7 +201,7 @@ export default function PromosPage() {
     setPromos(prev => prev.map(x => x.id === p.id ? { ...x, actif: next } : x));
     try {
       await apiFetch(`/api/promos/${p.id}`, { method: "PATCH", body: JSON.stringify({ actif: next }) });
-      toast.success(next ? "Code promo activé" : "Code promo désactivé");
+      toast.success(next ? t("promo_activated") : t("promo_deactivated"));
     } catch {
       setPromos(prev => prev.map(x => x.id === p.id ? { ...x, actif: p.actif } : x));
       toast.error("Erreur lors de la mise à jour");
@@ -215,10 +215,10 @@ export default function PromosPage() {
       const result = await apiFetch<{ ok: boolean; deleted: boolean }>(`/api/promos/${p.id}`, { method: "DELETE" });
       if (result.deleted) {
         setPromos(prev => prev.filter(x => x.id !== p.id));
-        toast.success("Code promo supprimé");
+        toast.success(t("promo_deleted"));
       } else {
         setPromos(prev => prev.map(x => x.id === p.id ? { ...x, actif: false } : x));
-        toast.success("Code promo désactivé (déjà utilisé — historique conservé)");
+        toast.success(t("promo_deleted_used"));
       }
     } catch {
       toast.error("Erreur lors de la suppression");
@@ -254,7 +254,7 @@ export default function PromosPage() {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: "Total codes", value: stats.total, icon: <Tag size={14} /> },
+            { label: t("promo_total"), value: stats.total, icon: <Tag size={14} /> },
             { label: "Codes actifs", value: stats.actifs, icon: <Check size={14} className="text-emerald-600" /> },
             { label: "Total utilisations", value: stats.totalUtilisations, icon: <Percent size={14} className="text-blue-600" /> },
           ].map(s => (
@@ -319,7 +319,7 @@ export default function PromosPage() {
                           type="button"
                           onClick={() => copyCode(p)}
                           className="inline-flex items-center gap-1.5 font-mono text-sm font-bold tracking-widest bg-slate-100 text-slate-800 px-3 py-1 rounded-lg hover:bg-slate-200 transition-colors"
-                          title="Cliquer pour copier"
+                          title={t("promo_copy_hint")}
                         >
                           {p.code}
                           {isCopied
@@ -408,7 +408,7 @@ export default function PromosPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier le code promo" : "Nouveau code promo"}</DialogTitle>
+            <DialogTitle>{editing ? t("btn_edit") : t("promo_new")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -432,8 +432,8 @@ export default function PromosPage() {
               <Label>Type de réduction</Label>
               <div className="grid grid-cols-2 gap-2">
                 {([
-                  { value: "PERCENT" as PromoType, label: "Pourcentage", sub: "ex. 20 pour −20%", icon: <Percent size={14} /> },
-                  { value: "FIXED"   as PromoType, label: "Montant fixe",  sub: "ex. 5000 XOF",    icon: <DollarSign size={14} /> },
+                  { value: "PERCENT" as PromoType, label: t("promo_percent"), sub: "ex. 20 pour −20%", icon: <Percent size={14} /> },
+                  { value: "FIXED"   as PromoType, label: t("promo_fixed_amount"),  sub: "ex. 5000 XOF",    icon: <DollarSign size={14} /> },
                 ]).map(t => (
                   <button
                     key={t.value}
@@ -457,7 +457,7 @@ export default function PromosPage() {
 
             {/* Valeur */}
             <div className="space-y-1.5">
-              <Label>{form.type === "PERCENT" ? "Pourcentage de réduction *" : "Montant de réduction (XOF) *"}</Label>
+              <Label>{form.type === "PERCENT" ? t("promo_percent_off") : t("promo_amount_off", { devise: "XOF" })}</Label>
               <Input
                 type="number"
                 min={0}
@@ -524,7 +524,7 @@ export default function PromosPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce code promo ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("promo_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {deleteTarget && deleteTarget.utilisations > 0
                 ? `Le code "${deleteTarget?.code}" a déjà été utilisé ${deleteTarget?.utilisations} fois. Il sera désactivé (l'historique est conservé).`

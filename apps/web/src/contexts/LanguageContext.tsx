@@ -265,6 +265,41 @@ const T = {
     wid_code_copied: "Code copié !", wid_copy_iframe: "Copier le code iframe",
     wid_integrate: "Intégrer sur votre site (iframe)",
     wid_no_token: "Votre compte n'a pas encore de token. Finalisez la configuration de votre profil.",
+
+    // ── Promos ──
+    promo_new: "Nouveau code promo",
+    promo_total: "Total codes",
+    promo_created: "Code promo créé", promo_updated: "Code promo mis à jour",
+    promo_activated: "Code promo activé", promo_deactivated: "Code promo désactivé",
+    promo_deleted: "Code promo supprimé",
+    promo_deleted_used: "Code promo désactivé (déjà utilisé — historique conservé)",
+    promo_copy_hint: "Cliquer pour copier",
+    promo_delete_confirm_title: "Supprimer ce code promo ?",
+    promo_percent: "Pourcentage", promo_fixed_amount: "Montant fixe",
+    promo_percent_off: "Pourcentage de réduction *",
+    promo_amount_off: "Montant de réduction ({devise}) *",
+
+    // ── Options ──
+    opt_new: "Nouvelle option",
+    opt_created: "Option créée", opt_updated: "Option mise à jour",
+    opt_deleted: "Option supprimée",
+    opt_activated: "Option activée", opt_deactivated: "Option désactivée",
+    opt_delete_confirm_title: "Supprimer cette option ?",
+    opt_no_results: "Aucune option ne correspond à la recherche.",
+    opt_empty: "Aucune option extra. Créez-en une pour enrichir vos réservations.",
+    opt_search_placeholder: "Rechercher une option...",
+    opt_seats_saved: "Sièges enfant enregistrés",
+    opt_delete_confirm_desc: "sera définitivement supprimée et ne s'affichera plus dans le widget de réservation.",
+
+    // ── Clients ──
+    cli_search_placeholder: "Rechercher un client...",
+    cli_no_results: "Aucun client trouvé.",
+    cli_total: "Total clients", cli_vip: "Clients VIP", cli_active_month: "Actifs ce mois",
+    cli_total_revenue: "Revenu total",
+
+    // ── Planning ──
+    plan_no_results: "Aucune réservation sur cette période.",
+    plan_today: "Aujourd'hui",
   },
   en: {
     nav_dashboard:    "Dashboard",
@@ -504,6 +539,37 @@ const T = {
     wid_code_copied: "Code copied!", wid_copy_iframe: "Copy iframe code",
     wid_integrate: "Embed on your site (iframe)",
     wid_no_token: "Your account doesn't have a token yet. Finish setting up your profile.",
+
+    promo_new: "New promo code",
+    promo_total: "Total codes",
+    promo_created: "Promo code created", promo_updated: "Promo code updated",
+    promo_activated: "Promo code activated", promo_deactivated: "Promo code deactivated",
+    promo_deleted: "Promo code deleted",
+    promo_deleted_used: "Promo code deactivated (already used — history kept)",
+    promo_copy_hint: "Click to copy",
+    promo_delete_confirm_title: "Delete this promo code?",
+    promo_percent: "Percentage", promo_fixed_amount: "Fixed amount",
+    promo_percent_off: "Discount percentage *",
+    promo_amount_off: "Discount amount ({devise}) *",
+
+    opt_new: "New option",
+    opt_created: "Option created", opt_updated: "Option updated",
+    opt_deleted: "Option deleted",
+    opt_activated: "Option activated", opt_deactivated: "Option deactivated",
+    opt_delete_confirm_title: "Delete this option?",
+    opt_no_results: "No options match the search.",
+    opt_empty: "No extra options. Create one to enrich your bookings.",
+    opt_search_placeholder: "Search an option...",
+    opt_seats_saved: "Child seats saved",
+    opt_delete_confirm_desc: "will be permanently deleted and will no longer appear in the booking widget.",
+
+    cli_search_placeholder: "Search a client...",
+    cli_no_results: "No clients found.",
+    cli_total: "Total clients", cli_vip: "VIP clients", cli_active_month: "Active this month",
+    cli_total_revenue: "Total revenue",
+
+    plan_no_results: "No bookings for this period.",
+    plan_today: "Today",
   },
   es: {
     nav_dashboard:    "Panel",
@@ -743,6 +809,37 @@ const T = {
     wid_code_copied: "¡Código copiado!", wid_copy_iframe: "Copiar código iframe",
     wid_integrate: "Integrar en su sitio (iframe)",
     wid_no_token: "Su cuenta aún no tiene token. Complete la configuración de su perfil.",
+
+    promo_new: "Nuevo código promocional",
+    promo_total: "Total de códigos",
+    promo_created: "Código promocional creado", promo_updated: "Código promocional actualizado",
+    promo_activated: "Código promocional activado", promo_deactivated: "Código promocional desactivado",
+    promo_deleted: "Código promocional eliminado",
+    promo_deleted_used: "Código promocional desactivado (ya usado — historial conservado)",
+    promo_copy_hint: "Clic para copiar",
+    promo_delete_confirm_title: "¿Eliminar este código promocional?",
+    promo_percent: "Porcentaje", promo_fixed_amount: "Importe fijo",
+    promo_percent_off: "Porcentaje de descuento *",
+    promo_amount_off: "Importe de descuento ({devise}) *",
+
+    opt_new: "Nueva opción",
+    opt_created: "Opción creada", opt_updated: "Opción actualizada",
+    opt_deleted: "Opción eliminada",
+    opt_activated: "Opción activada", opt_deactivated: "Opción desactivada",
+    opt_delete_confirm_title: "¿Eliminar esta opción?",
+    opt_no_results: "Ninguna opción coincide con la búsqueda.",
+    opt_empty: "Sin opciones extra. Cree una para enriquecer sus reservas.",
+    opt_search_placeholder: "Buscar una opción...",
+    opt_seats_saved: "Sillas infantiles guardadas",
+    opt_delete_confirm_desc: "se eliminará permanentemente y ya no aparecerá en el widget de reserva.",
+
+    cli_search_placeholder: "Buscar un cliente...",
+    cli_no_results: "No se encontraron clientes.",
+    cli_total: "Total de clientes", cli_vip: "Clientes VIP", cli_active_month: "Activos este mes",
+    cli_total_revenue: "Ingresos totales",
+
+    plan_no_results: "Sin reservas en este período.",
+    plan_today: "Hoy",
   },
 } as const;
 

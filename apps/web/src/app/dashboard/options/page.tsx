@@ -88,7 +88,7 @@ export default function OptionsPage() {
     try {
       await saveSettings({ ...data.settings, ...seats });
       setSeatsDirty(false);
-      toast.success("Sièges enfant enregistrés");
+      toast.success(t("opt_seats_saved"));
     } catch {
       toast.error("Une erreur est survenue. Veuillez réessayer.");
     } finally {
@@ -176,7 +176,7 @@ export default function OptionsPage() {
         if (!res.ok) throw new Error();
         const updated = await res.json();
         setOptions(prev => prev.map(o => o.id === editing.id ? updated : o));
-        toast.success("Option mise à jour");
+        toast.success(t("opt_updated"));
       } else {
         const res = await fetch("/api/options", {
           method: "POST",
@@ -186,7 +186,7 @@ export default function OptionsPage() {
         if (!res.ok) throw new Error();
         const created = await res.json();
         setOptions(prev => [...prev, created].sort((a, b) => a.ordre - b.ordre));
-        toast.success("Option créée");
+        toast.success(t("opt_created"));
       }
       setOpen(false);
     } catch {
@@ -202,7 +202,7 @@ export default function OptionsPage() {
       const res = await fetch(`/api/options/${deleteTarget.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setOptions(prev => prev.filter(o => o.id !== deleteTarget.id));
-      toast.success("Option supprimée");
+      toast.success(t("opt_deleted"));
     } catch {
       toast.error("Impossible de supprimer l'option");
     } finally {
@@ -220,7 +220,7 @@ export default function OptionsPage() {
       if (!res.ok) throw new Error();
       const updated = await res.json();
       setOptions(prev => prev.map(o => o.id === option.id ? updated : o));
-      toast.success(option.actif ? "Option désactivée" : "Option activée");
+      toast.success(option.actif ? t("opt_deactivated") : t("opt_activated"));
     } catch {
       toast.error("Impossible de modifier l'option");
     }
@@ -322,7 +322,7 @@ export default function OptionsPage() {
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Rechercher une option..."
+              placeholder={t("opt_search_placeholder")}
               className="pl-9 h-9 text-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -332,7 +332,7 @@ export default function OptionsPage() {
             {filtered.length} option{filtered.length !== 1 ? "s" : ""}
           </p>
           <Button size="sm" className="gap-2 bg-blue-600 hover:bg-blue-700 ml-auto flex-shrink-0" onClick={openAdd}>
-            <Plus size={14} /> Nouvelle option
+            <Plus size={14} /> {t("opt_new")}
           </Button>
         </div>
 
@@ -352,8 +352,8 @@ export default function OptionsPage() {
                 <Package size={32} className="text-muted-foreground/40" />
                 <p className="text-sm text-muted-foreground">
                   {search
-                    ? "Aucune option ne correspond à la recherche."
-                    : "Aucune option extra. Créez-en une pour enrichir vos réservations."}
+                    ? t("opt_no_results")
+                    : t("opt_empty")}
                 </p>
               </CardContent>
             </Card>
@@ -374,7 +374,7 @@ export default function OptionsPage() {
                         {TYPE_CONFIG[option.type].label}
                       </Badge>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${option.actif ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
-                        {option.actif ? "Actif" : "Inactif"}
+                        {option.actif ? t("lbl_active") : "Inactif"}
                       </span>
                     </div>
 
@@ -405,7 +405,7 @@ export default function OptionsPage() {
                       size="icon"
                       className="w-8 h-8 text-muted-foreground hover:text-foreground"
                       onClick={() => openEdit(option)}
-                      title="Modifier"
+                      title={t("btn_edit")}
                     >
                       <Pencil size={13} />
                     </Button>
@@ -414,7 +414,7 @@ export default function OptionsPage() {
                       size="icon"
                       className={`w-8 h-8 text-xs ${option.actif ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground hover:text-foreground"}`}
                       onClick={() => toggleActif(option)}
-                      title={option.actif ? "Désactiver" : "Activer"}
+                      title={option.actif ? t("btn_deactivate") : t("btn_activate")}
                     >
                       <span className="text-[10px] font-bold leading-none">{option.actif ? "OFF" : "ON"}</span>
                     </Button>
@@ -423,7 +423,7 @@ export default function OptionsPage() {
                       size="icon"
                       className="w-8 h-8 text-muted-foreground hover:text-red-500"
                       onClick={() => setDeleteTarget(option)}
-                      title="Supprimer"
+                      title={t("btn_delete")}
                     >
                       <Trash2 size={13} />
                     </Button>
@@ -448,7 +448,7 @@ export default function OptionsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier l'option" : "Nouvelle option extra"}</DialogTitle>
+            <DialogTitle>{editing ? t("btn_edit") : t("opt_new")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -552,10 +552,9 @@ export default function OptionsPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette option ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("opt_delete_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              L&apos;option &quot;{deleteTarget?.nom}&quot; sera définitivement supprimée et ne s&apos;affichera
-              plus dans le widget de réservation.
+              &quot;{deleteTarget?.nom}&quot; {t("opt_delete_confirm_desc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
