@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
@@ -122,7 +122,7 @@ function formatDate(date: string | Date | null | undefined) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function AbonnementPage() {
+function AbonnementPageInner() {
   const searchParams   = useSearchParams();
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [loadingPlan, setLoadingPlan] = useState<Plan | null>(null);
@@ -628,5 +628,13 @@ export default function AbonnementPage() {
 
       </div>
     </>
+  );
+}
+
+export default function AbonnementPage() {
+  return (
+    <Suspense fallback={null}>
+      <AbonnementPageInner />
+    </Suspense>
   );
 }

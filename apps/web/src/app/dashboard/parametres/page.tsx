@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser, useClerk } from "@clerk/nextjs";
 import Link from "next/link";
@@ -103,7 +103,7 @@ interface StripeConnectStatus {
   details_submitted?: boolean;
 }
 
-export default function ParametresPage() {
+function ParametresPageInner() {
   const { data, saveSettings, refresh } = useStore();
   const { user, isLoaded: userLoaded } = useUser();
   const { signOut } = useClerk();
@@ -1496,5 +1496,13 @@ export default function ParametresPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function ParametresPage() {
+  return (
+    <Suspense fallback={null}>
+      <ParametresPageInner />
+    </Suspense>
   );
 }
