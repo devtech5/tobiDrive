@@ -161,13 +161,15 @@ export function BookingWidget({ config }: BookingWidgetProps) {
 
   return (
     <div
-      className="font-widget bg-white rounded-2xl shadow-xl overflow-hidden w-full"
-      style={{ maxWidth: isWide ? '1000px' : '480px' }}
+      className="font-widget bg-white overflow-hidden w-full h-full"
+      style={{ maxWidth: isWide ? 'none' : '480px' }}
     >
-      {/* CSS Grid sur desktop → les 2 colonnes ont automatiquement la même hauteur */}
-      <div className={showMapPanel ? 'grid md:grid-cols-[380px_620px] md:min-h-[760px]' : 'flex flex-col'}>
+      {/* CSS Grid sur desktop → les 2 colonnes ont automatiquement la même hauteur.
+          La colonne droite (carte / liste véhicules) est fluide (1fr) pour occuper
+          tout l'espace disponible, quelle que soit la largeur de l'iframe. */}
+      <div className={showMapPanel ? 'grid md:grid-cols-[380px_1fr] md:h-full' : 'flex flex-col h-full'}>
         {/* ── COLONNE GAUCHE ── */}
-        <div className="flex flex-col">
+        <div className="flex flex-col h-full min-h-0">
           {/* Header */}
           <div className="bg-primary px-5 pt-5 pb-3">
             {config.logo_url && (
@@ -203,8 +205,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
           {/* Contenu du step */}
           <div
             key={step}
-            className="step-transition px-5 py-4 bg-white overflow-y-auto flex-1"
-            style={{ maxHeight: 'calc(100vh - 120px)' }}
+            className="step-transition px-5 py-4 bg-white overflow-y-auto flex-1 min-h-0"
           >
             {step === 1 && (
               <Step1Trajet
@@ -255,7 +256,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
 
         {/* ── COLONNE DROITE — carte + résumé (desktop uniquement) ── */}
         {showMapPanel && (
-          <div className="hidden md:flex flex-col border-l border-gray-100">
+          <div className="hidden md:flex flex-col h-full min-h-0 border-l border-gray-100">
             <RightPanel
               step={step}
               data={formData}

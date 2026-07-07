@@ -23,7 +23,7 @@ import {
   Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
   User, Phone, Camera, AlertCircle, ChevronRight, Trash2, Lock, LogOut, Eye, EyeOff,
-  Copy, Check, Link2, Baby,
+  Copy, Check, Link2,
 } from "lucide-react";
 
 interface GatewayStatus {
@@ -1294,71 +1294,6 @@ export default function ParametresPage() {
                       </p>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-
-              <Card className="border-0 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Baby size={16} className="text-blue-600" />
-                    Sièges enfant
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-xs text-muted-foreground">
-                    Définissez le nombre maximum et le prix par siège proposés dans le widget de réservation.
-                    Le prix est calculé automatiquement dans le tarif total selon la quantité choisie par le client.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-3 p-4 rounded-xl border border-border">
-                      <p className="text-sm font-medium">Réhausseur / Baby Seat</p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Quantité max</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={form.rehausseur_max}
-                            onChange={e => set("rehausseur_max", Math.max(0, parseInt(e.target.value) || 0))}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Prix / siège ({form.devise})</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={form.rehausseur_prix}
-                            onChange={e => set("rehausseur_prix", Math.max(0, parseFloat(e.target.value) || 0))}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="space-y-3 p-4 rounded-xl border border-border">
-                      <p className="text-sm font-medium">Siège auto (bébé)</p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Quantité max</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={form.siege_auto_max}
-                            onChange={e => set("siege_auto_max", Math.max(0, parseInt(e.target.value) || 0))}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Prix / siège ({form.devise})</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={form.siege_auto_prix}
-                            onChange={e => set("siege_auto_prix", Math.max(0, parseFloat(e.target.value) || 0))}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

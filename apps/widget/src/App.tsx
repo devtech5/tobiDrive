@@ -60,20 +60,18 @@ export default function App() {
 
   if (!config) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="h-screen w-screen bg-white flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center py-6 px-4">
+    <div className="h-screen w-screen overflow-hidden bg-white">
       {error && (
         <p className="sr-only">Mode hors-ligne — données de démonstration</p>
       )}
-      <div className="w-full mx-auto" style={{ maxWidth: '1000px' }}>
-        <BookingWidget config={config} />
-      </div>
+      <BookingWidget config={config} />
     </div>
   )
 }

@@ -47,11 +47,7 @@ export default async function ReservePage({
   const apiUrl = `${proto}://${host}`;
 
   const config = await fetchConfig(apiUrl, token);
-
-  const avatarColor = config.theme?.couleur_bouton ?? config.theme?.couleur_principale ?? "#2563EB";
-  const logoUrl     = config.logo_url;
-  const orgName     = config.nom ?? "Tobi Drive";
-  const initial     = orgName.charAt(0).toUpperCase();
+  const orgName = config.nom ?? "Tobi Drive";
 
   const apiUrlEncoded = encodeURIComponent(apiUrl);
   const widgetSrc = isDev
@@ -59,96 +55,15 @@ export default async function ReservePage({
     : `/widget/index.html?token=${token}&api_url=${apiUrlEncoded}`;
 
   return (
-    /*
-     * Outer shell: exactly 100dvh, no page scroll.
-     * Column flex: header (shrink-0) + iframe (flex-1).
-     */
-    <div
-      style={{
-        height: "100dvh",
-        overflow: "hidden",
-        background: "#0F172A",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-      }}
-    >
-      {/* ── Logo + Nom centré ── */}
-      <div
-        style={{
-          flexShrink: 0,
-          width: "100%",
-          maxWidth: 1020,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 10,
-          padding: "20px 16px 14px",
-        }}
-      >
-        {logoUrl ? (
-          <img
-            src={logoUrl}
-            alt={orgName}
-            style={{ height: 44, width: "auto", objectFit: "contain" }}
-          />
-        ) : (
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: "50%",
-              background: avatarColor,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#fff",
-              fontWeight: 700,
-              fontSize: 17,
-              flexShrink: 0,
-            }}
-          >
-            {initial}
-          </div>
-        )}
-        <span
-          style={{
-            color: "#fff",
-            fontWeight: 700,
-            fontSize: "clamp(16px, 2vw, 20px)",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          {orgName}
-        </span>
-      </div>
-
-      {/* ── Formulaire : flex-1 → remplit tout l'espace restant ── */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,           /* requis pour que flex-1 fonctionne dans un parent height fixe */
-          width: "100%",
-          maxWidth: 1020,
-          padding: "0 clamp(0px, 2vw, 16px) clamp(8px, 2vw, 16px)",
-          boxSizing: "border-box",
-          display: "flex",
-        }}
-      >
-        <iframe
-          src={widgetSrc}
-          style={{
-            flex: 1,
-            border: "none",
-            borderRadius: "clamp(0px, 2vw, 16px)",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
-            width: "100%",
-            display: "block",
-          }}
-          allow="geolocation"
-          title={`Réservation — ${orgName}`}
-        />
-      </div>
+    // Plein écran, plein large : aucun habillage, l'iframe occupe tout l'espace disponible
+    // sur n'importe quelle taille d'écran (l'opérateur l'intègre déjà dans son propre site).
+    <div style={{ height: "100dvh", width: "100%", overflow: "hidden", background: "#0F172A" }}>
+      <iframe
+        src={widgetSrc}
+        style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+        allow="geolocation"
+        title={`Réservation — ${orgName}`}
+      />
     </div>
   );
 }

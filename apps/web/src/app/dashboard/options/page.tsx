@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Pencil, Trash2, Search, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Package, Baby } from "lucide-react";
 
 type ExtraOptionType = "FIXE" | "PAR_PASSAGER" | "PAR_HEURE";
 
@@ -53,7 +53,7 @@ const TYPE_CONFIG: Record<ExtraOptionType, { label: string; className: string }>
 };
 
 export default function OptionsPage() {
-  const { data } = useStore();
+  const { data, saveSettings } = useStore();
   const devise = data.settings.devise || "XOF";
 
   const [options, setOptions]           = useState<ExtraOption[]>([]);
@@ -65,6 +65,34 @@ export default function OptionsPage() {
   const [form, setForm]                 = useState<FormData>(EMPTY_FORM);
   const [formError, setFormError]       = useState("");
   const [saving, setSaving]             = useState(false);
+
+  // ── Sièges enfant (déplacé depuis Paramètres > Disponibilité) ──
+  const [seats, setSeats] = useState({
+    rehausseur_max:  data.settings.rehausseur_max,
+    rehausseur_prix: data.settings.rehausseur_prix,
+    siege_auto_max:  data.settings.siege_auto_max,
+    siege_auto_prix: data.settings.siege_auto_prix,
+  });
+  const [seatsDirty, setSeatsDirty]   = useState(false);
+  const [seatsSaving, setSeatsSaving] = useState(false);
+
+  function setSeat<K extends keyof typeof seats>(field: K, value: number) {
+    setSeats(prev => ({ ...prev, [field]: value }));
+    setSeatsDirty(true);
+  }
+
+  async function saveSeats() {
+    setSeatsSaving(true);
+    try {
+      await saveSettings({ ...data.settings, ...seats });
+      setSeatsDirty(false);
+      toast.success("Sièges enfant enregistrés");
+    } catch {
+      toast.error("Une erreur est survenue. Veuillez réessayer.");
+    } finally {
+      setSeatsSaving(false);
+    }
+  }
 
   async function loadOptions() {
     try {
@@ -213,6 +241,79 @@ export default function OptionsPage() {
       />
 
       <div className="flex-1 p-4 sm:p-6 space-y-4">
+
+        {/* Sièges enfant */}
+        <Card className="border-0 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Baby size={16} className="text-blue-600" />
+              Sièges enfant
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Définissez le nombre maximum et le prix par siège proposés dans le widget de réservation.
+              Le prix est calculé automatiquement dans le tarif total selon la quantité choisie par le client.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-3 p-4 rounded-xl border border-border">
+                <p className="text-sm font-medium">Réhausseur / Baby Seat</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Quantité max</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={seats.rehausseur_max}
+                      onChange={e => setSeat("rehausseur_max", Math.max(0, parseInt(e.target.value) || 0))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Prix / siège ({devise})</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={seats.rehausseur_prix}
+                      onChange={e => setSeat("rehausseur_prix", Math.max(0, parseFloat(e.target.value) || 0))}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-3 p-4 rounded-xl border border-border">
+                <p className="text-sm font-medium">Siège auto (bébé)</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Quantité max</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={seats.siege_auto_max}
+                      onChange={e => setSeat("siege_auto_max", Math.max(0, parseInt(e.target.value) || 0))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Prix / siège ({devise})</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={seats.siege_auto_prix}
+                      onChange={e => setSeat("siege_auto_prix", Math.max(0, parseFloat(e.target.value) || 0))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            {seatsDirty && (
+              <div className="flex justify-end">
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={saveSeats} disabled={seatsSaving}>
+                  {seatsSaving ? "Enregistrement…" : "Enregistrer"}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
