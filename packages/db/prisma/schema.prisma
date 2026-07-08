@@ -188,6 +188,7 @@ model Tenant {
   referral_code  ReferralCode?
   referrals_made Referral[] @relation("ReferrerTenant")
   referral_received Referral? @relation("ReferredTenant")
+  blocked_slots  BlockedSlot[]
 
   @@map("tenants")
 }
@@ -316,6 +317,7 @@ model Vehicle {
   deliveries DeliveryOrder[]
   forfaits  Forfait[]
   recurring_bookings RecurringBooking[]
+  blocked_slots BlockedSlot[]
 
   @@map("vehicles")
 }
@@ -626,6 +628,21 @@ model Forfait {
   vehicle Vehicle? @relation(fields: [vehicle_id], references: [id])
 
   @@map("forfaits")
+}
+
+model BlockedSlot {
+  id         String   @id @default(cuid())
+  tenant_id  String
+  vehicle_id String
+  date_debut DateTime
+  date_fin   DateTime
+  motif      String   @default("autre")
+  created_at DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicle_id], references: [id], onDelete: Cascade)
+
+  @@map("blocked_slots")
 }
 
 model Majoration {

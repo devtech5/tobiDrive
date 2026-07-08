@@ -102,23 +102,6 @@ const MONTH_NAMES_BY_LANG: Record<Lang, string[]> = {
 
 const LOCALE_BY_LANG: Record<Lang, string> = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 
-// ─── BlockedSlots (in-memory — no dedicated DB table yet) ─────────────────────
-
-const LOCAL_BLOCKS_KEY = "tobidrive_blocked_slots";
-
-function loadBlocks(): BlockedSlot[] {
-  if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(LOCAL_BLOCKS_KEY) ?? "[]"); } catch { return []; }
-}
-
-function saveBlocks(blocks: BlockedSlot[]) {
-  localStorage.setItem(LOCAL_BLOCKS_KEY, JSON.stringify(blocks));
-}
-
-function genId(): string {
-  return Math.random().toString(36).slice(2, 10);
-}
-
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function LocationCalendrierPage() {
@@ -148,15 +131,17 @@ export default function LocationCalendrierPage() {
   async function load() {
     setLoading(true);
     try {
-      const [vRes, rRes] = await Promise.all([
+      const [vRes, rRes, bRes] = await Promise.all([
         fetch("/api/vehicles"),
         fetch("/api/locations"),
+        fetch("/api/blocked-slots"),
       ]);
       if (vRes.ok) {
         const all = await vRes.json();
         setVehicles(all.filter((v: LocationVehicle) => v.module === "LOCATION" && v.actif));
       }
       if (rRes.ok) setRentals(await rRes.json());
+      if (bRes.ok) setBlocks(await bRes.json());
     } finally {
       setLoading(false);
     }
@@ -164,7 +149,6 @@ export default function LocationCalendrierPage() {
 
   useEffect(() => {
     load();
-    setBlocks(loadBlocks());
   }, []);
 
   // ── Week grid: 7 days starting from weekStart ──
@@ -235,26 +219,33 @@ export default function LocationCalendrierPage() {
       setBlockError(t("loc_cal_err_date_order")); return;
     }
     setBlockSaving(true);
-    await new Promise(r => setTimeout(r, 200)); // simulate async
-    const newBlock: BlockedSlot = {
-      id: genId(),
-      vehicle_id: blockForm.vehicle_id,
-      date_debut: new Date(blockForm.date_debut + "T00:00:00").toISOString(),
-      date_fin:   new Date(blockForm.date_fin   + "T23:59:59").toISOString(),
-      motif: blockForm.motif,
-    };
-    const updated = [...blocks, newBlock];
-    setBlocks(updated);
-    saveBlocks(updated);
-    setBlockSaving(false);
-    setBlockOpen(false);
-    toast.success(t("loc_cal_toast_blocked"));
+    try {
+      const r = await fetch("/api/blocked-slots", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicle_id: blockForm.vehicle_id,
+          date_debut: new Date(blockForm.date_debut + "T00:00:00").toISOString(),
+          date_fin:   new Date(blockForm.date_fin   + "T23:59:59").toISOString(),
+          motif: blockForm.motif,
+        }),
+      });
+      if (!r.ok) { setBlockError(t("loc_err_save")); return; }
+      const created: BlockedSlot = await r.json();
+      setBlocks(prev => [...prev, created]);
+      setBlockOpen(false);
+      toast.success(t("loc_cal_toast_blocked"));
+    } catch {
+      setBlockError(t("loc_err_network"));
+    } finally {
+      setBlockSaving(false);
+    }
   }
 
-  function removeBlock(blockId: string) {
-    const updated = blocks.filter(b => b.id !== blockId);
-    setBlocks(updated);
-    saveBlocks(updated);
+  async function removeBlock(blockId: string) {
+    const previous = blocks;
+    setBlocks(prev => prev.filter(b => b.id !== blockId));
+    const r = await fetch(`/api/blocked-slots/${blockId}`, { method: "DELETE" });
+    if (!r.ok) { setBlocks(previous); toast.error(t("loc_err_save")); return; }
     toast.success(t("loc_cal_toast_removed"));
   }
 

@@ -53,6 +53,19 @@ export async function POST(req: NextRequest) {
   });
   if (!vehicle) return NextResponse.json({ error: "Véhicule introuvable" }, { status: 404 });
 
+  // Refuser si le véhicule est bloqué (maintenance, congés...) sur une partie de la période demandée
+  const conflictingBlock = await prisma.blockedSlot.findFirst({
+    where: {
+      vehicle_id,
+      tenant_id: tenant!.id,
+      date_debut: { lte: new Date(return_datetime) },
+      date_fin:   { gte: new Date(pickup_datetime) },
+    },
+  });
+  if (conflictingBlock) {
+    return NextResponse.json({ error: "Véhicule indisponible sur cette période (créneau bloqué)" }, { status: 409 });
+  }
+
   const rental = await prisma.rentalOrder.create({
     data: {
       tenant_id: tenant!.id,
