@@ -47,9 +47,7 @@ interface Vehicle {
   type: string;
   passagers: number | null;
   bagages: number | null;
-  tarif_base: number;
   tarif_km: number | null;
-  tarif_minimum: number | null;
   photos: string[];
 }
 
@@ -213,7 +211,7 @@ function BookingForm({ tenant, devise, displayPrice }: { tenant: Tenant; devise:
                     <Car size={18} className="text-gray-500 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold">{v.nom}</p>
-                      <p className="text-xs text-gray-500">{v.passagers} {t("pro_pass_abbr")} • {t("pro_starting_from")} {displayPrice(v.tarif_base)}</p>
+                      <p className="text-xs text-gray-500">{v.passagers} {t("pro_pass_abbr")} • {displayPrice(v.tarif_km ?? 0)}{t("pro_per_km_suffix")}</p>
                     </div>
                     {form.vehicle_id === v.id && <CheckCircle2 size={16} className="text-blue-600 flex-shrink-0" />}
                   </button>
@@ -454,11 +452,8 @@ export function ProPageClient({ tenant }: { tenant: Tenant }) {
                         <span className="flex items-center gap-1"><Briefcase size={11} /> {v.bagages ?? "—"} {t("chf_bag_abbr")}</span>
                       </div>
                       <div className="pt-1 border-t border-gray-100">
-                        <p className="text-sm font-bold" style={{ color: btnColor }}>
-                          {t("pro_starting_from")} {displayPrice(v.tarif_base)}
-                        </p>
                         {v.tarif_km && v.tarif_km > 0 && (
-                          <p className="text-xs text-gray-400">+ {displayPrice(v.tarif_km)}/km</p>
+                          <p className="text-sm font-bold" style={{ color: btnColor }}>{displayPrice(v.tarif_km)}{t("pro_per_km_suffix")}</p>
                         )}
                       </div>
                     </div>

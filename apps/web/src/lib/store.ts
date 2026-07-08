@@ -12,9 +12,7 @@ export interface Vehicle {
   type: VehicleType;
   passagers: number;
   bagages: number;
-  tarif_base: number;
   tarif_km: number;
-  tarif_minimum: number;
   actif: boolean;
   courses: number;
 }

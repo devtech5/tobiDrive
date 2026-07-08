@@ -6,6 +6,17 @@ async function getOwnedVehicle(tenantId: string, id: string) {
   return prisma.vehicle.findFirst({ where: { id, tenant_id: tenantId } });
 }
 
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { tenant, error } = await requireTenant();
+  if (error) return error;
+
+  const { id } = await params;
+  const vehicle = await getOwnedVehicle(tenant!.id, id);
+  if (!vehicle) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+
+  return NextResponse.json(vehicle);
+}
+
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { tenant, error } = await requireTenant();
   if (error) return error;
@@ -23,10 +34,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.passagers    !== undefined) data.passagers    = Number(body.passagers);
   if (body.bagages      !== undefined) data.bagages      = Number(body.bagages);
   if (body.quantite     !== undefined) data.quantite     = Number(body.quantite);
-  if (body.tarif_base   !== undefined) data.tarif_base   = Number(body.tarif_base);
   if (body.tarif_km     !== undefined) data.tarif_km     = Number(body.tarif_km);
   if (body.tarif_minute !== undefined) data.tarif_minute = Number(body.tarif_minute);
-  if (body.tarif_minimum !== undefined) data.tarif_minimum = Number(body.tarif_minimum);
   if (body.prix_jour    !== undefined) data.prix_jour    = body.prix_jour !== null ? Number(body.prix_jour) : null;
   if (body.prix_semaine !== undefined) data.prix_semaine = body.prix_semaine !== null ? Number(body.prix_semaine) : null;
   if (body.caution      !== undefined) data.caution      = body.caution !== null ? Number(body.caution) : null;

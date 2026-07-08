@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
   if (error) return error;
 
   const body = await req.json();
-  const { nom, type, module, passagers, bagages, quantite, tarif_base, tarif_km,
-    tarif_minute, tarif_passager, tarif_minimum, prix_jour, prix_semaine, prix_mois,
+  const { nom, type, module, passagers, bagages, quantite, tarif_km,
+    tarif_minute, tarif_passager, prix_jour, prix_semaine, prix_mois,
     caution, km_inclus, supplement_km, photos } = body;
 
   if (!nom || !type || !module) {
@@ -34,11 +34,9 @@ export async function POST(req: NextRequest) {
       passagers:     passagers     ?? null,
       bagages:       bagages       ?? null,
       quantite:      quantite      ?? 1,
-      tarif_base:    tarif_base    ?? 0,
       tarif_km:      tarif_km      ?? null,
       tarif_minute:  tarif_minute  ?? null,
       tarif_passager: tarif_passager ?? null,
-      tarif_minimum: tarif_minimum ?? null,
       prix_jour:     prix_jour     ?? null,
       prix_semaine:  prix_semaine  ?? null,
       prix_mois:     prix_mois     ?? null,

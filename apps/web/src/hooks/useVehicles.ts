@@ -6,9 +6,7 @@ export type VehicleOption = {
   nom: string;
   type: string;
   actif: boolean;
-  tarif_base: number;
   tarif_km: number | null;
-  tarif_minimum: number | null;
   passagers: number | null;
 };
 

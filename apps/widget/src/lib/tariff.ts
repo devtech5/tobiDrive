@@ -76,15 +76,8 @@ export function calculateTariff(input: TariffInput): number {
   const forfait = findMatchingForfait(forfaits, vehicle.id, depart, arrivee)
   if (forfait) return Math.round(forfait.prix)
 
-  let tarif = vehicle.tarif_base
-
-  if (vehicle.tarif_km) {
-    tarif += distance_km * vehicle.tarif_km
-  }
-
-  if (vehicle.tarif_minimum && tarif < vehicle.tarif_minimum) {
-    tarif = vehicle.tarif_minimum
-  }
+  // Tarif au kilométrage uniquement — plus de tarif de base ni de tarif minimum.
+  let tarif = distance_km * vehicle.tarif_km
 
   const optionsCost = options_ids.reduce((acc, id) => {
     const opt = options_extras.find((o) => o.id === id)

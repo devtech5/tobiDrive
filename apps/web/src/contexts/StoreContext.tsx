@@ -39,9 +39,7 @@ function adaptVehicle(v: any): Vehicle {
     type:          v.type,
     passagers:     v.passagers ?? 0,
     bagages:       v.bagages   ?? 0,
-    tarif_base:    v.tarif_base    ?? 0,
     tarif_km:      v.tarif_km      ?? 0,
-    tarif_minimum: v.tarif_minimum ?? 0,
     actif:         v.actif ?? true,
     courses:       v._count?.bookings ?? 0,
   };
@@ -337,7 +335,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const created = await api<unknown>("/api/vehicles", { method: "POST", body: JSON.stringify({
       nom: v.nom, type: v.type, module: "VTC",
       passagers: v.passagers, bagages: v.bagages,
-      tarif_base: v.tarif_base, tarif_km: v.tarif_km, tarif_minimum: v.tarif_minimum,
+      tarif_km: v.tarif_km,
       actif: v.actif,
     }) });
     setData(d => ({ ...d, vehicles: [...d.vehicles, adaptVehicle(created)] }));
@@ -350,9 +348,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...(updates.type         !== undefined && { type: updates.type }),
       ...(updates.passagers    !== undefined && { passagers: updates.passagers }),
       ...(updates.bagages      !== undefined && { bagages: updates.bagages }),
-      ...(updates.tarif_base   !== undefined && { tarif_base: updates.tarif_base }),
       ...(updates.tarif_km     !== undefined && { tarif_km: updates.tarif_km }),
-      ...(updates.tarif_minimum!== undefined && { tarif_minimum: updates.tarif_minimum }),
       ...(updates.actif        !== undefined && { actif: updates.actif }),
     }) });
   }

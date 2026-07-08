@@ -58,8 +58,7 @@ function mockDistance(from: string, to: string): number {
 }
 
 function calcPrice(vehicle: Vehicle, distanceKm: number): number {
-  const raw = vehicle.tarif_base + distanceKm * vehicle.tarif_km;
-  return Math.max(raw, vehicle.tarif_minimum);
+  return distanceKm * vehicle.tarif_km;
 }
 
 function printBooking(b: Booking, t: (key: TKey) => string, statusLabel: string, locale: string) {
@@ -727,7 +726,7 @@ export default function ReservationsPage() {
                       <SelectItem value="none">{t("res_none_option")}</SelectItem>
                       {vehicles.filter(v => v.actif).map(v => (
                         <SelectItem key={v.id} value={v.id}>
-                          {v.nom} — {v.tarif_base.toLocaleString()} + {(v.tarif_km ?? 0).toLocaleString()} {devise}/km
+                          {v.nom} — {(v.tarif_km ?? 0).toLocaleString()} {devise}/km
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -765,7 +764,7 @@ export default function ReservationsPage() {
                   <Input type="number" min={0} placeholder={t("res_amount_auto_placeholder")} value={form.montant} onChange={e => set("montant", e.target.value)} />
                   {form.vehicule_id && (
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      {(() => { const v = vehicles.find(x => x.id === form.vehicule_id); return v ? `${t("res_base_prefix")} ${v.tarif_base.toLocaleString()} + ${(v.tarif_km ?? 0).toLocaleString()} ${devise}/km · ${t("res_min_prefix")} ${(v.tarif_minimum ?? 0).toLocaleString()}` : ""; })()}
+                      {(() => { const v = vehicles.find(x => x.id === form.vehicule_id); return v ? `${(v.tarif_km ?? 0).toLocaleString()} ${devise}/km` : ""; })()}
                     </p>
                   )}
                 </div>

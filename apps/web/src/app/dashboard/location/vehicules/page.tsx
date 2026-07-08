@@ -160,7 +160,6 @@ export default function LocationVehiculesPage() {
       km_inclus:    parseInt(form.km_inclus)    || null,
       supplement_km: parseFloat(form.supplement_km) || null,
       actif:        form.actif,
-      tarif_base:   0,
     };
 
     try {
