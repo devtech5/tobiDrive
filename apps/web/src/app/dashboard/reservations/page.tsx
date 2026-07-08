@@ -48,8 +48,12 @@ function mockDistance(from: string, to: string): number {
   return Math.max(3, Math.abs(h % 38) + 5);
 }
 
-function calcPrice(vehicle: Vehicle, distanceKm: number): number {
-  return distanceKm * vehicle.tarif_km;
+function calcPrice(
+  vehicle: Vehicle, distanceKm: number,
+  rehausseurQty: number, rehausseurPrix: number,
+  siegeAutoQty: number, siegeAutoPrix: number,
+): number {
+  return distanceKm * vehicle.tarif_km + rehausseurQty * rehausseurPrix + siegeAutoQty * siegeAutoPrix;
 }
 
 function printBooking(b: Booking, t: (key: TKey) => string, statusLabel: string, locale: string) {
@@ -250,18 +254,26 @@ export default function ReservationsPage() {
     }
   }
 
-  // Auto-compute distance + price when addresses or vehicle change
+  // Auto-compute distance + price when addresses, vehicle, or sièges enfant change
   useEffect(() => {
     if (!form.depart.trim() || !form.arrivee.trim()) return;
     const dist = mockDistance(form.depart, form.arrivee);
     const vehicle = vehicles.find(v => v.id === form.vehicule_id);
+    const rehausseurQty = parseInt(form.rehausseur) || 0;
+    const siegeAutoQty = parseInt(form.siege_auto_qty) || 0;
     setForm(prev => {
       const next = { ...prev, distance_km: String(dist) };
-      if (vehicle) next.montant = String(Math.round(calcPrice(vehicle as Vehicle, dist)));
+      if (vehicle) {
+        next.montant = String(Math.round(calcPrice(
+          vehicle as Vehicle, dist,
+          rehausseurQty, data.settings.rehausseur_prix,
+          siegeAutoQty, data.settings.siege_auto_prix,
+        )));
+      }
       return next;
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.depart, form.arrivee, form.vehicule_id]);
+  }, [form.depart, form.arrivee, form.vehicule_id, form.rehausseur, form.siege_auto_qty]);
 
   // ── Filtering ──
 
