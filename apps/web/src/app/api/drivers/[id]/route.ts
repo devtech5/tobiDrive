@@ -23,6 +23,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.telephone      !== undefined) data.telephone      = String(body.telephone).trim();
   if (body.email          !== undefined) data.email          = body.email !== null ? String(body.email).trim() : null;
   if (body.numero_licence !== undefined) data.numero_licence = body.numero_licence !== null ? String(body.numero_licence).trim() : null;
+  if (body.adresse        !== undefined) data.adresse        = body.adresse !== null ? String(body.adresse).trim() : null;
   if (body.zone           !== undefined) data.zone           = body.zone !== null ? String(body.zone).trim() : null;
   if (body.vehicle_types  !== undefined) data.vehicle_types  = body.vehicle_types;
   if (body.type           !== undefined) data.type           = body.type;

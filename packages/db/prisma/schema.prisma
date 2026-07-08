@@ -331,6 +331,7 @@ model Driver {
   email           String?
   photo           String?
   numero_licence  String?
+  adresse         String?
   type            DriverType   @default(CHAUFFEUR)
   statut          DriverStatus @default(DISPONIBLE)
   note_moyenne    Float?

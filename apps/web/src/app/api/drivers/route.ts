@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (error) return error;
 
   const body = await req.json();
-  const { prenom, nom, telephone, email, photo, numero_licence, type, zone, vehicle_types } = body;
+  const { prenom, nom, telephone, email, photo, numero_licence, adresse, type, statut, zone, vehicle_types } = body;
 
   if (!prenom || !nom || !telephone) {
     return NextResponse.json({ error: "Champs requis manquants" }, { status: 400 });
@@ -40,10 +40,11 @@ export async function POST(req: NextRequest) {
       email:          email          ?? null,
       photo:          photo          ?? null,
       numero_licence: numero_licence ?? null,
+      adresse:        adresse        ?? null,
       type:           type           ?? "CHAUFFEUR",
       zone:           zone           ?? null,
       vehicle_types:  vehicle_types  ?? [],
-      statut:         "DISPONIBLE",
+      statut:         statut         ?? "DISPONIBLE",
     },
   });
 

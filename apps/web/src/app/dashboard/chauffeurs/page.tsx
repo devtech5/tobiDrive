@@ -24,6 +24,7 @@ type Driver = {
   telephone: string;
   email: string | null;
   numero_licence: string | null;
+  adresse: string | null;
   type: DriverType;
   statut: DriverStatus;
   zone: string | null;
@@ -37,6 +38,7 @@ type FormData = {
   telephone: string;
   email: string;
   numero_licence: string;
+  adresse: string;
   type: DriverType;
   statut: DriverStatus;
   zone: string;
@@ -44,7 +46,7 @@ type FormData = {
 
 const EMPTY_FORM: FormData = {
   prenom: "", nom: "", telephone: "", email: "",
-  numero_licence: "", type: "CHAUFFEUR", statut: "DISPONIBLE", zone: "",
+  numero_licence: "", adresse: "", type: "CHAUFFEUR", statut: "DISPONIBLE", zone: "",
 };
 
 const STATUS_CONFIG: Record<DriverStatus, { label: string; class: string }> = {
@@ -108,6 +110,7 @@ export default function ChauffeursPage() {
     setForm({
       prenom: d.prenom, nom: d.nom, telephone: d.telephone,
       email: d.email ?? "", numero_licence: d.numero_licence ?? "",
+      adresse: d.adresse ?? "",
       type: d.type, statut: d.statut, zone: d.zone ?? "",
     });
     setError(""); setOpen(true);
@@ -126,6 +129,7 @@ export default function ChauffeursPage() {
       telephone: form.telephone.trim(),
       email: form.email.trim() || null,
       numero_licence: form.numero_licence.trim() || null,
+      adresse: form.adresse.trim() || null,
       type: form.type, statut: form.statut,
       zone: form.zone.trim() || null,
     };
@@ -279,6 +283,13 @@ export default function ChauffeursPage() {
             <div className="space-y-1.5">
               <Label>N° de permis de conduire</Label>
               <Input placeholder="AB123456" value={form.numero_licence} onChange={e => set("numero_licence", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Lieu d'habitation</Label>
+              <div className="relative">
+                <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input className="pl-8" placeholder="ex. Yopougon, Abidjan" value={form.adresse} onChange={e => set("adresse", e.target.value)} />
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label>Zone d'intervention</Label>
