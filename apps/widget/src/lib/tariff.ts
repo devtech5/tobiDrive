@@ -72,9 +72,10 @@ export function calculateTariff(input: TariffInput): number {
     depart, arrivee, frais_approche, forfaits,
   } = input
 
-  // Un forfait correspondant fige le prix du trajet — plus de calcul au kilométrage, options ou frais d'approche.
+  // Un forfait correspondant fige le prix du trajet — plus de calcul au kilométrage, options ou frais d'approche —
+  // mais le réhausseur/siège auto restent des suppléments physiques réels et s'ajoutent quand même au prix fixe.
   const forfait = findMatchingForfait(forfaits, vehicle.id, depart, arrivee)
-  if (forfait) return Math.round(forfait.prix)
+  if (forfait) return Math.round(forfait.prix + rehausseur_qty * rehausseur_prix + siege_auto_qty * siege_auto_prix)
 
   // Tarif au kilométrage uniquement — plus de tarif de base ni de tarif minimum.
   let tarif = distance_km * vehicle.tarif_km
