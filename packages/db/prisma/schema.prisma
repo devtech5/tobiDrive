@@ -194,6 +194,7 @@ model Tenant {
 }
 
 enum PaymentGatewayType {
+  STRIPE
   PAYSTACK
   AFRIBAPAY
   PAYTECH

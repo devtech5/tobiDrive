@@ -21,7 +21,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { GATEWAY_META, type GatewayType } from "@/lib/payment-gateways";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import {
-  Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2, AlertTriangle,
+  Save, Upload, X, Building2, Moon, Layers, CreditCard, ExternalLink, Loader2,
   Palette, Wallet, Mail, Car, KeyRound, Package, CheckCircle2, ChevronDown, ShieldAlert, Plug,
   User, Phone, Camera, AlertCircle, ChevronRight, Trash2, Lock, LogOut, Eye, EyeOff,
   Copy, Check, Link2, Ruler, MapPinned,
@@ -88,13 +88,6 @@ function getModuleInfo(t: (key: TKey) => string) {
   ] as const;
 }
 
-interface StripeConnectStatus {
-  connected: boolean;
-  charges_enabled?: boolean;
-  payouts_enabled?: boolean;
-  details_submitted?: boolean;
-}
-
 function ParametresPageInner() {
   const { t } = useLang();
   const TABS = getTabs(t);
@@ -109,9 +102,6 @@ function ParametresPageInner() {
   const [dirty, setDirty] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
-
-  const [connectStatus, setConnectStatus] = useState<StripeConnectStatus | null>(null);
-  const [connectActionLoading, setConnectActionLoading] = useState(false);
 
   // ── Lien de réservation (raccourci) ──
   const [origin, setOrigin] = useState("");
@@ -288,32 +278,6 @@ function ParametresPageInner() {
     }
   }
 
-  const fetchConnectStatus = useCallback(async () => {
-    try {
-      const res = await fetch("/api/stripe/connect/status");
-      if (!res.ok) return;
-      setConnectStatus(await res.json());
-    } catch {
-      // silent
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchConnectStatus();
-  }, [fetchConnectStatus]);
-
-  useEffect(() => {
-    const flag = searchParams.get("stripe_connect");
-    if (!flag) return;
-    if (flag === "return") {
-      toast.success(t("par_stripe_config_updated"));
-    } else if (flag === "refresh") {
-      toast.info(t("par_stripe_link_expired"));
-    }
-    fetchConnectStatus();
-    router.replace("/dashboard/parametres?tab=paiements");
-  }, [searchParams, fetchConnectStatus, router]);
-
   const fetchGateways = useCallback(async () => {
     try {
       const res = await fetch("/api/payment-gateways");
@@ -389,33 +353,6 @@ function ParametresPageInner() {
       toast.error(t("par_gateway_save_error"));
     } finally {
       setGatewaySaving(null);
-    }
-  }
-
-  async function handleConnectStripe() {
-    setConnectActionLoading(true);
-    try {
-      const res = await fetch("/api/stripe/connect", { method: "POST" });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? t("par_stripe_generic_error"));
-      window.location.href = json.url;
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : t("par_stripe_connect_error"));
-      setConnectActionLoading(false);
-    }
-  }
-
-  async function handleOpenStripeDashboard() {
-    setConnectActionLoading(true);
-    try {
-      const res = await fetch("/api/stripe/connect/login-link", { method: "POST" });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? t("par_stripe_generic_error"));
-      window.open(json.url, "_blank", "noopener,noreferrer");
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : t("par_generic_error"));
-    } finally {
-      setConnectActionLoading(false);
     }
   }
 
@@ -1039,7 +976,7 @@ function ParametresPageInner() {
                     <div>
                       <p className="text-xs text-muted-foreground">{t("par_active_gateways")}</p>
                       <p className="text-xl font-bold text-emerald-600">
-                        {gateways.filter(g => g.actif).length + (connectStatus?.charges_enabled ? 1 : 0)}
+                        {gateways.filter(g => g.actif).length}
                       </p>
                     </div>
                   </CardContent>
@@ -1051,7 +988,7 @@ function ParametresPageInner() {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">{t("par_available_gateways")}</p>
-                      <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length + 1}</p>
+                      <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -1065,7 +1002,7 @@ function ParametresPageInner() {
                       <p className="text-sm font-bold text-violet-600">
                         {[
                           form.paiement_chauffeur && t("par_method_driver"),
-                          (connectStatus?.charges_enabled || gateways.some(g => g.actif)) && t("par_method_online"),
+                          gateways.some(g => g.actif) && t("par_method_online"),
                         ].filter(Boolean).join(", ") || t("par_method_none")}
                       </p>
                     </div>
@@ -1100,63 +1037,7 @@ function ParametresPageInner() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-                    {/* ── Stripe (flow Connect réel) ── */}
-                    <div className="rounded-xl border border-border overflow-hidden">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="w-full flex items-center gap-3 p-4 text-left cursor-pointer"
-                        onClick={() => setExpandedGateway(p => p === "STRIPE" ? null : "STRIPE")}
-                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setExpandedGateway(p => p === "STRIPE" ? null : "STRIPE"); }}
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">ST</div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-foreground">Stripe</p>
-                          <p className="text-xs text-muted-foreground truncate">{t("par_stripe_desc")}</p>
-                        </div>
-                        <Switch checked={!!connectStatus?.charges_enabled} onCheckedChange={() => {}} disabled className="flex-shrink-0" />
-                        <ChevronDown size={16} className={cn("text-muted-foreground flex-shrink-0 transition-transform", expandedGateway === "STRIPE" && "rotate-180")} />
-                      </div>
-                      {expandedGateway === "STRIPE" && (
-                        <div className="p-4 pt-0 space-y-3 border-t border-border">
-                          {!connectStatus ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground pt-3">
-                              <Loader2 size={14} className="animate-spin" /> {t("par_checking_status")}
-                            </div>
-                          ) : !connectStatus.connected ? (
-                            <Button onClick={handleConnectStripe} disabled={connectActionLoading} className="mt-3">
-                              {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
-                              {t("par_connect_stripe_btn")}
-                            </Button>
-                          ) : connectStatus.charges_enabled ? (
-                            <div className="flex items-center justify-between flex-wrap gap-3 pt-3">
-                              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-100 gap-1.5">
-                                <CheckCircle2 size={12} /> {t("par_stripe_connected_active")}
-                              </Badge>
-                              <Button variant="outline" size="sm" onClick={handleOpenStripeDashboard} disabled={connectActionLoading}>
-                                {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <ExternalLink size={14} className="mr-2" />}
-                                {t("par_open_stripe_dashboard_btn")}
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="space-y-3 pt-3">
-                              <Badge className="bg-amber-50 text-amber-700 border border-amber-100 gap-1.5">
-                                <AlertTriangle size={12} /> {t("par_config_incomplete")}
-                              </Badge>
-                              <p className="text-xs text-muted-foreground">
-                                {t("par_stripe_needs_info")}
-                              </p>
-                              <Button onClick={handleConnectStripe} disabled={connectActionLoading}>
-                                {connectActionLoading ? <Loader2 size={14} className="mr-2 animate-spin" /> : <CreditCard size={14} className="mr-2" />}
-                                {t("par_finish_config_btn")}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* ── Paystack / Afribapay / PayTech (identifiants propres à chaque passerelle) ── */}
+                    {/* ── Stripe / Paystack / Afribapay / PayTech — chaque tenant connecte ses propres identifiants, indépendamment de la plateforme ── */}
                     {GATEWAY_META.map(({ type, label, initials, color, description, defaultTitre, fields }) => {
                       const status = gateways.find(g => g.type === type);
                       const f = gatewayForm(type);

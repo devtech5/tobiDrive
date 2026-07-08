@@ -1,4 +1,4 @@
-export type GatewayType = "PAYSTACK" | "AFRIBAPAY" | "PAYTECH";
+export type GatewayType = "STRIPE" | "PAYSTACK" | "AFRIBAPAY" | "PAYTECH";
 
 export interface GatewayFieldDef {
   key: string;
@@ -19,6 +19,18 @@ export interface GatewayMeta {
 
 // Chaque passerelle a ses propres identifiants — pas de format clé publique/secrète uniforme.
 export const GATEWAY_META: GatewayMeta[] = [
+  {
+    type: "STRIPE",
+    label: "Stripe",
+    initials: "ST",
+    color: "bg-indigo-600",
+    description: "Paiement par carte bancaire — connectez votre propre compte Stripe, indépendant de la plateforme.",
+    defaultTitre: "Stripe",
+    fields: [
+      { key: "public_key", label: "Clé publique",  type: "text",     placeholder: "pk_live_..." },
+      { key: "secret_key", label: "Clé secrète",    type: "password", placeholder: "sk_live_..." },
+    ],
+  },
   {
     type: "PAYSTACK",
     label: "Paystack",
