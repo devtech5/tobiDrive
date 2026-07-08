@@ -9,7 +9,8 @@ import { useGoogleMaps } from "@/hooks/useGoogleMaps";
 import { PlacesInput } from "@/components/ui/PlacesInput";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CheckCircle, XCircle, AlertCircle, Clock, Download, Play,
   User, MapPin, Car, Phone, Plus, Pencil, Trash2, Printer,
-  CalendarDays, Navigation, Share2, Loader2,
+  CalendarDays, Navigation, Share2, Loader2, FileText,
 } from "lucide-react";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -639,6 +640,13 @@ export default function ReservationsPage() {
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printBooking(activeBooking, t, label, locale)}>
                       <Printer size={13} /> {t("res_print_btn")}
                     </Button>
+                    <a
+                      href={`/dashboard/reservations/${activeBooking.id}/facture`}
+                      target="_blank" rel="noopener noreferrer"
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+                    >
+                      <FileText size={13} /> {t("res_view_invoice_btn")}
+                    </a>
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openEdit(activeBooking)}>
                       <Pencil size={13} /> {t("btn_edit")}
                     </Button>

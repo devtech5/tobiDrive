@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { useLang, type Lang, type TKey } from "@/contexts/LanguageContext";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import {
   CheckCircle2, Zap, Building2, Star, ArrowRight,
   Receipt, Package, Palette, Lock, Headphones,
@@ -472,9 +473,12 @@ function AbonnementPageInner() {
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     <span className="text-xs font-bold text-violet-700 whitespace-nowrap">{price}</span>
-                    <Button size="sm" variant="outline" className="text-xs h-6 px-2 gap-1">
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Activation add-on ${label}`)}`}
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs h-6 px-2 gap-1")}
+                    >
                       {t("abo_add_btn")} <ExternalLink size={10} />
-                    </Button>
+                    </a>
                   </div>
                 </CardContent>
               </Card>
@@ -616,9 +620,12 @@ function AbonnementPageInner() {
               <p className="text-sm font-semibold">{t("abo_support_title")}</p>
               <p className="text-xs text-muted-foreground">{t("abo_support_desc")}</p>
             </div>
-            <Button size="sm" variant="outline" className="gap-1.5 flex-shrink-0 bg-white">
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Support — demande d'assistance")}`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 flex-shrink-0 bg-white")}
+            >
               <Lock size={12} /> {t("abo_contact_support")}
-            </Button>
+            </a>
           </CardContent>
         </Card>
 
