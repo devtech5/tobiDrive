@@ -103,7 +103,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const booking = await getOwnedBooking(tenant!.id, id);
   if (!booking) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-  await prisma.booking.update({ where: { id }, data: { statut: "CANCELLED" } });
+  await prisma.booking.delete({ where: { id } });
 
   return NextResponse.json({ ok: true });
 }

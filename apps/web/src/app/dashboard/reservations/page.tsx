@@ -927,8 +927,17 @@ export default function ReservationsPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => {
-              if (deleteTarget) { deleteBooking(deleteTarget.id); toast.success(t("res_toast_deleted")); setDeleteTarget(null); setDetailId(null); }
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={async () => {
+              if (!deleteTarget) return;
+              try {
+                await deleteBooking(deleteTarget.id);
+                toast.success(t("res_toast_deleted"));
+              } catch {
+                toast.error(t("loc_err_save"));
+              } finally {
+                setDeleteTarget(null);
+                setDetailId(null);
+              }
             }}>
               {t("btn_delete")}
             </AlertDialogAction>
