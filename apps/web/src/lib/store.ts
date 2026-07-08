@@ -1,3 +1,14 @@
+// Convertit une date affichée "dd/mm/yyyy hh:mm" (format du formulaire réservations) en Date réelle.
+export function parseBookingDate(dateStr: string): Date | null {
+  if (!dateStr) return null;
+  const [datePart, timePart] = dateStr.split(" ");
+  const parts = datePart.split("/");
+  if (parts.length !== 3) return null;
+  const [dd, mm, yyyy] = parts;
+  const [hh, min] = (timePart || "00:00").split(":");
+  return new Date(+yyyy, +mm - 1, +dd, +hh, +min);
+}
+
 export type VehicleType = "BERLINE" | "VAN" | "LIMOUSINE" | "MOTO" | "TRICYCLE" | "CAMIONNETTE";
 export type DriverType = "CHAUFFEUR" | "LIVREUR";
 export type DriverStatus = "DISPONIBLE" | "EN_COURSE" | "INDISPONIBLE" | "SUSPENDU";
@@ -38,6 +49,10 @@ export interface Booking {
   trajet: string;
   depart: string;
   arrivee: string;
+  depart_lat?: number;
+  depart_lng?: number;
+  arrivee_lat?: number;
+  arrivee_lng?: number;
   date: string;
   created_at: string;
   vehicule_id: string;

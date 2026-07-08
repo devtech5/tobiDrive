@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { useLang, type TKey } from "@/contexts/LanguageContext";
-import { Booking, BookingStatus, BOOKING_STATUS_CONFIG, Vehicle } from "@/lib/store";
+import { Booking, BookingStatus, BOOKING_STATUS_CONFIG, Vehicle, parseBookingDate } from "@/lib/store";
 import { useVehicles } from "@/hooks/useVehicles";
 import { useGoogleMaps } from "@/hooks/useGoogleMaps";
 import { PlacesInput } from "@/components/ui/PlacesInput";
@@ -24,16 +24,6 @@ import {
 } from "lucide-react";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function parseBookingDate(dateStr: string): Date | null {
-  if (!dateStr) return null;
-  const [datePart, timePart] = dateStr.split(" ");
-  const parts = datePart.split("/");
-  if (parts.length !== 3) return null;
-  const [dd, mm, yyyy] = parts;
-  const [hh, min] = (timePart || "00:00").split(":");
-  return new Date(+yyyy, +mm - 1, +dd, +hh, +min);
-}
 
 function htmlDateToDisplay(html: string): string {
   if (!html) return "";
@@ -164,6 +154,8 @@ const STATUS_LABEL_KEY: Record<BookingStatus, TKey> = {
 type FormData = {
   client_prenom: string; client_nom: string; client_telephone: string;
   depart: string; arrivee: string; date: string;
+  depart_lat: number | null; depart_lng: number | null;
+  arrivee_lat: number | null; arrivee_lng: number | null;
   vehicule_id: string; driver_id: string;
   passagers: string; bagages: string; rehausseur: string; siege_auto_qty: string;
   distance_km: string; montant: string; devise: string;
@@ -173,6 +165,7 @@ type FormData = {
 const EMPTY_FORM: FormData = {
   client_prenom: "", client_nom: "", client_telephone: "",
   depart: "", arrivee: "", date: "",
+  depart_lat: null, depart_lng: null, arrivee_lat: null, arrivee_lng: null,
   vehicule_id: "", driver_id: "",
   passagers: "1", bagages: "0", rehausseur: "0", siege_auto_qty: "0",
   distance_km: "", montant: "", devise: "",
@@ -183,6 +176,8 @@ function bookingToForm(b: Booking): FormData {
   return {
     client_prenom: b.client_prenom, client_nom: b.client_nom, client_telephone: b.client_telephone,
     depart: b.depart, arrivee: b.arrivee, date: b.date,
+    depart_lat: b.depart_lat ?? null, depart_lng: b.depart_lng ?? null,
+    arrivee_lat: b.arrivee_lat ?? null, arrivee_lng: b.arrivee_lng ?? null,
     vehicule_id: b.vehicule_id, driver_id: b.driver_id,
     passagers: String(b.passagers), bagages: String(b.bagages),
     rehausseur: String(b.rehausseur), siege_auto_qty: String(b.siege_auto_qty),
@@ -220,6 +215,7 @@ export default function ReservationsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
+  const [formSaving, setFormSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null);
 
   // Sous-traitance
@@ -302,7 +298,7 @@ export default function ReservationsPage() {
     setDetailId(null); setEditingId(b.id); setForm(bookingToForm(b)); setFormError(""); setFormOpen(true);
   }
 
-  function submitForm() {
+  async function submitForm() {
     if (!form.client_prenom.trim() || !form.client_nom.trim() || !form.client_telephone.trim()) {
       setFormError(t("res_err_client_required")); return;
     }
@@ -320,6 +316,10 @@ export default function ReservationsPage() {
       client_telephone: form.client_telephone.trim(),
       depart: form.depart.trim(),
       arrivee: form.arrivee.trim(),
+      depart_lat: form.depart_lat ?? undefined,
+      depart_lng: form.depart_lng ?? undefined,
+      arrivee_lat: form.arrivee_lat ?? undefined,
+      arrivee_lng: form.arrivee_lng ?? undefined,
       trajet: `${form.depart.trim()} → ${form.arrivee.trim()}`,
       date: form.date || new Date().toLocaleDateString("fr-FR") + " " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
       created_at: "",
@@ -338,14 +338,21 @@ export default function ReservationsPage() {
       notes: form.notes.trim(),
     };
 
-    if (editingId) {
-      updateBooking(editingId, payload);
-      toast.success(t("res_toast_updated"));
-    } else {
-      addBooking(payload);
-      toast.success(t("res_toast_created"));
+    setFormSaving(true);
+    try {
+      if (editingId) {
+        await updateBooking(editingId, payload);
+        toast.success(t("res_toast_updated"));
+      } else {
+        await addBooking(payload);
+        toast.success(t("res_toast_created"));
+      }
+      setFormOpen(false);
+    } catch {
+      setFormError(t("loc_err_save"));
+    } finally {
+      setFormSaving(false);
     }
-    setFormOpen(false);
   }
 
   function handleStatusChange(id: string, statut: BookingStatus) {
@@ -676,11 +683,19 @@ export default function ReservationsPage() {
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">{t("liv_cmd_section_route")}</p>
               <div className="space-y-1.5">
                 <Label>{t("lbl_departure")} *</Label>
-                <PlacesInput value={form.depart} onChange={v => set("depart", v)} placeholder="ex. Aéroport FHB, Abidjan" icon="navigation" isLoaded={isLoaded} />
+                <PlacesInput
+                  value={form.depart}
+                  onChange={(v, coords) => setForm(prev => ({ ...prev, depart: v, depart_lat: coords?.lat ?? prev.depart_lat, depart_lng: coords?.lng ?? prev.depart_lng }))}
+                  placeholder="ex. Aéroport FHB, Abidjan" icon="navigation" isLoaded={isLoaded}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t("lbl_arrival")} *</Label>
-                <PlacesInput value={form.arrivee} onChange={v => set("arrivee", v)} placeholder="ex. Hotel Ivoire, Cocody" icon="pin" isLoaded={isLoaded} />
+                <PlacesInput
+                  value={form.arrivee}
+                  onChange={(v, coords) => setForm(prev => ({ ...prev, arrivee: v, arrivee_lat: coords?.lat ?? prev.arrivee_lat, arrivee_lng: coords?.lng ?? prev.arrivee_lng }))}
+                  placeholder="ex. Hotel Ivoire, Cocody" icon="pin" isLoaded={isLoaded}
+                />
               </div>
 
               {form.depart.trim() && form.arrivee.trim() && (
@@ -838,8 +853,9 @@ export default function ReservationsPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setFormOpen(false)}>{t("btn_cancel")}</Button>
-            <Button className="bg-brand hover:bg-brand/90" onClick={submitForm}>
+            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={formSaving}>{t("btn_cancel")}</Button>
+            <Button className="bg-brand hover:bg-brand/90 gap-2" onClick={submitForm} disabled={formSaving}>
+              {formSaving && <Loader2 size={13} className="animate-spin" />}
               {editingId ? t("res_save_changes_btn") : t("res_create_btn")}
             </Button>
           </DialogFooter>

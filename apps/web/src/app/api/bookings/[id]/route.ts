@@ -44,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = await req.json();
 
-  // Whitelist — only mutable operational fields; block tenant_id / financial rewrites
+  // Whitelist — mutable operational + editable trip/client fields; block tenant_id rewrite
   const data: Record<string, unknown> = {};
   if (body.statut    !== undefined) data.statut    = body.statut;
   if (body.driver_id !== undefined) {
@@ -54,7 +54,28 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     data.driver_id = body.driver_id;
   }
-  if (body.notes     !== undefined) data.client_notes = String(body.notes ?? "").trim();
+  if (body.vehicle_id !== undefined) {
+    const vehicle = await prisma.vehicle.findFirst({ where: { id: body.vehicle_id, tenant_id: tenant!.id } });
+    if (!vehicle) return NextResponse.json({ error: "Véhicule introuvable" }, { status: 404 });
+    data.vehicle_id = body.vehicle_id;
+  }
+  if (body.notes            !== undefined) data.client_notes    = String(body.notes ?? "").trim();
+  if (body.client_prenom    !== undefined) data.client_prenom    = String(body.client_prenom).trim();
+  if (body.client_nom       !== undefined) data.client_nom       = String(body.client_nom).trim();
+  if (body.client_telephone !== undefined) data.client_telephone = String(body.client_telephone).trim();
+  if (body.depart_adresse   !== undefined) data.depart_adresse   = String(body.depart_adresse).trim();
+  if (body.arrivee_adresse  !== undefined) data.arrivee_adresse  = String(body.arrivee_adresse).trim();
+  if (body.depart_lat       !== undefined) data.depart_lat       = Number(body.depart_lat);
+  if (body.depart_lng       !== undefined) data.depart_lng       = Number(body.depart_lng);
+  if (body.arrivee_lat      !== undefined) data.arrivee_lat      = Number(body.arrivee_lat);
+  if (body.arrivee_lng      !== undefined) data.arrivee_lng      = Number(body.arrivee_lng);
+  if (body.passagers        !== undefined) data.passagers        = Number(body.passagers);
+  if (body.bagages          !== undefined) data.bagages          = Number(body.bagages);
+  if (body.siege_auto       !== undefined) data.siege_auto       = body.siege_auto;
+  if (body.distance_km      !== undefined) data.distance_km      = Number(body.distance_km);
+  if (body.tarif_total      !== undefined) data.tarif_total      = Number(body.tarif_total);
+  if (body.devise           !== undefined) data.devise           = body.devise;
+  if (body.date_aller       !== undefined) data.date_aller       = new Date(body.date_aller);
 
   const updated = await prisma.booking.update({ where: { id }, data });
 

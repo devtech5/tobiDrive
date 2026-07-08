@@ -5,7 +5,7 @@ import { useAuth } from "@clerk/nextjs";
 import { toast } from "sonner";
 import {
   StoreData, Vehicle, Driver, Booking, Majoration, Settings, Tenant,
-  INITIAL_DATA, BookingStatus, DriverStatus,
+  INITIAL_DATA, BookingStatus, DriverStatus, parseBookingDate,
 } from "@/lib/store";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -74,6 +74,10 @@ function adaptBooking(b: any): Booking {
     trajet:           `${depart} → ${arrivee}`,
     depart,
     arrivee,
+    depart_lat:       b.depart_lat  ?? undefined,
+    depart_lng:       b.depart_lng  ?? undefined,
+    arrivee_lat:      b.arrivee_lat ?? undefined,
+    arrivee_lng:      b.arrivee_lng ?? undefined,
     date:             fmtDate(b.date_aller),
     created_at:       fmtDate(b.created_at),
     vehicule_id:      b.vehicle_id ?? b.vehicule_id ?? "",
@@ -375,19 +379,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ── Bookings ──────────────────────────────────────────────────────────────
 
   async function addBooking(b: Omit<Booking, "id">) {
+    const parsedDate = parseBookingDate(b.date);
     const created = await api<unknown>("/api/bookings", { method: "POST", body: JSON.stringify({
       vehicle_id:       b.vehicule_id,
+      driver_id:        b.driver_id || null,
       client_prenom:    b.client_prenom,
       client_nom:       b.client_nom,
-      client_email:     "", // widget fournit l'email
+      client_email:     "", // pas de champ email dans la création manuelle depuis le dashboard
       client_telephone: b.client_telephone,
       client_notes:     b.notes,
       depart_adresse:   b.depart,
-      depart_lat:       0,
-      depart_lng:       0,
+      depart_lat:       b.depart_lat  ?? 0,
+      depart_lng:       b.depart_lng  ?? 0,
       arrivee_adresse:  b.arrivee,
-      arrivee_lat:      0,
-      arrivee_lng:      0,
+      arrivee_lat:      b.arrivee_lat ?? 0,
+      arrivee_lng:      b.arrivee_lng ?? 0,
       distance_km:      b.distance_km,
       duree_minutes:    0,
       tarif_total:      b.montant,
@@ -397,7 +403,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       siege_auto:       (b.rehausseur > 0 || b.siege_auto_qty > 0)
         ? { rehausseur: b.rehausseur, siege_auto: b.siege_auto_qty }
         : null,
-      date_aller:       new Date().toISOString(),
+      date_aller:       (parsedDate ?? new Date()).toISOString(),
     }) });
     setData(d => ({ ...d, bookings: [adaptBooking(created), ...d.bookings] }));
   }
@@ -405,9 +411,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   async function updateBooking(id: string, updates: Partial<Booking>) {
     setData(d => ({ ...d, bookings: d.bookings.map(b => b.id === id ? { ...b, ...updates } : b) }));
     const apiUpdates: Record<string, unknown> = {};
-    if (updates.statut    !== undefined) apiUpdates.statut    = toApiStatus(updates.statut);
-    if (updates.driver_id !== undefined) apiUpdates.driver_id = updates.driver_id;
-    if (updates.notes     !== undefined) apiUpdates.client_notes = updates.notes;
+    if (updates.statut           !== undefined) apiUpdates.statut           = toApiStatus(updates.statut);
+    if (updates.driver_id        !== undefined) apiUpdates.driver_id        = updates.driver_id || null;
+    if (updates.vehicule_id      !== undefined) apiUpdates.vehicle_id       = updates.vehicule_id;
+    if (updates.notes            !== undefined) apiUpdates.client_notes     = updates.notes;
+    if (updates.client_prenom    !== undefined) apiUpdates.client_prenom    = updates.client_prenom;
+    if (updates.client_nom       !== undefined) apiUpdates.client_nom       = updates.client_nom;
+    if (updates.client_telephone !== undefined) apiUpdates.client_telephone = updates.client_telephone;
+    if (updates.depart           !== undefined) apiUpdates.depart_adresse   = updates.depart;
+    if (updates.arrivee          !== undefined) apiUpdates.arrivee_adresse  = updates.arrivee;
+    if (updates.depart_lat       !== undefined) apiUpdates.depart_lat       = updates.depart_lat;
+    if (updates.depart_lng       !== undefined) apiUpdates.depart_lng       = updates.depart_lng;
+    if (updates.arrivee_lat      !== undefined) apiUpdates.arrivee_lat      = updates.arrivee_lat;
+    if (updates.arrivee_lng      !== undefined) apiUpdates.arrivee_lng      = updates.arrivee_lng;
+    if (updates.passagers        !== undefined) apiUpdates.passagers        = updates.passagers;
+    if (updates.bagages          !== undefined) apiUpdates.bagages          = updates.bagages;
+    if (updates.distance_km      !== undefined) apiUpdates.distance_km      = updates.distance_km;
+    if (updates.montant          !== undefined) apiUpdates.tarif_total      = updates.montant;
+    if (updates.devise           !== undefined) apiUpdates.devise           = updates.devise;
+    if (updates.rehausseur !== undefined || updates.siege_auto_qty !== undefined) {
+      const current = data.bookings.find(x => x.id === id);
+      const rehausseur = updates.rehausseur ?? current?.rehausseur ?? 0;
+      const siegeAuto  = updates.siege_auto_qty ?? current?.siege_auto_qty ?? 0;
+      apiUpdates.siege_auto = (rehausseur > 0 || siegeAuto > 0) ? { rehausseur, siege_auto: siegeAuto } : null;
+    }
+    if (updates.date !== undefined) {
+      const parsed = parseBookingDate(updates.date);
+      if (parsed) apiUpdates.date_aller = parsed.toISOString();
+    }
     if (Object.keys(apiUpdates).length) {
       await api(`/api/bookings/${id}`, { method: "PATCH", body: JSON.stringify(apiUpdates) });
     }
@@ -442,6 +473,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       heure_debut: m.heure_debut,
       heure_fin:   m.heure_fin,
       jours:       m.jours,
+      vehicle_id:  m.vehicule_id && m.vehicule_id !== "ALL" ? m.vehicule_id : null,
     }) });
     setData(d => ({ ...d, majorations: [...d.majorations, adaptMajoration(created)] }));
   }
@@ -456,6 +488,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...(updates.heure_fin   !== undefined && { heure_fin: updates.heure_fin }),
       ...(updates.jours       !== undefined && { jours: updates.jours }),
       ...(updates.actif       !== undefined && { actif: updates.actif }),
+      ...(updates.vehicule_id !== undefined && { vehicle_id: updates.vehicule_id !== "ALL" ? updates.vehicule_id : null }),
     }) });
   }
 

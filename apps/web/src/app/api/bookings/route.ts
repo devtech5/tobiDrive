@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     distance_km, duree_minutes, tarif_total, date_aller, passagers,
   } = body;
 
-  if (!vehicle_id || !client_prenom || !client_nom || !client_email || !date_aller) {
+  if (!vehicle_id || !client_prenom || !client_nom || !date_aller) {
     return NextResponse.json({ error: "Champs requis manquants" }, { status: 400 });
   }
 
@@ -54,17 +54,24 @@ export async function POST(req: NextRequest) {
   });
   if (!vehicle) return NextResponse.json({ error: "Véhicule introuvable" }, { status: 404 });
 
+  if (body.driver_id) {
+    const driver = await prisma.driver.findFirst({ where: { id: body.driver_id, tenant_id: tenant!.id } });
+    if (!driver) return NextResponse.json({ error: "Chauffeur introuvable" }, { status: 404 });
+  }
+
   const booking = await prisma.booking.create({
     data: {
       id: generateBookingRef("VTC"),
       tenant_id: tenant!.id,
       vehicle_id,
-      client_prenom, client_nom, client_email,
+      driver_id: body.driver_id || null,
+      client_prenom, client_nom,
+      client_email:      client_email               ?? "",
       client_telephone:  body.client_telephone     ?? "",
       client_entreprise: body.client_entreprise    ?? null,
       client_notes:      body.client_notes         ?? null,
-      depart_adresse, depart_lat, depart_lng,
-      arrivee_adresse, arrivee_lat, arrivee_lng,
+      depart_adresse, depart_lat: depart_lat ?? 0, depart_lng: depart_lng ?? 0,
+      arrivee_adresse, arrivee_lat: arrivee_lat ?? 0, arrivee_lng: arrivee_lng ?? 0,
       distance_km:   distance_km   ?? 0,
       duree_minutes: duree_minutes ?? 0,
       tarif_total:   tarif_total   ?? 0,

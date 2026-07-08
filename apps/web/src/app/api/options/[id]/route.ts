@@ -16,10 +16,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json();
 
   const data: Record<string, unknown> = {};
-  if (body.nom       !== undefined) data.nom       = String(body.nom).trim();
-  if (body.prix      !== undefined) data.prix      = Number(body.prix);
-  if (body.actif     !== undefined) data.actif     = Boolean(body.actif);
-  if (body.ordre     !== undefined) data.ordre     = Number(body.ordre);
+  if (body.nom         !== undefined) data.nom         = String(body.nom).trim();
+  if (body.description !== undefined) data.description = body.description !== null ? String(body.description).trim() : null;
+  if (body.type        !== undefined) data.type        = body.type;
+  if (body.prix        !== undefined) data.prix        = Number(body.prix);
+  if (body.actif       !== undefined) data.actif       = Boolean(body.actif);
+  if (body.ordre       !== undefined) data.ordre       = Number(body.ordre);
 
   const updated = await prisma.extraOption.update({ where: { id }, data });
   return NextResponse.json(updated);
