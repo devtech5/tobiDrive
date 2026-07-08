@@ -5,6 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { useLang, type TKey } from "@/contexts/LanguageContext";
+import { useGoogleMaps } from "@/hooks/useGoogleMaps";
+import { PlacesInput } from "@/components/ui/PlacesInput";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,9 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Loader2, Upload, X, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Upload, X, Trash2, Plus, Pencil, Power, ArrowRight, ArrowLeftRight } from "lucide-react";
 
 type VehicleType = "BERLINE" | "VAN" | "LIMOUSINE" | "MOTO" | "TRICYCLE" | "CAMIONNETTE";
+type ForfaitSens = "ONE_WAY" | "BOTH";
 
 const VEHICLE_EMOJIS: Record<VehicleType, string> = {
   BERLINE: "🚗", VAN: "🚐", LIMOUSINE: "🚙", MOTO: "🏍️", TRICYCLE: "🛺", CAMIONNETTE: "🚚",
@@ -64,10 +67,125 @@ function toForm(v: Vehicle): FormData {
   };
 }
 
+// ─── Forfaits (trajets à prix fixe) ────────────────────────────────────────────
+
+interface ForfaitRow {
+  id: string;
+  nom: string;
+  depart: string;
+  depart_lat: number;
+  depart_lng: number;
+  arrivee: string;
+  arrivee_lat: number;
+  arrivee_lng: number;
+  prix: number;
+  sens: ForfaitSens;
+  actif: boolean;
+  isStaged?: boolean;
+}
+
+type ForfaitFormData = {
+  depart: string;
+  depart_coords: { lat: number; lng: number } | null;
+  arrivee: string;
+  arrivee_coords: { lat: number; lng: number } | null;
+  prix: string;
+  sens: ForfaitSens;
+  actif: boolean;
+};
+
+const EMPTY_FORFAIT_FORM: ForfaitFormData = {
+  depart: "", depart_coords: null,
+  arrivee: "", arrivee_coords: null,
+  prix: "", sens: "ONE_WAY", actif: true,
+};
+
+function forfaitToForm(f: ForfaitRow): ForfaitFormData {
+  return {
+    depart: f.depart, depart_coords: { lat: f.depart_lat, lng: f.depart_lng },
+    arrivee: f.arrivee, arrivee_coords: { lat: f.arrivee_lat, lng: f.arrivee_lng },
+    prix: String(f.prix), sens: f.sens, actif: f.actif,
+  };
+}
+
+function ForfaitEditor({
+  form, onChange, onSave, onCancel, isLoaded, t, error, saveLabel, devise,
+}: {
+  form: ForfaitFormData;
+  onChange: (f: ForfaitFormData) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  isLoaded: boolean;
+  t: (key: TKey, params?: Record<string, string | number>) => string;
+  error: string;
+  saveLabel: string;
+  devise: string;
+}) {
+  function set<K extends keyof ForfaitFormData>(field: K, value: ForfaitFormData[K]) {
+    onChange({ ...form, [field]: value });
+  }
+
+  return (
+    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+      <div className="space-y-1.5">
+        <Label>{t("veh_forf_depart_label")}</Label>
+        <PlacesInput
+          value={form.depart}
+          onChange={(adresse, coords) => onChange({ ...form, depart: adresse, depart_coords: coords ?? form.depart_coords })}
+          placeholder="ex. Aéroport FHB, Abidjan"
+          icon="navigation"
+          isLoaded={isLoaded}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>{t("veh_forf_arrivee_label")}</Label>
+        <PlacesInput
+          value={form.arrivee}
+          onChange={(adresse, coords) => onChange({ ...form, arrivee: adresse, arrivee_coords: coords ?? form.arrivee_coords })}
+          placeholder="ex. Plateau, Abidjan"
+          icon="pin"
+          isLoaded={isLoaded}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label>{t("veh_forf_amount_label", { devise })}</Label>
+          <Input type="number" min={0} placeholder="8000" value={form.prix} onChange={e => set("prix", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>{t("veh_forf_sens_label")}</Label>
+          <div className="flex gap-1.5">
+            <button type="button" onClick={() => set("sens", "ONE_WAY")}
+              className={`flex-1 flex items-center justify-center gap-1 py-2 rounded-lg border text-xs transition-colors ${form.sens === "ONE_WAY" ? "border-blue-500 bg-blue-100 text-blue-700" : "border-border hover:bg-muted/40"}`}>
+              <ArrowRight size={12} /> {t("mkv_demo_oneway")}
+            </button>
+            <button type="button" onClick={() => set("sens", "BOTH")}
+              className={`flex-1 flex items-center justify-center gap-1 py-2 rounded-lg border text-xs transition-colors ${form.sens === "BOTH" ? "border-blue-500 bg-blue-100 text-blue-700" : "border-border hover:bg-muted/40"}`}>
+              <ArrowLeftRight size={12} /> {t("veh_forf_sens_both")}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between rounded-lg border border-border bg-white p-2.5">
+        <p className="text-xs font-medium">{t("loc_veh_active_toggle_label")}</p>
+        <Switch checked={form.actif} onCheckedChange={v => set("actif", v)} />
+      </div>
+      {error && <p className="text-xs text-red-500">{error}</p>}
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <Button size="sm" variant="outline" onClick={onCancel}>{t("btn_cancel")}</Button>
+        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={onSave}>{saveLabel}</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page ───────────────────────────────────────────────────────────────────
+
 export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
   const router = useRouter();
   const { t } = useLang();
   const { data: storeData } = useStore();
+  const { isLoaded: mapsLoaded } = useGoogleMaps();
   const devise = storeData.settings.devise || "XOF";
   const VEHICLE_TYPE_LABELS = getVehicleTypeLabels(t);
 
@@ -82,6 +200,11 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
   const [photoUploading, setPhotoUploading] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
+  const [forfaits, setForfaits] = useState<ForfaitRow[]>([]);
+  const [forfaitEditor, setForfaitEditor] = useState<{ id: string | null; form: ForfaitFormData } | null>(null);
+  const [forfaitError, setForfaitError] = useState("");
+  const [deleteForfaitTarget, setDeleteForfaitTarget] = useState<ForfaitRow | null>(null);
+
   useEffect(() => {
     if (!vehicleId) return;
     fetch(`/api/vehicles/${vehicleId}`)
@@ -92,6 +215,11 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
         setVehicleName(v.nom);
       })
       .finally(() => setLoading(false));
+
+    fetch("/api/forfaits")
+      .then(r => r.ok ? r.json() : [])
+      .then((all: (ForfaitRow & { vehicle_id: string | null })[]) => setForfaits(all.filter(f => f.vehicle_id === vehicleId)))
+      .catch(() => {});
   }, [vehicleId]);
 
   function set(field: keyof FormData, value: string | boolean) {
@@ -118,6 +246,85 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
     return Math.round((parseFloat(f.tarif_km) || 0) * 10);
   }
 
+  // ── Forfaits ──────────────────────────────────────────────────────────────
+
+  function openAddForfait() {
+    setForfaitError("");
+    setForfaitEditor({ id: null, form: EMPTY_FORFAIT_FORM });
+  }
+  function openEditForfait(f: ForfaitRow) {
+    setForfaitError("");
+    setForfaitEditor({ id: f.id, form: forfaitToForm(f) });
+  }
+
+  async function saveForfait() {
+    if (!forfaitEditor) return;
+    const f = forfaitEditor.form;
+    if (!f.depart.trim() || !f.arrivee.trim() || !f.depart_coords || !f.arrivee_coords || !f.prix) {
+      setForfaitError(t("veh_forf_err_required")); return;
+    }
+    const nom = `${f.depart.trim()} → ${f.arrivee.trim()}`;
+    const row: ForfaitRow = {
+      id: forfaitEditor.id ?? `tmp-${Date.now()}`,
+      nom,
+      depart: f.depart.trim(), depart_lat: f.depart_coords.lat, depart_lng: f.depart_coords.lng,
+      arrivee: f.arrivee.trim(), arrivee_lat: f.arrivee_coords.lat, arrivee_lng: f.arrivee_coords.lng,
+      prix: parseFloat(f.prix) || 0,
+      sens: f.sens,
+      actif: f.actif,
+      isStaged: !vehicleId || forfaitEditor.id?.startsWith("tmp-"),
+    };
+
+    if (vehicleId && !row.isStaged) {
+      // Forfait déjà persisté — mise à jour immédiate
+      const r = await fetch(`/api/forfaits/${row.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, prix: row.prix, sens: row.sens, actif: row.actif }),
+      });
+      if (!r.ok) { setForfaitError(t("loc_err_save")); return; }
+      toast.success(t("forf_updated"));
+    } else if (vehicleId && row.isStaged) {
+      // Véhicule déjà existant, nouveau forfait — création immédiate
+      const r = await fetch("/api/forfaits", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, vehicle_id: vehicleId, prix: row.prix, sens: row.sens, actif: row.actif, devise }),
+      });
+      if (!r.ok) { setForfaitError(t("loc_err_save")); return; }
+      const created = await r.json();
+      row.id = created.id;
+      row.isStaged = false;
+      toast.success(t("forf_created"));
+    }
+    // sinon (pas encore de vehicleId) : reste en mémoire, sera créé après l'enregistrement du véhicule
+
+    setForfaits(prev => {
+      const exists = prev.some(x => x.id === (forfaitEditor.id ?? row.id));
+      if (exists && forfaitEditor.id) return prev.map(x => x.id === forfaitEditor.id ? row : x);
+      return [...prev, row];
+    });
+    setForfaitEditor(null);
+  }
+
+  async function toggleForfaitActif(f: ForfaitRow) {
+    const next = { ...f, actif: !f.actif };
+    setForfaits(prev => prev.map(x => x.id === f.id ? next : x));
+    if (!f.isStaged) {
+      await fetch(`/api/forfaits/${f.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actif: next.actif }) });
+    }
+  }
+
+  async function confirmDeleteForfait() {
+    if (!deleteForfaitTarget) return;
+    if (!deleteForfaitTarget.isStaged) {
+      await fetch(`/api/forfaits/${deleteForfaitTarget.id}`, { method: "DELETE" });
+      toast.success(t("forf_deleted"));
+    }
+    setForfaits(prev => prev.filter(x => x.id !== deleteForfaitTarget.id));
+    setDeleteForfaitTarget(null);
+  }
+
+  // ── Véhicule ──────────────────────────────────────────────────────────────
+
   async function submit() {
     if (!form.nom.trim() || !form.tarif_km) {
       setError(t("veh_err_required")); return;
@@ -139,6 +346,19 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       const method = vehicleId ? "PATCH" : "POST";
       const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!r.ok) { setError(t("loc_err_save")); return; }
+
+      // Création des forfaits mis en attente (mode création uniquement)
+      if (!vehicleId) {
+        const created = await r.json();
+        const staged = forfaits.filter(f => f.isStaged);
+        for (const f of staged) {
+          await fetch("/api/forfaits", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nom: f.nom, depart: f.depart, arrivee: f.arrivee, depart_lat: f.depart_lat, depart_lng: f.depart_lng, arrivee_lat: f.arrivee_lat, arrivee_lng: f.arrivee_lng, vehicle_id: created.id, prix: f.prix, sens: f.sens, actif: f.actif, devise }),
+          }).catch(() => {});
+        }
+      }
+
       toast.success(vehicleId ? t("veh_updated") : t("veh_created"));
       router.push("/dashboard/vehicules");
     } catch {
@@ -284,6 +504,71 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
             )}
           </div>
 
+          {/* ── Forfaits (trajets à prix fixe) ── */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">{t("veh_forf_section_title")}</p>
+              {!forfaitEditor && (
+                <Button size="sm" variant="outline" className="h-7 gap-1.5 text-xs" onClick={openAddForfait}>
+                  <Plus size={12} /> {t("veh_forf_add")}
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">{t("veh_forf_hint")}</p>
+
+            {forfaits.length === 0 && !forfaitEditor && (
+              <p className="text-xs text-muted-foreground italic py-2">{t("veh_forf_empty")}</p>
+            )}
+
+            <div className="space-y-2">
+              {forfaits.map(f => (
+                <div key={f.id} className={`rounded-xl border border-border p-3 space-y-1.5 ${!f.actif ? "opacity-60" : ""}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-sm font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
+                        <span className="truncate">{f.depart}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                        <span className="truncate">{f.arrivee}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => openEditForfait(f)}><Pencil size={12} /></Button>
+                      <Button variant="ghost" size="icon" className={`w-7 h-7 ${f.actif ? "text-amber-500" : ""}`} onClick={() => toggleForfaitActif(f)}><Power size={12} /></Button>
+                      <Button variant="ghost" size="icon" className="w-7 h-7 text-muted-foreground hover:text-red-500" onClick={() => setDeleteForfaitTarget(f)}><Trash2 size={12} /></Button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold">{f.prix.toLocaleString()} {devise}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                      {f.sens === "BOTH" ? <ArrowLeftRight size={10} /> : <ArrowRight size={10} />}
+                      {f.sens === "BOTH" ? t("veh_forf_sens_both") : t("mkv_demo_oneway")}
+                    </span>
+                    {f.isStaged && (
+                      <span className="text-[11px] text-blue-600 italic">{t("veh_forf_staged_hint")}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {forfaitEditor && (
+              <ForfaitEditor
+                form={forfaitEditor.form}
+                onChange={f => setForfaitEditor(prev => prev ? { ...prev, form: f } : prev)}
+                onSave={saveForfait}
+                onCancel={() => setForfaitEditor(null)}
+                isLoaded={mapsLoaded}
+                t={t}
+                error={forfaitError}
+                saveLabel={forfaitEditor.id ? t("veh_forf_update_in_list") : t("veh_forf_save_to_list")}
+                devise={devise}
+              />
+            )}
+          </div>
+
           {/* ── Statut ── */}
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">{t("veh_section_status")}</p>
@@ -327,6 +612,19 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
               {deleting && <Loader2 size={13} className="animate-spin mr-1" />}
               {t("btn_delete")}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!deleteForfaitTarget} onOpenChange={open => { if (!open) setDeleteForfaitTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("veh_forf_delete_confirm_title")}</AlertDialogTitle>
+            <AlertDialogDescription>{deleteForfaitTarget?.nom} — {t("veh_forf_delete_confirm_desc")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("btn_cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={confirmDeleteForfait}>{t("btn_delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

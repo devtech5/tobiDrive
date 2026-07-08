@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode 
 import { useAuth } from "@clerk/nextjs";
 import { toast } from "sonner";
 import {
-  StoreData, Vehicle, Driver, Booking, Forfait, Majoration, Settings, Tenant,
+  StoreData, Vehicle, Driver, Booking, Majoration, Settings, Tenant,
   INITIAL_DATA, BookingStatus, DriverStatus,
 } from "@/lib/store";
 
@@ -89,22 +89,6 @@ function adaptBooking(b: any): Booking {
     siege_auto_qty:   (b.siege_auto as { siege_auto?: number } | null)?.siege_auto ?? 0,
     distance_km:      b.distance_km ?? 0,
     notes:            b.client_notes ?? b.notes ?? "",
-  };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function adaptForfait(f: any): Forfait {
-  return {
-    id:              f.id,
-    nom:             f.nom,
-    adresse_depart:  f.depart  ?? "",
-    adresse_arrivee: f.arrivee ?? "",
-    vehicule_id:     f.vehicle_id ?? "ALL",
-    vehicule:        f.vehicle?.nom ?? "Tous les véhicules",
-    prix_fixe:       f.prix ?? 0,
-    prix_majoration: f.prix_majoration ?? 0,
-    sens:            f.sens === "BOTH" ? "ALLER_RETOUR" : "ALLER",
-    actif:           f.actif ?? true,
   };
 }
 
@@ -197,11 +181,6 @@ interface StoreContextType {
   deleteBooking:       (id: string) => Promise<void>;
   updateBookingStatus: (id: string, statut: BookingStatus) => Promise<void>;
   assignDriver:        (bookingId: string, driverId: string) => Promise<void>;
-  addForfait:      (f: Omit<Forfait, "id">) => Promise<void>;
-  updateForfait:   (id: string, updates: Partial<Forfait>) => Promise<void>;
-  deleteForfait:   (id: string) => Promise<void>;
-  toggleForfait:   (id: string) => Promise<void>;
-  duplicateForfait:(id: string) => Promise<void>;
   addMajoration:    (m: Omit<Majoration, "id">) => Promise<void>;
   updateMajoration: (id: string, updates: Partial<Majoration>) => Promise<void>;
   deleteMajoration: (id: string) => Promise<void>;
@@ -233,11 +212,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!meProbe.ok) throw new Error(await meProbe.text());
       const meRes = (await meProbe.json()) as { tenant: unknown };
 
-      const [vehicles, drivers, bookings, forfaits, majorations, settings] = await Promise.all([
+      const [vehicles, drivers, bookings, majorations, settings] = await Promise.all([
         api<unknown[]>("/api/vehicles"),
         api<unknown[]>("/api/drivers"),
         api<unknown[]>("/api/bookings"),
-        api<unknown[]>("/api/forfaits"),
         api<unknown[]>("/api/majorations"),
         api<unknown>("/api/settings"),
       ]);
@@ -247,7 +225,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         vehicles:    vehicles.map(adaptVehicle),
         drivers:     drivers.map(adaptDriver),
         bookings:    bookings.map(adaptBooking),
-        forfaits:    forfaits.map(adaptForfait),
         majorations: majorations.map(adaptMajoration),
         settings:    adaptSettings(settings, (meRes.tenant as any)?.nom),
       });
@@ -455,48 +432,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await api(`/api/bookings/${bookingId}`, { method: "PATCH", body: JSON.stringify({ driver_id: driverId }) });
   }
 
-  // ── Forfaits ──────────────────────────────────────────────────────────────
-
-  async function addForfait(f: Omit<Forfait, "id">) {
-    const created = await api<unknown>("/api/forfaits", { method: "POST", body: JSON.stringify({
-      nom:        f.nom,
-      depart:     f.adresse_depart,
-      arrivee:    f.adresse_arrivee,
-      vehicule_id: f.vehicule_id !== "ALL" ? f.vehicule_id : null,
-      prix:       f.prix_fixe,
-      sens:       f.sens === "ALLER_RETOUR" ? "BOTH" : "ONE_WAY",
-    }) });
-    setData(d => ({ ...d, forfaits: [...d.forfaits, adaptForfait(created)] }));
-  }
-
-  async function updateForfait(id: string, updates: Partial<Forfait>) {
-    setData(d => ({ ...d, forfaits: d.forfaits.map(f => f.id === id ? { ...f, ...updates } : f) }));
-    await api(`/api/forfaits/${id}`, { method: "PATCH", body: JSON.stringify({
-      ...(updates.nom             !== undefined && { nom: updates.nom }),
-      ...(updates.adresse_depart  !== undefined && { depart: updates.adresse_depart }),
-      ...(updates.adresse_arrivee !== undefined && { arrivee: updates.adresse_arrivee }),
-      ...(updates.prix_fixe       !== undefined && { prix: updates.prix_fixe }),
-      ...(updates.actif           !== undefined && { actif: updates.actif }),
-      ...(updates.sens            !== undefined && { sens: updates.sens === "ALLER_RETOUR" ? "BOTH" : "ONE_WAY" }),
-    }) });
-  }
-
-  async function deleteForfait(id: string) {
-    setData(d => ({ ...d, forfaits: d.forfaits.filter(f => f.id !== id) }));
-    await api(`/api/forfaits/${id}`, { method: "DELETE" });
-  }
-
-  async function toggleForfait(id: string) {
-    const f = data.forfaits.find(x => x.id === id);
-    if (f) await updateForfait(id, { actif: !f.actif });
-  }
-
-  async function duplicateForfait(id: string) {
-    const src = data.forfaits.find(f => f.id === id);
-    if (!src) return;
-    await addForfait({ ...src, nom: src.nom + " (copie)", actif: false });
-  }
-
   // ── Majorations ───────────────────────────────────────────────────────────
 
   async function addMajoration(m: Omit<Majoration, "id">) {
@@ -569,7 +504,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addVehicle, updateVehicle, deleteVehicle, toggleVehicle,
       addDriver, updateDriver, deleteDriver, updateDriverStatus,
       addBooking, updateBooking, deleteBooking, updateBookingStatus, assignDriver,
-      addForfait, updateForfait, deleteForfait, toggleForfait, duplicateForfait,
       addMajoration, updateMajoration, deleteMajoration, toggleMajoration,
       saveSettings,
     }}>

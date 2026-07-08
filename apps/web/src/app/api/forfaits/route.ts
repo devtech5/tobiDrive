@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
   if (error) return error;
 
   const body = await req.json();
-  const { nom, depart, arrivee, vehicule_id, prix, sens, devise } = body;
+  const { nom, depart, arrivee, depart_lat, depart_lng, arrivee_lat, arrivee_lng, vehicle_id, prix, sens, devise, actif } = body;
 
-  if (!nom || !depart || !arrivee || prix === undefined) {
+  if (!nom || !depart || !arrivee || prix === undefined || !vehicle_id) {
     return NextResponse.json({ error: "Champs requis manquants" }, { status: 400 });
   }
 
@@ -29,11 +29,15 @@ export async function POST(req: NextRequest) {
     data: {
       tenant_id:  tenant!.id,
       nom, depart, arrivee,
-      vehicle_id: vehicule_id ?? null,
+      depart_lat:  depart_lat  ?? null,
+      depart_lng:  depart_lng  ?? null,
+      arrivee_lat: arrivee_lat ?? null,
+      arrivee_lng: arrivee_lng ?? null,
+      vehicle_id,
       prix,
       devise:     devise ?? "XOF",
       sens:       sens   ?? "BOTH",
-      actif:      true,
+      actif:      actif  ?? true,
     },
   });
 

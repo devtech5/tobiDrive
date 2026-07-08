@@ -2,7 +2,6 @@ export type VehicleType = "BERLINE" | "VAN" | "LIMOUSINE" | "MOTO" | "TRICYCLE" 
 export type DriverType = "CHAUFFEUR" | "LIVREUR";
 export type DriverStatus = "DISPONIBLE" | "EN_COURSE" | "INDISPONIBLE" | "SUSPENDU";
 export type BookingStatus = "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
-export type TripSens = "ALLER" | "ALLER_RETOUR";
 export type MajorationType = "MULTIPLICATEUR" | "AUGMENTATION";
 export type PieceIdentite = "CNI" | "PASSPORT" | "CARTE_CONSULAIRE" | "PERMIS" | "AUTRE";
 
@@ -54,19 +53,6 @@ export interface Booking {
   siege_auto_qty: number;
   distance_km: number;
   notes: string;
-}
-
-export interface Forfait {
-  id: string;
-  nom: string;
-  adresse_depart: string;
-  adresse_arrivee: string;
-  vehicule_id: string;
-  vehicule: string;
-  prix_fixe: number;
-  prix_majoration: number;
-  sens: TripSens;
-  actif: boolean;
 }
 
 export interface Majoration {
@@ -133,7 +119,6 @@ export interface StoreData {
   vehicles:   Vehicle[];
   drivers:    Driver[];
   bookings:   Booking[];
-  forfaits:   Forfait[];
   majorations: Majoration[];
   settings:   Settings;
 }
@@ -187,7 +172,6 @@ export const INITIAL_DATA: StoreData = {
   vehicles:    [],
   drivers:     [],
   bookings:    [],
-  forfaits:    [],
   majorations: [],
   settings: {
     nom_organisation: "", logo_url: "",

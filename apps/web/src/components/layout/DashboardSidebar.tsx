@@ -95,7 +95,6 @@ function NavContent({ onLinkClick }: { onLinkClick?: () => void }) {
         { href: "/dashboard/clients",      label: t("nav_clients"),       icon: UserCheck },
         { href: "/dashboard/vehicules",    label: t("nav_vehicules"),    icon: Car },
         { href: "/dashboard/chauffeurs",   label: t("nav_chauffeurs"),   icon: Users },
-        { href: "/dashboard/forfaits",     label: t("nav_forfaits"),     icon: MapPin },
         { href: "/dashboard/majorations",  label: t("nav_majorations"),  icon: TrendingUp },
         { href: "/dashboard/options",      label: t("nav_options"),       icon: Zap },
         { href: "/dashboard/promos",       label: t("nav_promos"),        icon: Tag },

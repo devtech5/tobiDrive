@@ -21,7 +21,6 @@ const PAGE_MAP: Record<string, { titleKey: TKey; subKey: TKey }> = {
   "/dashboard/reservations": { titleKey: "title_reservations", subKey: "sub_reservations" },
   "/dashboard/vehicules":    { titleKey: "title_vehicules",    subKey: "sub_vehicules" },
   "/dashboard/chauffeurs":   { titleKey: "title_chauffeurs",   subKey: "sub_chauffeurs" },
-  "/dashboard/forfaits":     { titleKey: "title_forfaits",     subKey: "sub_forfaits" },
   "/dashboard/majorations":  { titleKey: "title_majorations",  subKey: "sub_majorations" },
   "/dashboard/rapport":      { titleKey: "title_rapport",      subKey: "sub_rapport" },
   "/dashboard/widget":       { titleKey: "title_widget",       subKey: "sub_widget" },
