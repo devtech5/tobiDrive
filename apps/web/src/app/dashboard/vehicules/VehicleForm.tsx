@@ -264,6 +264,8 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       setForfaitError(t("veh_forf_err_required")); return;
     }
     const nom = `${f.depart.trim()} → ${f.arrivee.trim()}`;
+    // Un forfait est déjà persisté seulement s'il a un id réel (ni null, ni temporaire "tmp-...").
+    const isPersisted = forfaitEditor.id !== null && !forfaitEditor.id.startsWith("tmp-");
     const row: ForfaitRow = {
       id: forfaitEditor.id ?? `tmp-${Date.now()}`,
       nom,
@@ -272,24 +274,24 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       prix: parseFloat(f.prix) || 0,
       sens: f.sens,
       actif: f.actif,
-      isStaged: !vehicleId || forfaitEditor.id?.startsWith("tmp-"),
+      isStaged: !vehicleId,
     };
 
-    if (vehicleId && !row.isStaged) {
-      // Forfait déjà persisté — mise à jour immédiate
+    if (vehicleId && isPersisted) {
+      // Forfait déjà en base — mise à jour immédiate
       const r = await fetch(`/api/forfaits/${row.id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, prix: row.prix, sens: row.sens, actif: row.actif }),
       });
-      if (!r.ok) { setForfaitError(t("loc_err_save")); return; }
+      if (!r.ok) { const j = await r.json().catch(() => null); setForfaitError(j?.error ?? t("loc_err_save")); return; }
       toast.success(t("forf_updated"));
-    } else if (vehicleId && row.isStaged) {
-      // Véhicule déjà existant, nouveau forfait — création immédiate
+    } else if (vehicleId && !isPersisted) {
+      // Véhicule déjà existant, nouveau forfait (ou forfait encore en attente) — création immédiate
       const r = await fetch("/api/forfaits", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, vehicle_id: vehicleId, prix: row.prix, sens: row.sens, actif: row.actif, devise }),
       });
-      if (!r.ok) { setForfaitError(t("loc_err_save")); return; }
+      if (!r.ok) { const j = await r.json().catch(() => null); setForfaitError(j?.error ?? t("loc_err_save")); return; }
       const created = await r.json();
       row.id = created.id;
       row.isStaged = false;
@@ -298,7 +300,7 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
     // sinon (pas encore de vehicleId) : reste en mémoire, sera créé après l'enregistrement du véhicule
 
     setForfaits(prev => {
-      const exists = prev.some(x => x.id === (forfaitEditor.id ?? row.id));
+      const exists = prev.some(x => x.id === forfaitEditor.id);
       if (exists && forfaitEditor.id) return prev.map(x => x.id === forfaitEditor.id ? row : x);
       return [...prev, row];
     });
