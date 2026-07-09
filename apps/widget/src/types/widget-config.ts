@@ -40,6 +40,7 @@ export interface Forfait {
   arrivee_lng: number
   prix: number
   sens: string
+  rayon_km: number
 }
 
 export interface WidgetConfig {

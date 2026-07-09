@@ -623,6 +623,7 @@ model Forfait {
   prix        Float
   devise      String        @default("XOF")
   sens        String        @default("BOTH")
+  rayon_km    Float         @default(1.5)
   actif       Boolean       @default(true)
   created_at  DateTime      @default(now())
 

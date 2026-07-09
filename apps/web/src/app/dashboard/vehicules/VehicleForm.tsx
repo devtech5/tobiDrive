@@ -81,6 +81,7 @@ interface ForfaitRow {
   prix: number;
   sens: ForfaitSens;
   actif: boolean;
+  rayon_km: number;
   isStaged?: boolean;
 }
 
@@ -92,12 +93,14 @@ type ForfaitFormData = {
   prix: string;
   sens: ForfaitSens;
   actif: boolean;
+  rayon_km: string;
 };
 
 const EMPTY_FORFAIT_FORM: ForfaitFormData = {
   depart: "", depart_coords: null,
   arrivee: "", arrivee_coords: null,
   prix: "", sens: "ONE_WAY", actif: true,
+  rayon_km: "1.5",
 };
 
 function forfaitToForm(f: ForfaitRow): ForfaitFormData {
@@ -105,6 +108,7 @@ function forfaitToForm(f: ForfaitRow): ForfaitFormData {
     depart: f.depart, depart_coords: { lat: f.depart_lat, lng: f.depart_lng },
     arrivee: f.arrivee, arrivee_coords: { lat: f.arrivee_lat, lng: f.arrivee_lng },
     prix: String(f.prix), sens: f.sens, actif: f.actif,
+    rayon_km: String(f.rayon_km),
   };
 }
 
@@ -165,6 +169,11 @@ function ForfaitEditor({
             </button>
           </div>
         </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label>{t("veh_forf_rayon_label")}</Label>
+        <Input type="number" min={0.1} step={0.1} placeholder="1.5" value={form.rayon_km} onChange={e => set("rayon_km", e.target.value)} />
+        <p className="text-[11px] text-muted-foreground">{t("veh_forf_rayon_hint")}</p>
       </div>
       <div className="flex items-center justify-between rounded-lg border border-border bg-white p-2.5">
         <p className="text-xs font-medium">{t("loc_veh_active_toggle_label")}</p>
@@ -274,6 +283,7 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       prix: parseFloat(f.prix) || 0,
       sens: f.sens,
       actif: f.actif,
+      rayon_km: parseFloat(f.rayon_km) || 1.5,
       isStaged: !vehicleId,
     };
 
@@ -281,7 +291,7 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       // Forfait déjà en base — mise à jour immédiate
       const r = await fetch(`/api/forfaits/${row.id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, prix: row.prix, sens: row.sens, actif: row.actif }),
+        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, prix: row.prix, sens: row.sens, actif: row.actif, rayon_km: row.rayon_km }),
       });
       if (!r.ok) { const j = await r.json().catch(() => null); setForfaitError(j?.error ?? t("loc_err_save")); return; }
       toast.success(t("forf_updated"));
@@ -289,7 +299,7 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
       // Véhicule déjà existant, nouveau forfait (ou forfait encore en attente) — création immédiate
       const r = await fetch("/api/forfaits", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, vehicle_id: vehicleId, prix: row.prix, sens: row.sens, actif: row.actif, devise }),
+        body: JSON.stringify({ nom: row.nom, depart: row.depart, arrivee: row.arrivee, depart_lat: row.depart_lat, depart_lng: row.depart_lng, arrivee_lat: row.arrivee_lat, arrivee_lng: row.arrivee_lng, vehicle_id: vehicleId, prix: row.prix, sens: row.sens, actif: row.actif, rayon_km: row.rayon_km, devise }),
       });
       if (!r.ok) { const j = await r.json().catch(() => null); setForfaitError(j?.error ?? t("loc_err_save")); return; }
       const created = await r.json();
@@ -356,7 +366,7 @@ export function VehicleForm({ vehicleId }: { vehicleId?: string }) {
         for (const f of staged) {
           await fetch("/api/forfaits", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ nom: f.nom, depart: f.depart, arrivee: f.arrivee, depart_lat: f.depart_lat, depart_lng: f.depart_lng, arrivee_lat: f.arrivee_lat, arrivee_lng: f.arrivee_lng, vehicle_id: created.id, prix: f.prix, sens: f.sens, actif: f.actif, devise }),
+            body: JSON.stringify({ nom: f.nom, depart: f.depart, arrivee: f.arrivee, depart_lat: f.depart_lat, depart_lng: f.depart_lng, arrivee_lat: f.arrivee_lat, arrivee_lng: f.arrivee_lng, vehicle_id: created.id, prix: f.prix, sens: f.sens, actif: f.actif, rayon_km: f.rayon_km, devise }),
           }).catch(() => {});
         }
       }

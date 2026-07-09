@@ -27,6 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.prix         !== undefined) data.prix         = Number(body.prix);
   if (body.sens         !== undefined) data.sens         = body.sens;
   if (body.actif        !== undefined) data.actif        = Boolean(body.actif);
+  if (body.rayon_km     !== undefined) data.rayon_km     = Number(body.rayon_km);
 
   const updated = await prisma.forfait.update({ where: { id }, data });
   return NextResponse.json(updated);

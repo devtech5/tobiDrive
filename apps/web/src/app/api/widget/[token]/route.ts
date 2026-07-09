@@ -164,6 +164,7 @@ export async function GET(
         arrivee_lng: f.arrivee_lng!,
         prix:        f.prix,
         sens:        f.sens,
+        rayon_km:    f.rayon_km,
       })),
   };
 

@@ -18,10 +18,12 @@ interface TariffInput {
   forfaits?: Forfait[]
 }
 
-// Tolérance de correspondance entre un point réservé et un point de forfait enregistré (même lieu à quelques centaines de mètres près).
-const FORFAIT_MATCH_RADIUS_KM = 1.5
+// Tolérance par défaut si un forfait n'a pas (encore) de rayon défini — même lieu à quelques centaines de mètres près.
+const DEFAULT_FORFAIT_MATCH_RADIUS_KM = 1.5
 
 // Cherche un forfait actif correspondant au véhicule et au trajet (dans le bon sens, ou dans les deux si sens = "BOTH").
+// Le rayon de tolérance est propre à chaque forfait (rayon_km) — un point précis (aéroport) garde un rayon serré,
+// tandis qu'un forfait couvrant une ville entière (ex. "Paris") peut être élargi pour matcher n'importe quelle adresse de la zone.
 export function findMatchingForfait(
   forfaits: Forfait[] | undefined,
   vehicleId: string,
@@ -30,14 +32,15 @@ export function findMatchingForfait(
 ): Forfait | null {
   if (!forfaits?.length || !depart || !arrivee) return null
 
-  const near = (a: { lat: number; lng: number }, lat: number, lng: number) =>
-    haversineKm(a.lat, a.lng, lat, lng) <= FORFAIT_MATCH_RADIUS_KM
+  const near = (a: { lat: number; lng: number }, lat: number, lng: number, radiusKm: number) =>
+    haversineKm(a.lat, a.lng, lat, lng) <= radiusKm
 
   return forfaits.find(f => {
     // Un forfait doit être lié à un véhicule précis — jamais de correspondance "tous véhicules".
     if (!f.vehicle_id || f.vehicle_id !== vehicleId) return false
-    const memeSens  = near(depart, f.depart_lat, f.depart_lng) && near(arrivee, f.arrivee_lat, f.arrivee_lng)
-    const sensInverse = f.sens === 'BOTH' && near(depart, f.arrivee_lat, f.arrivee_lng) && near(arrivee, f.depart_lat, f.depart_lng)
+    const radiusKm = f.rayon_km ?? DEFAULT_FORFAIT_MATCH_RADIUS_KM
+    const memeSens  = near(depart, f.depart_lat, f.depart_lng, radiusKm) && near(arrivee, f.arrivee_lat, f.arrivee_lng, radiusKm)
+    const sensInverse = f.sens === 'BOTH' && near(depart, f.arrivee_lat, f.arrivee_lng, radiusKm) && near(arrivee, f.depart_lat, f.depart_lng, radiusKm)
     return memeSens || sensInverse
   }) ?? null
 }
