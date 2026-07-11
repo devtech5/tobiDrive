@@ -15,6 +15,14 @@
   box-sizing: border-box;
 }
 
+/* Le widget doit remplir 100% de la boîte que lui donne son parent (l'iframe),
+   jamais 100vh/100vw : à l'intérieur d'une iframe imbriquée, ces unités de
+   viewport ne suivent pas fiablement le redimensionnement mobile (barre
+   d'adresse Safari iOS notamment), ce qui casse l'affichage sur téléphone. */
+html, body, #root {
+  height: 100%;
+}
+
 /* Supprimer les bordures des inputs auto-remplis par le navigateur */
 input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px white inset !important;

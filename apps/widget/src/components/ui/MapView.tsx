@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { cn } from '../../lib/cn'
 import type { PlaceResult } from '../../types/booking'
 import type { MapCenter } from '../../types/widget-config'
 
@@ -11,9 +12,11 @@ interface MapViewProps {
   directions?: google.maps.DirectionsResult
   fullHeight?: boolean
   mapCenter?: MapCenter
+  /** Classes de taille pour le mode non-fullHeight (par défaut 'w-full h-44 rounded-xl'). */
+  className?: string
 }
 
-export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, mapCenter }: MapViewProps) {
+export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, mapCenter, className }: MapViewProps) {
   const center = mapCenter ?? DEFAULT_CENTER
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<google.maps.Map | null>(null)
@@ -28,6 +31,10 @@ export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, map
       center: { lat: center.lat, lng: center.lng },
       disableDefaultUI: true,
       zoomControl: true,
+      // 'cooperative' : un swipe à un doigt scrolle la page normalement,
+      // il faut deux doigts pour déplacer/zoomer la carte (sinon la carte
+      // capte le geste et bloque le scroll de la page sur mobile).
+      gestureHandling: 'cooperative',
       styles: [
         { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
         { featureType: 'transit', elementType: 'labels', stylers: [{ visibility: 'off' }] },
@@ -120,13 +127,15 @@ export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, map
     )
   }
 
+  const sizeClass = className ?? 'w-full h-44 rounded-xl'
+
   if (!isLoaded) {
     return (
-      <div className="w-full h-44 rounded-xl bg-gray-100 flex items-center justify-center">
+      <div className={cn(sizeClass, 'bg-gray-100 flex items-center justify-center')}>
         <span className="text-sm text-gray-400 animate-pulse">Chargement de la carte...</span>
       </div>
     )
   }
 
-  return <div ref={mapRef} className="w-full h-44 rounded-xl overflow-hidden" />
+  return <div ref={mapRef} className={cn(sizeClass, 'overflow-hidden')} />
 }

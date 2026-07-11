@@ -169,7 +169,10 @@ export function BookingWidget({ config }: BookingWidgetProps) {
           tout l'espace disponible, quelle que soit la largeur de l'iframe. */}
       <div className={showMapPanel ? 'grid h-full md:grid-cols-[380px_1fr]' : 'flex flex-col h-full'}>
         {/* ── COLONNE GAUCHE ── */}
-        <div className="flex flex-col h-full min-h-0">
+        {/* Sur mobile, toute la colonne défile d'un bloc (en-tête, carte, formulaire) —
+            comme une page normale. Sur desktop, seul le contenu du step défile
+            (colonne droite fixe avec la carte, voir plus bas). */}
+        <div className="flex flex-col h-full min-h-0 overflow-y-auto md:overflow-visible">
           {/* Header */}
           <div className="bg-primary px-5 pt-5 pb-3">
             {config.logo_url && (
@@ -190,7 +193,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
 
           {/* ── CARTE MOBILE : juste au-dessus du champ adresse (masquée sur desktop) ── */}
           {showMapPanel && (
-            <div className="md:hidden relative min-h-[300px] border-b border-gray-100">
+            <div className="md:hidden border-b border-gray-100">
               <RightPanel
                 step={step}
                 data={formData}
@@ -198,6 +201,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
                 isLoaded={isLoaded}
                 directions={directionsResult?.polyline}
                 directionsLoading={directionsLoading}
+                compact
               />
             </div>
           )}
@@ -205,7 +209,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
           {/* Contenu du step */}
           <div
             key={step}
-            className="step-transition px-5 py-4 bg-white overflow-y-auto flex-1 min-h-0"
+            className="step-transition px-5 py-4 bg-white md:overflow-y-auto md:flex-1 md:min-h-0"
           >
             {step === 1 && (
               <Step1Trajet

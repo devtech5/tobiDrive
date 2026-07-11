@@ -60,14 +60,14 @@ export default function App() {
 
   if (!config) {
     return (
-      <div className="h-screen w-screen bg-white flex items-center justify-center">
+      <div className="h-full w-full bg-white flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-white">
+    <div className="h-full w-full overflow-hidden bg-white">
       {error && (
         <p className="sr-only">Mode hors-ligne — données de démonstration</p>
       )}

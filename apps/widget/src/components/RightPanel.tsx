@@ -13,23 +13,31 @@ interface RightPanelProps {
   directions?: google.maps.DirectionsResult
   directionsLoading: boolean
   onChange?: (data: Partial<BookingFormData>) => void
+  /** Mobile : hauteur de carte fixe au lieu du mode plein cadre (absolute inset-0),
+      qui dépend d'une hauteur définie sur les ancêtres — non garantie hors de la
+      grille desktop et source de chevauchement avec le contenu suivant. */
+  compact?: boolean
 }
 
-export function RightPanel({ step, data, config, isLoaded, directions, directionsLoading }: RightPanelProps) {
+export function RightPanel({ step, data, config, isLoaded, directions, directionsLoading, compact }: RightPanelProps) {
   const vehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
   const hasRoute = !!(data.depart && data.arrivee)
   const hasPrice = data.tarif_total > 0
 
   return (
     <div className="flex flex-col h-full bg-gray-50">
-      {/* Carte — flex-1 + relative pour que absolute inset-0 fonctionne */}
-      <div className="relative flex-1 min-h-[260px]">
+      {/* Carte — desktop : flex-1 + relative pour que le mode plein cadre (absolute
+          inset-0) remplisse l'espace restant de la colonne (hauteur définie par la
+          grille). Mobile (compact) : la carte a sa propre hauteur fixe, pas besoin
+          de faire grandir ce conteneur. */}
+      <div className={compact ? 'relative' : 'relative flex-1 min-h-[260px]'}>
         <MapView
           isLoaded={isLoaded}
           depart={data.depart}
           arrivee={data.arrivee}
           directions={directions}
-          fullHeight
+          fullHeight={!compact}
+          className={compact ? 'w-full h-[260px]' : undefined}
           mapCenter={config.map_center}
         />
         {directionsLoading && (
