@@ -30,11 +30,16 @@ export function MapView({ isLoaded, depart, arrivee, directions, fullHeight, map
       zoom: center.zoom,
       center: { lat: center.lat, lng: center.lng },
       disableDefaultUI: true,
-      zoomControl: true,
-      // 'cooperative' : un swipe à un doigt scrolle la page normalement,
-      // il faut deux doigts pour déplacer/zoomer la carte (sinon la carte
-      // capte le geste et bloque le scroll de la page sur mobile).
-      gestureHandling: 'cooperative',
+      zoomControl: fullHeight,
+      // Carte plein cadre (desktop) : 'cooperative' — un swipe à un doigt
+      // scrolle la page, il faut deux doigts pour déplacer/zoomer la carte.
+      // Petite carte mobile (compact, dans le flux du formulaire) : 'none' —
+      // en 'cooperative', le premier swipe au-dessus de la carte affiche
+      // l'overlay "utilisez deux doigts" et intercepte le geste au lieu de
+      // scroller la page, ce qui donne l'impression que la carte "bloque"
+      // le défilement. En 'none', aucune interaction n'est captée : le
+      // swipe fait toujours défiler la page normalement.
+      gestureHandling: fullHeight ? 'cooperative' : 'none',
       styles: [
         { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
         { featureType: 'transit', elementType: 'labels', stylers: [{ visibility: 'off' }] },
