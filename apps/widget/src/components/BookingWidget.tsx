@@ -177,14 +177,15 @@ export function BookingWidget({ config }: BookingWidgetProps) {
             Sur desktop, seul le contenu du step défile (colonne droite fixe avec
             la carte, voir plus bas). */}
         <div className="flex flex-col h-auto overflow-visible md:h-full md:min-h-0">
-          {/* Header */}
-          <div className="bg-primary px-5 pt-5 pb-3">
+          {/* Header — logo et titre masqués sur mobile pour gagner de la hauteur
+              (le formulaire n'a pas de scroll interne, voir useReportHeight) */}
+          <div className="bg-primary px-5 py-2.5 md:pt-5 md:pb-3">
             {config.logo_url && (
-              <img src={config.logo_url} alt="Logo" className="h-7 mb-2 object-contain" />
+              <img src={config.logo_url} alt="Logo" className="hidden md:block h-7 mb-2 object-contain" />
             )}
-            <h2 className="text-white font-bold text-base">{config.titre}</h2>
+            <h2 className="hidden md:block text-white font-bold text-base">{config.titre}</h2>
             {step < 4 && (
-              <p className="text-white/70 text-xs mt-0.5">{STEP_LABELS[step]}</p>
+              <p className="text-white/70 text-xs md:mt-0.5">{STEP_LABELS[step]}</p>
             )}
           </div>
 
@@ -195,7 +196,9 @@ export function BookingWidget({ config }: BookingWidgetProps) {
             </div>
           )}
 
-          {/* ── CARTE MOBILE : juste au-dessus du champ adresse (masquée sur desktop) ── */}
+          {/* ── Stats trajet mobile : distance/durée (étape 1) ou récap (étape 3) —
+              sans la carte elle-même, masquée sur mobile pour gagner de la hauteur
+              (voir RightPanel hideMap) ── */}
           {showMapPanel && (
             <div className="md:hidden border-b border-gray-100">
               <RightPanel
@@ -206,6 +209,7 @@ export function BookingWidget({ config }: BookingWidgetProps) {
                 directions={directionsResult?.polyline}
                 directionsLoading={directionsLoading}
                 compact
+                hideMap
               />
             </div>
           )}

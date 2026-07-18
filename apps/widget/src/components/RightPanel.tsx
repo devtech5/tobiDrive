@@ -17,9 +17,12 @@ interface RightPanelProps {
       qui dépend d'une hauteur définie sur les ancêtres — non garantie hors de la
       grille desktop et source de chevauchement avec le contenu suivant. */
   compact?: boolean
+  /** Mobile : masque la carte elle-même (gain de hauteur pour éviter le scroll
+      dans l'iframe) — les stats distance/durée et le récap trajet restent affichés. */
+  hideMap?: boolean
 }
 
-export function RightPanel({ step, data, config, isLoaded, directions, directionsLoading, compact }: RightPanelProps) {
+export function RightPanel({ step, data, config, isLoaded, directions, directionsLoading, compact, hideMap }: RightPanelProps) {
   const vehicle = config.vehicles.find((v) => v.id === data.vehicle_id)
   const hasRoute = !!(data.depart && data.arrivee)
   const hasPrice = data.tarif_total > 0
@@ -30,22 +33,24 @@ export function RightPanel({ step, data, config, isLoaded, directions, direction
           inset-0) remplisse l'espace restant de la colonne (hauteur définie par la
           grille). Mobile (compact) : la carte a sa propre hauteur fixe, pas besoin
           de faire grandir ce conteneur. */}
-      <div className={compact ? 'relative' : 'relative flex-1 min-h-[260px]'}>
-        <MapView
-          isLoaded={isLoaded}
-          depart={data.depart}
-          arrivee={data.arrivee}
-          directions={directions}
-          fullHeight={!compact}
-          className={compact ? 'w-full h-[260px]' : undefined}
-          mapCenter={config.map_center}
-        />
-        {directionsLoading && (
-          <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
-      </div>
+      {!hideMap && (
+        <div className={compact ? 'relative' : 'relative flex-1 min-h-[260px]'}>
+          <MapView
+            isLoaded={isLoaded}
+            depart={data.depart}
+            arrivee={data.arrivee}
+            directions={directions}
+            fullHeight={!compact}
+            className={compact ? 'w-full h-[260px]' : undefined}
+            mapCenter={config.map_center}
+          />
+          {directionsLoading && (
+            <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+              <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Étape 1 — barre distance / durée sous la carte, comme le modèle */}
       {step === 1 && (
