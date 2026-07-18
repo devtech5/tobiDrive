@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { APP_DOMAIN } from "@/lib/constants";
+import { ReserveFrame } from "./ReserveFrame";
 
 interface TenantConfig {
   nom?: string;
@@ -54,16 +55,7 @@ export default async function ReservePage({
     ? `http://localhost:5173/?token=${token}&api_url=${apiUrlEncoded}`
     : `/widget/index.html?token=${token}&api_url=${apiUrlEncoded}`;
 
-  return (
-    // Plein écran, plein large : aucun habillage, l'iframe occupe tout l'espace disponible
-    // sur n'importe quelle taille d'écran (l'opérateur l'intègre déjà dans son propre site).
-    <div style={{ height: "100dvh", width: "100%", overflow: "hidden", background: "#0F172A" }}>
-      <iframe
-        src={widgetSrc}
-        style={{ width: "100%", height: "100%", border: "none", display: "block" }}
-        allow="geolocation"
-        title={`Réservation — ${orgName}`}
-      />
-    </div>
-  );
+  // Plein écran sur desktop. Sur mobile, ReserveFrame redimensionne l'iframe à la
+  // hauteur réelle du widget (pas de scroll interne) — voir ReserveFrame.tsx.
+  return <ReserveFrame src={widgetSrc} title={`Réservation — ${orgName}`} />;
 }

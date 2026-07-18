@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookingWidget } from './components/BookingWidget'
 import { mockConfig } from './data/mock-config'
+import { useReportHeight } from './hooks/useReportHeight'
 import type { WidgetConfig } from './types/widget-config'
 
 declare global {
@@ -26,6 +27,8 @@ function applyTheme(cfg: WidgetConfig) {
 export default function App() {
   const [config, setConfig] = useState<WidgetConfig | null>(null)
   const [error,  setError]  = useState(false)
+
+  useReportHeight()
 
   useEffect(() => {
     if (!token || !api_url) {
@@ -60,14 +63,14 @@ export default function App() {
 
   if (!config) {
     return (
-      <div className="h-full w-full bg-white flex items-center justify-center">
+      <div className="min-h-[200px] w-full bg-white flex items-center justify-center md:h-full md:min-h-0">
         <div className="w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="h-full w-full overflow-hidden bg-white">
+    <div className="h-auto w-full overflow-visible bg-white md:h-full md:overflow-hidden">
       {error && (
         <p className="sr-only">Mode hors-ligne — données de démonstration</p>
       )}

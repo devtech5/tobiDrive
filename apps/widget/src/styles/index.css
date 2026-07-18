@@ -15,12 +15,23 @@
   box-sizing: border-box;
 }
 
-/* Le widget doit remplir 100% de la boîte que lui donne son parent (l'iframe),
-   jamais 100vh/100vw : à l'intérieur d'une iframe imbriquée, ces unités de
-   viewport ne suivent pas fiablement le redimensionnement mobile (barre
-   d'adresse Safari iOS notamment), ce qui casse l'affichage sur téléphone. */
+/* Mobile : le document grandit à la hauteur réelle du contenu (pas de boîte
+   fixe, pas de scroll interne) — App.tsx mesure cette hauteur et la
+   transmet à la page parente (postMessage) pour qu'elle redimensionne
+   l'iframe en conséquence. C'est la page du site opérateur qui défile,
+   jamais l'intérieur de l'iframe.
+   Desktop (md+) : le widget remplit 100% de la boîte que lui donne son
+   parent (jamais 100vh/100vw : à l'intérieur d'une iframe imbriquée, ces
+   unités de viewport ne suivent pas fiablement le redimensionnement mobile
+   — barre d'adresse Safari iOS notamment). */
 html, body, #root {
-  height: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  html, body, #root {
+    height: 100%;
+  }
 }
 
 /* Supprimer les bordures des inputs auto-remplis par le navigateur */

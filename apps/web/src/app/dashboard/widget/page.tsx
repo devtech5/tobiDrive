@@ -85,14 +85,26 @@ export default function LiensReservationPage() {
   }
 
   function embedCode(mod: Module) {
+    const frameId = `tobidrive-widget-${mod.id}`;
     return `<iframe
+  id="${frameId}"
   src="${reserveLink(mod)}"
   width="100%"
   height="900"
   style="border:none;max-width:1020px;"
   allow="geolocation"
   title="Réservation ${mod.label}"
-></iframe>`;
+></iframe>
+<script>
+(function () {
+  var frame = document.getElementById("${frameId}");
+  window.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "tobidrive:widget-resize") return;
+    if (window.innerWidth >= 768) return;
+    frame.style.height = event.data.height + "px";
+  });
+})();
+</script>`;
   }
 
   async function copy(text: string, key: string) {

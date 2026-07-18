@@ -161,18 +161,22 @@ export function BookingWidget({ config }: BookingWidgetProps) {
 
   return (
     <div
-      className="font-widget bg-white overflow-hidden w-full h-full"
+      className="font-widget bg-white w-full h-auto overflow-visible md:h-full md:overflow-hidden"
       style={{ maxWidth: isWide ? 'none' : '480px' }}
     >
       {/* CSS Grid sur desktop → les 2 colonnes ont automatiquement la même hauteur.
           La colonne droite (carte / liste véhicules) est fluide (1fr) pour occuper
-          tout l'espace disponible, quelle que soit la largeur de l'iframe. */}
-      <div className={showMapPanel ? 'grid h-full md:grid-cols-[380px_1fr]' : 'flex flex-col h-full'}>
+          tout l'espace disponible, quelle que soit la largeur de l'iframe.
+          Mobile : pas de hauteur fixe — le document grandit avec son contenu et
+          l'iframe est redimensionnée en conséquence (voir useReportHeight), donc
+          pas de grille contrainte non plus. */}
+      <div className={showMapPanel ? 'grid h-auto md:h-full md:grid-cols-[380px_1fr]' : 'flex flex-col h-auto md:h-full'}>
         {/* ── COLONNE GAUCHE ── */}
-        {/* Sur mobile, toute la colonne défile d'un bloc (en-tête, carte, formulaire) —
-            comme une page normale. Sur desktop, seul le contenu du step défile
-            (colonne droite fixe avec la carte, voir plus bas). */}
-        <div className="flex flex-col h-full min-h-0 overflow-y-auto md:overflow-visible">
+        {/* Sur mobile, aucun scroll interne : la colonne (en-tête, carte, formulaire)
+            grandit avec son contenu, c'est la page du site opérateur qui défile.
+            Sur desktop, seul le contenu du step défile (colonne droite fixe avec
+            la carte, voir plus bas). */}
+        <div className="flex flex-col h-auto overflow-visible md:h-full md:min-h-0">
           {/* Header */}
           <div className="bg-primary px-5 pt-5 pb-3">
             {config.logo_url && (
