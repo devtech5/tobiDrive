@@ -103,24 +103,30 @@ export async function POST(
   // Paiement en ligne : on ne notifie qu'une fois le paiement confirmé (voir /booking/[id]/confirm) —
   // ici on crée juste la session Stripe Checkout sur le compte propre du tenant
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const session = await stripe!.checkout.sessions.create({
-    mode: "payment",
-    customer_email: client_email,
-    line_items: [{
-      price_data: {
-        currency: devise.toLowerCase(),
-        product_data: { name: `Réservation VTC — ${vehicle.nom}` },
-        unit_amount: toStripeAmount(tarif_total ?? 0, devise),
-      },
-      quantity: 1,
-    }],
-    success_url: `${appUrl}/paiement/confirmation?token=${token}&booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url:  `${appUrl}/paiement/annule?token=${token}&booking_id=${booking.id}`,
-    metadata: { booking_id: booking.id, tenant_id: tenant.id },
-  });
+  try {
+    const session = await stripe!.checkout.sessions.create({
+      mode: "payment",
+      customer_email: client_email,
+      line_items: [{
+        price_data: {
+          currency: devise.toLowerCase(),
+          product_data: { name: `Réservation VTC — ${vehicle.nom}` },
+          unit_amount: toStripeAmount(tarif_total ?? 0, devise),
+        },
+        quantity: 1,
+      }],
+      success_url: `${appUrl}/paiement/confirmation?token=${token}&booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url:  `${appUrl}/paiement/annule?token=${token}&booking_id=${booking.id}`,
+      metadata: { booking_id: booking.id, tenant_id: tenant.id },
+    });
 
-  return NextResponse.json(
-    { booking_id: booking.id, statut: "PENDING", checkout_url: session.url },
-    { status: 201, headers: CORS },
-  );
+    return NextResponse.json(
+      { booking_id: booking.id, statut: "PENDING", checkout_url: session.url },
+      { status: 201, headers: CORS },
+    );
+  } catch (e) {
+    console.error("[widget/booking] Stripe checkout session error:", e);
+    const message = e instanceof Error ? e.message : "Erreur lors de la création du paiement";
+    return NextResponse.json({ error: `Paiement en ligne indisponible : ${message}` }, { status: 502, headers: CORS });
+  }
 }

@@ -42,7 +42,14 @@ export async function GET(
     return NextResponse.json({ error: "Paiement en ligne indisponible pour cet opérateur" }, { status: 400, headers: CORS });
   }
 
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  let session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch (e) {
+    console.error("[widget/booking/confirm] Stripe session retrieve error:", e);
+    const message = e instanceof Error ? e.message : "Erreur lors de la vérification du paiement";
+    return NextResponse.json({ success: false, error: message }, { status: 502, headers: CORS });
+  }
   if (session.metadata?.booking_id !== booking.id || session.payment_status !== "paid") {
     return NextResponse.json({ success: false, error: "Paiement non confirmé" }, { status: 402, headers: CORS });
   }
