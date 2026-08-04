@@ -41,6 +41,14 @@ interface GatewayForm {
   values: Record<string, string>;
 }
 
+interface StripeConnectStatus {
+  connected: boolean;
+  account_id?: string;
+  charges_enabled?: boolean;
+  details_submitted?: boolean;
+  email?: string | null;
+}
+
 function getTabs(t: (key: TKey) => string) {
   return [
     { value: "profil",        label: t("par_tab_profil"),        icon: User },
@@ -153,6 +161,10 @@ function ParametresPageInner() {
   const [expandedGateway, setExpandedGateway] = useState<string | null>(null);
   const [gatewayForms, setGatewayForms] = useState<Record<string, GatewayForm>>({});
   const [gatewaySaving, setGatewaySaving] = useState<string | null>(null);
+
+  const [stripeStatus, setStripeStatus] = useState<StripeConnectStatus | null>(null);
+  const [stripeConnecting, setStripeConnecting] = useState(false);
+  const [stripeDisconnecting, setStripeDisconnecting] = useState(false);
 
   const tabParam = searchParams.get("tab");
   const activeTab: TabValue = TABS.some(tb => tb.value === tabParam) ? (tabParam as TabValue) : "general";
@@ -291,6 +303,54 @@ function ParametresPageInner() {
   useEffect(() => {
     fetchGateways();
   }, [fetchGateways]);
+
+  const fetchStripeStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/stripe/connect/status");
+      if (!res.ok) return;
+      setStripeStatus(await res.json());
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStripeStatus();
+  }, [fetchStripeStatus]);
+
+  // Retour de la redirection OAuth Stripe Connect (voir /api/stripe/connect/callback)
+  useEffect(() => {
+    const result = searchParams.get("stripe_connect");
+    if (!result) return;
+    if (result === "success") {
+      toast.success(t("par_stripe_connect_success"));
+      fetchStripeStatus();
+    } else if (result === "error") {
+      toast.error(t("par_stripe_connect_error"));
+    }
+    router.replace("/dashboard/parametres?tab=paiements", { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  function connectStripe() {
+    setStripeConnecting(true);
+    window.location.href = "/api/stripe/connect/authorize";
+  }
+
+  async function disconnectStripe() {
+    if (!window.confirm(t("par_stripe_disconnect_confirm"))) return;
+    setStripeDisconnecting(true);
+    try {
+      const res = await fetch("/api/stripe/connect/disconnect", { method: "POST" });
+      if (!res.ok) throw new Error();
+      setStripeStatus({ connected: false });
+      toast.success(t("par_stripe_disconnected"));
+    } catch {
+      toast.error(t("par_generic_error"));
+    } finally {
+      setStripeDisconnecting(false);
+    }
+  }
 
   function gatewayForm(type: GatewayType): GatewayForm {
     const status = gateways.find(g => g.type === type);
@@ -977,7 +1037,7 @@ function ParametresPageInner() {
                     <div>
                       <p className="text-xs text-muted-foreground">{t("par_active_gateways")}</p>
                       <p className="text-xl font-bold text-emerald-600">
-                        {gateways.filter(g => g.actif).length}
+                        {gateways.filter(g => g.actif).length + (stripeStatus?.connected ? 1 : 0)}
                       </p>
                     </div>
                   </CardContent>
@@ -989,7 +1049,7 @@ function ParametresPageInner() {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">{t("par_available_gateways")}</p>
-                      <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length}</p>
+                      <p className="text-xl font-bold text-blue-600">{GATEWAY_META.length + 1}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -1003,7 +1063,7 @@ function ParametresPageInner() {
                       <p className="text-sm font-bold text-violet-600">
                         {[
                           form.paiement_chauffeur && t("par_method_driver"),
-                          gateways.some(g => g.actif) && t("par_method_online"),
+                          (gateways.some(g => g.actif) || stripeStatus?.connected) && t("par_method_online"),
                         ].filter(Boolean).join(", ") || t("par_method_none")}
                       </p>
                     </div>
@@ -1020,6 +1080,71 @@ function ParametresPageInner() {
                       <p className="text-xs text-muted-foreground">{t("par_driver_payment_desc")}</p>
                     </div>
                     <Switch checked={form.paiement_chauffeur} onCheckedChange={v => set("paiement_chauffeur", v)} />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Stripe Connect — compte indépendant du tenant, connecté via OAuth */}
+              <Card className="border-0 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <CreditCard size={16} className="text-indigo-600" />
+                    {t("par_stripe_connect_title")}
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">{t("par_stripe_connect_desc")}</p>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-border gap-4 flex-wrap">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">ST</div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              stripeStatus?.connected
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : "border-border text-muted-foreground",
+                            )}
+                          >
+                            {stripeStatus?.connected ? t("par_stripe_connected_badge") : t("par_stripe_not_connected_badge")}
+                          </Badge>
+                        </div>
+                        {stripeStatus?.connected && (
+                          <p className="text-xs text-muted-foreground truncate mt-1">
+                            {t("par_stripe_account_label")} : {stripeStatus.email || stripeStatus.account_id}
+                          </p>
+                        )}
+                        {stripeStatus?.connected && stripeStatus.details_submitted === false && (
+                          <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                            <ShieldAlert size={12} className="flex-shrink-0" />
+                            {t("par_stripe_pending_setup")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {stripeStatus?.connected ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={disconnectStripe}
+                        disabled={stripeDisconnecting}
+                        className="gap-1.5 flex-shrink-0"
+                      >
+                        {stripeDisconnecting && <Loader2 size={12} className="animate-spin" />}
+                        {t("par_stripe_disconnect_btn")}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={connectStripe}
+                        disabled={stripeConnecting}
+                        className="gap-1.5 flex-shrink-0"
+                      >
+                        {stripeConnecting && <Loader2 size={12} className="animate-spin" />}
+                        {stripeConnecting ? t("par_stripe_connecting") : t("par_stripe_connect_btn")}
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

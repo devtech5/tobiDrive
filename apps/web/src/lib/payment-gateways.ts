@@ -19,19 +19,9 @@ export interface GatewayMeta {
 }
 
 // Chaque passerelle a ses propres identifiants — pas de format clé publique/secrète uniforme.
+// Stripe n'est plus dans cette liste : il se connecte désormais via OAuth (Stripe Connect,
+// voir dashboard/parametres > Paiements et /api/stripe/connect/*), plus de clés à saisir à la main.
 export const GATEWAY_META: GatewayMeta[] = [
-  {
-    type: "STRIPE",
-    label: "Stripe",
-    initials: "ST",
-    color: "bg-indigo-600",
-    description: "Paiement par carte bancaire — connectez votre propre compte Stripe, indépendant de la plateforme.",
-    defaultTitre: "Stripe",
-    fields: [
-      { key: "public_key", label: "Clé publique",  type: "text",     placeholder: "pk_live_...", prefixes: ["pk_"] },
-      { key: "secret_key", label: "Clé secrète",    type: "password", placeholder: "sk_live_...", prefixes: ["sk_"] },
-    ],
-  },
   {
     type: "PAYSTACK",
     label: "Paystack",

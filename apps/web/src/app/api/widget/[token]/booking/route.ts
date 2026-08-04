@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateBookingRef } from "@/lib/refs";
 import { sendBookingNotifications } from "@/lib/booking-notifications";
-import { getTenantStripe, toStripeAmount } from "@/lib/tenant-stripe";
+import { getTenantStripeAccountId, toStripeAmount } from "@/lib/tenant-stripe";
+import { getStripe } from "@/lib/stripe";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -56,9 +57,9 @@ export async function POST(
   const devise = body.devise ?? tenant.settings?.devise ?? "XOF";
   const paiementMode = body.paiement_mode === "ONLINE" ? "ONLINE" : "DRIVER";
 
-  // Le paiement en ligne exige une passerelle Stripe active côté tenant — sinon on refuse plutôt que d'accepter une réservation non payable
-  const stripe = paiementMode === "ONLINE" ? await getTenantStripe(tenant.id) : null;
-  if (paiementMode === "ONLINE" && !stripe) {
+  // Le paiement en ligne exige un compte Stripe connecté côté tenant — sinon on refuse plutôt que d'accepter une réservation non payable
+  const stripeAccountId = paiementMode === "ONLINE" ? await getTenantStripeAccountId(tenant.id) : null;
+  if (paiementMode === "ONLINE" && !stripeAccountId) {
     return NextResponse.json({ error: "Paiement en ligne indisponible pour cet opérateur" }, { status: 400, headers: CORS });
   }
 
@@ -104,21 +105,24 @@ export async function POST(
   // ici on crée juste la session Stripe Checkout sur le compte propre du tenant
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   try {
-    const session = await stripe!.checkout.sessions.create({
-      mode: "payment",
-      customer_email: client_email,
-      line_items: [{
-        price_data: {
-          currency: devise.toLowerCase(),
-          product_data: { name: `Réservation VTC — ${vehicle.nom}` },
-          unit_amount: toStripeAmount(tarif_total ?? 0, devise),
-        },
-        quantity: 1,
-      }],
-      success_url: `${appUrl}/paiement/confirmation?token=${token}&booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url:  `${appUrl}/paiement/annule?token=${token}&booking_id=${booking.id}`,
-      metadata: { booking_id: booking.id, tenant_id: tenant.id },
-    });
+    const session = await getStripe().checkout.sessions.create(
+      {
+        mode: "payment",
+        customer_email: client_email,
+        line_items: [{
+          price_data: {
+            currency: devise.toLowerCase(),
+            product_data: { name: `Réservation VTC — ${vehicle.nom}` },
+            unit_amount: toStripeAmount(tarif_total ?? 0, devise),
+          },
+          quantity: 1,
+        }],
+        success_url: `${appUrl}/paiement/confirmation?token=${token}&booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url:  `${appUrl}/paiement/annule?token=${token}&booking_id=${booking.id}`,
+        metadata: { booking_id: booking.id, tenant_id: tenant.id },
+      },
+      { stripeAccount: stripeAccountId! },
+    );
 
     return NextResponse.json(
       { booking_id: booking.id, statut: "PENDING", checkout_url: session.url },

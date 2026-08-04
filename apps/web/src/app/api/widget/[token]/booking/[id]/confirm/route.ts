@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { sendBookingNotifications } from "@/lib/booking-notifications";
-import { getTenantStripe } from "@/lib/tenant-stripe";
+import { getTenantStripeAccountId } from "@/lib/tenant-stripe";
+import { getStripe } from "@/lib/stripe";
+import { finalizeBookingPayment } from "@/lib/booking-payment";
 
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
@@ -37,14 +38,16 @@ export async function GET(
     return NextResponse.json({ success: true, booking_id: booking.id }, { headers: CORS });
   }
 
-  const stripe = await getTenantStripe(tenant.id);
-  if (!stripe) {
+  const stripeAccountId = await getTenantStripeAccountId(tenant.id);
+  if (!stripeAccountId) {
     return NextResponse.json({ error: "Paiement en ligne indisponible pour cet opérateur" }, { status: 400, headers: CORS });
   }
 
+  // Fast-path UX au retour du navigateur — le webhook Connect (/api/webhooks/stripe/connect)
+  // reste la source de vérité si ce retour n'a jamais lieu (onglet fermé, réseau coupé, etc.)
   let session;
   try {
-    session = await stripe.checkout.sessions.retrieve(sessionId);
+    session = await getStripe().checkout.sessions.retrieve(sessionId, {}, { stripeAccount: stripeAccountId });
   } catch (e) {
     console.error("[widget/booking/confirm] Stripe session retrieve error:", e);
     const message = e instanceof Error ? e.message : "Erreur lors de la vérification du paiement";
@@ -54,15 +57,7 @@ export async function GET(
     return NextResponse.json({ success: false, error: "Paiement non confirmé" }, { status: 402, headers: CORS });
   }
 
-  const updated = await prisma.booking.update({
-    where: { id: booking.id },
-    data: { paiement_statut: "PAID" },
-  });
-
-  const vehicle = await prisma.vehicle.findUnique({ where: { id: booking.vehicle_id } });
-  if (vehicle) {
-    sendBookingNotifications(tenant, tenant.settings, vehicle, updated);
-  }
+  await finalizeBookingPayment(tenant, booking);
 
   return NextResponse.json({ success: true, booking_id: booking.id }, { headers: CORS });
 }
