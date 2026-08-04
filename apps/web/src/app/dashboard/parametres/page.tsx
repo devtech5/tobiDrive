@@ -345,13 +345,13 @@ function ParametresPageInner() {
           values:  f.values,
         }),
       });
-      if (!res.ok) throw new Error();
       const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
       upsertGatewayState(json);
       setGatewayForms(prev => ({ ...prev, [type]: { titre: json.titre, sandbox: json.sandbox, values: {} } }));
       toast.success(t("par_gateway_keys_saved"));
-    } catch {
-      toast.error(t("par_gateway_save_error"));
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : t("par_gateway_save_error"));
     } finally {
       setGatewaySaving(null);
     }

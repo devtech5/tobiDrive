@@ -5,6 +5,7 @@ export interface GatewayFieldDef {
   label: string;
   type: "text" | "password";
   placeholder?: string;
+  prefixes?: string[]; // préfixes attendus (ex. "sk_" pour une clé secrète Stripe) — évite les confusions entre passerelles
 }
 
 export interface GatewayMeta {
@@ -27,8 +28,8 @@ export const GATEWAY_META: GatewayMeta[] = [
     description: "Paiement par carte bancaire — connectez votre propre compte Stripe, indépendant de la plateforme.",
     defaultTitre: "Stripe",
     fields: [
-      { key: "public_key", label: "Clé publique",  type: "text",     placeholder: "pk_live_..." },
-      { key: "secret_key", label: "Clé secrète",    type: "password", placeholder: "sk_live_..." },
+      { key: "public_key", label: "Clé publique",  type: "text",     placeholder: "pk_live_...", prefixes: ["pk_"] },
+      { key: "secret_key", label: "Clé secrète",    type: "password", placeholder: "sk_live_...", prefixes: ["sk_"] },
     ],
   },
   {
@@ -39,8 +40,8 @@ export const GATEWAY_META: GatewayMeta[] = [
     description: "Passerelle de paiement africaine — cartes Visa/Mastercard, Mobile Money.",
     defaultTitre: "Paystack",
     fields: [
-      { key: "public_key", label: "Clé publique", type: "text",     placeholder: "pk_live_..." },
-      { key: "secret_key", label: "Clé secrète",   type: "password", placeholder: "sk_live_..." },
+      { key: "public_key", label: "Clé publique", type: "text",     placeholder: "pk_live_...", prefixes: ["pk_"] },
+      { key: "secret_key", label: "Clé secrète",   type: "password", placeholder: "sk_live_...", prefixes: ["sk_"] },
     ],
   },
   {
@@ -53,7 +54,7 @@ export const GATEWAY_META: GatewayMeta[] = [
     fields: [
       { key: "api_username", label: "API Username", type: "text",     placeholder: "pk_live_..." },
       { key: "api_password", label: "API Password",  type: "password" },
-      { key: "merchant_key",  label: "Merchant Key",  type: "text",   placeholder: "mk_live_..." },
+      { key: "merchant_key",  label: "Merchant Key",  type: "text",   placeholder: "mk_live_...", prefixes: ["mk_"] },
     ],
   },
   {

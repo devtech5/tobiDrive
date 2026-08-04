@@ -32,6 +32,19 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ type
   if (titre !== undefined)   data.titre = titre || null;
 
   if (values) {
+    // Rejette une valeur dont le préfixe ne correspond pas au champ attendu — évite de coller par erreur
+    // la clé d'une autre passerelle (ex. merchant_key AfribaPay "mk_..." dans le champ Stripe "secret_key")
+    for (const f of meta.fields) {
+      const v = values[f.key];
+      if (!v || !f.prefixes) continue;
+      if (!f.prefixes.some(p => v.startsWith(p))) {
+        return NextResponse.json(
+          { error: `${f.label} invalide : doit commencer par "${f.prefixes.join('" ou "')}"` },
+          { status: 400 },
+        );
+      }
+    }
+
     const creds = existing ? decryptCredentials(existing) : {};
     for (const f of meta.fields) {
       const v = values[f.key];
