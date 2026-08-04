@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateBookingRef } from "@/lib/refs";
-import { sendBookingConfirmation, sendOperatorNotification } from "@/lib/email";
-import { sendSmsBookingConfirmation, sendSmsOperatorNotification, sendWhatsAppBookingConfirmation, sendWhatsAppOperatorNotification } from "@/lib/sms";
+import { sendBookingNotifications } from "@/lib/booking-notifications";
+import { getTenantStripe, toStripeAmount } from "@/lib/tenant-stripe";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -54,6 +54,13 @@ export async function POST(
   }
 
   const devise = body.devise ?? tenant.settings?.devise ?? "XOF";
+  const paiementMode = body.paiement_mode === "ONLINE" ? "ONLINE" : "DRIVER";
+
+  // Le paiement en ligne exige une passerelle Stripe active côté tenant — sinon on refuse plutôt que d'accepter une réservation non payable
+  const stripe = paiementMode === "ONLINE" ? await getTenantStripe(tenant.id) : null;
+  if (paiementMode === "ONLINE" && !stripe) {
+    return NextResponse.json({ error: "Paiement en ligne indisponible pour cet opérateur" }, { status: 400, headers: CORS });
+  }
 
   const booking = await prisma.booking.create({
     data: {
@@ -70,7 +77,7 @@ export async function POST(
       duree_minutes: duree_minutes ?? 0,
       tarif_total:   tarif_total   ?? 0,
       devise,
-      paiement_mode:  body.paiement_mode  ?? "DRIVER",
+      paiement_mode:  paiementMode,
       paiement_statut: "PENDING",
       passagers: passagers ?? 1,
       bagages:   bagages   ?? 0,
@@ -87,44 +94,33 @@ export async function POST(
     },
   });
 
-  // Données pour les notifications
-  const notifData = {
-    booking_id:    booking.id,
-    client_prenom, client_nom, client_email,
-    vehicule:      vehicle.nom,
-    depart:        depart_adresse,
-    arrivee:       arrivee_adresse,
-    date_aller:    new Date(date_aller).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }),
-    tarif:         (tarif_total ?? 0).toLocaleString(),
-    devise,
-    operateur_nom: tenant.nom,
-    operateur_telephone: tenant.telephone ?? undefined,
-  };
+  // Paiement au chauffeur : réservation confirmée immédiatement, notifications tout de suite
+  if (paiementMode === "DRIVER") {
+    sendBookingNotifications(tenant, tenant.settings, vehicle, booking);
+    return NextResponse.json({ booking_id: booking.id, statut: "PENDING" }, { status: 201, headers: CORS });
+  }
 
-  const s = tenant.settings;
-  const notifParams = { client: `${client_prenom} ${client_nom}`, vehicule: vehicle.nom, date: notifData.date_aller, tarif: notifData.tarif, devise };
+  // Paiement en ligne : on ne notifie qu'une fois le paiement confirmé (voir /booking/[id]/confirm) —
+  // ici on crée juste la session Stripe Checkout sur le compte propre du tenant
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const session = await stripe!.checkout.sessions.create({
+    mode: "payment",
+    customer_email: client_email,
+    line_items: [{
+      price_data: {
+        currency: devise.toLowerCase(),
+        product_data: { name: `Réservation VTC — ${vehicle.nom}` },
+        unit_amount: toStripeAmount(tarif_total ?? 0, devise),
+      },
+      quantity: 1,
+    }],
+    success_url: `${appUrl}/paiement/confirmation?token=${token}&booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url:  `${appUrl}/paiement/annule?token=${token}&booking_id=${booking.id}`,
+    metadata: { booking_id: booking.id, tenant_id: tenant.id },
+  });
 
-  // Notifications en parallèle — fire & forget
-  Promise.all([
-    sendBookingConfirmation(client_email, notifData),
-    sendOperatorNotification(tenant.email, notifData),
-    ...(s?.notif_sms && client_telephone
-      ? [sendSmsBookingConfirmation(client_telephone, { ...notifParams, operateur: tenant.nom })]
-      : []
-    ),
-    ...(s?.notif_sms && tenant.telephone
-      ? [sendSmsOperatorNotification(tenant.telephone, notifParams)]
-      : []
-    ),
-    ...(s?.notif_whatsapp && client_telephone
-      ? [sendWhatsAppBookingConfirmation(client_telephone, { ...notifParams, operateur: tenant.nom })]
-      : []
-    ),
-    ...(s?.notif_whatsapp && (s.whatsapp_number ?? tenant.telephone)
-      ? [sendWhatsAppOperatorNotification((s.whatsapp_number ?? tenant.telephone)!, notifParams)]
-      : []
-    ),
-  ]).catch(console.error);
-
-  return NextResponse.json({ booking_id: booking.id, statut: "PENDING" }, { status: 201, headers: CORS });
+  return NextResponse.json(
+    { booking_id: booking.id, statut: "PENDING", checkout_url: session.url },
+    { status: 201, headers: CORS },
+  );
 }

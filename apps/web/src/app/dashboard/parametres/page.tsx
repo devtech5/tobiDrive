@@ -339,6 +339,7 @@ function ParametresPageInner() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          actif:   true,
           titre:   f.titre,
           sandbox: f.sandbox,
           values:  f.values,

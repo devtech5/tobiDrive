@@ -144,7 +144,11 @@ export function BookingWidget({ config }: BookingWidgetProps) {
         throw new Error((err as { error?: string }).error ?? 'Erreur serveur')
       }
 
-      const data = await res.json() as { booking_id: string }
+      const data = await res.json() as { booking_id: string; checkout_url?: string }
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url
+        return
+      }
       setBookingId(data.booking_id)
       setStep(4)
     } catch (err) {

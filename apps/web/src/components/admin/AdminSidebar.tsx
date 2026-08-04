@@ -9,6 +9,7 @@ import {
   Layers,
   Globe2,
   ClipboardList,
+  CreditCard,
   LogOut,
   ChevronRight,
 } from "lucide-react";
@@ -66,6 +67,7 @@ export function AdminSidebar({ pendingModes = 0 }: AdminSidebarProps) {
     { href: "/admin/tenants", label: t("adt_title"),       icon: Building2 },
     { href: "/admin/carte",   label: t("adc_title"),       icon: Globe2 },
     { href: "/admin/assignations", label: t("ada_title"),       icon: ClipboardList },
+    { href: "/admin/paiements",    label: t("adp_title"),       icon: CreditCard },
     { href: "/admin/modes",        label: t("adm_modes_title"), icon: Layers, badge: pendingModes },
   ];
 

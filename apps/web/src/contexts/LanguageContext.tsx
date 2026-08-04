@@ -873,6 +873,15 @@ const T = {
     ada_no_results: "Aucune course trouvée",
     ada_page_label: "Page {page} / {total}", ada_prev: "Précédent", ada_next: "Suivant",
 
+    // ── Admin — Vérification clés Stripe ──
+    adp_title: "Paiements Stripe", adp_subtitle: "Vérification des clés Stripe enregistrées par les opérateurs",
+    adp_refresh: "Rafraîchir", adp_loading: "Vérification en cours…", adp_err_load: "Impossible de charger le rapport",
+    adp_total: "Total", adp_valides: "Clés valides", adp_invalides: "Clés invalides", adp_sans_cle: "Sans clé",
+    adp_col_tenant: "Opérateur", adp_col_actif: "Actif", adp_col_mode: "Mode déclaré", adp_col_mode_reel: "Mode réel",
+    adp_col_statut: "Statut", adp_col_erreur: "Détail", adp_empty: "Aucune passerelle Stripe enregistrée",
+    adp_badge_valide: "Valide", adp_badge_invalide: "Invalide", adp_badge_sans_cle: "Sans clé",
+    adp_mode_live: "Live", adp_mode_test: "Test",
+
     // ── Admin — Changements de mode ──
     adm_modes_title: "Changements de mode",
     adm_modes_subtitle: "Demandes de changement de mode d'exploitation en attente",
@@ -2139,6 +2148,15 @@ const T = {
     ada_no_results: "No trips found",
     ada_page_label: "Page {page} / {total}", ada_prev: "Previous", ada_next: "Next",
 
+    // ── Admin — Stripe key verification ──
+    adp_title: "Stripe payments", adp_subtitle: "Verification of Stripe keys registered by operators",
+    adp_refresh: "Refresh", adp_loading: "Verifying…", adp_err_load: "Unable to load the report",
+    adp_total: "Total", adp_valides: "Valid keys", adp_invalides: "Invalid keys", adp_sans_cle: "No key",
+    adp_col_tenant: "Operator", adp_col_actif: "Active", adp_col_mode: "Declared mode", adp_col_mode_reel: "Actual mode",
+    adp_col_statut: "Status", adp_col_erreur: "Detail", adp_empty: "No Stripe gateway registered",
+    adp_badge_valide: "Valid", adp_badge_invalide: "Invalid", adp_badge_sans_cle: "No key",
+    adp_mode_live: "Live", adp_mode_test: "Test",
+
     // ── Admin — Mode changes ──
     adm_modes_title: "Mode change requests",
     adm_modes_subtitle: "Pending operating mode change requests",
@@ -3404,6 +3422,15 @@ const T = {
     ada_th_date: "Fecha", ada_th_operator: "Operador", ada_th_fare: "Tarifa",
     ada_no_results: "Ningún viaje encontrado",
     ada_page_label: "Página {page} / {total}", ada_prev: "Anterior", ada_next: "Siguiente",
+
+    // ── Admin — Verificación de claves Stripe ──
+    adp_title: "Pagos Stripe", adp_subtitle: "Verificación de las claves Stripe registradas por los operadores",
+    adp_refresh: "Actualizar", adp_loading: "Verificando…", adp_err_load: "No se pudo cargar el informe",
+    adp_total: "Total", adp_valides: "Claves válidas", adp_invalides: "Claves inválidas", adp_sans_cle: "Sin clave",
+    adp_col_tenant: "Operador", adp_col_actif: "Activo", adp_col_mode: "Modo declarado", adp_col_mode_reel: "Modo real",
+    adp_col_statut: "Estado", adp_col_erreur: "Detalle", adp_empty: "Ninguna pasarela Stripe registrada",
+    adp_badge_valide: "Válida", adp_badge_invalide: "Inválida", adp_badge_sans_cle: "Sin clave",
+    adp_mode_live: "Live", adp_mode_test: "Test",
 
     // ── Admin — Cambios de modo ──
     adm_modes_title: "Cambios de modo",
