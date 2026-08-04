@@ -872,7 +872,7 @@ Interface dédiée accessible sur mobile et web.
 - [~] Rapports avancés (Entreprise) — page `dashboard/rapport` existe, fix récent sur cohérence revenus
 - [x] Super Admin dashboard (tenants, modes, stats, carte — `api/admin/*`)
 - [x] Tracking GPS temps réel (chauffeur → client, `api/chauffeur/position`, `api/track/[token]`)
-- [ ] Mobile Money (CinetPay/Fedapay) — pas de trace dans le code, passerelles génériques (`payment-gateways`) + Stripe Connect seulement
+- [ ] Mobile Money (CinetPay/Fedapay) — pas de trace dans le code ; AfribaPay et PayTech avaient été ajoutés comme passerelles génériques puis retirés (jamais branchées sur un vrai encaissement) ; seul Stripe est aujourd'hui pleinement fonctionnel (checkout par tenant, câblé sur les réservations VTC)
 - [ ] Multi-langues (EN + ES)
 - [x] Système de notation / avis (`bookings/[id]/review`)
 - [x] Changement de mode (avec validation Super Admin — `api/admin/modes`, `api/me/modes`)

@@ -1038,7 +1038,7 @@ function ParametresPageInner() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-                    {/* ── Stripe / Paystack / Afribapay / PayTech — chaque tenant connecte ses propres identifiants, indépendamment de la plateforme ── */}
+                    {/* ── Stripe / Paystack — chaque tenant connecte ses propres identifiants, indépendamment de la plateforme ── */}
                     {GATEWAY_META.map(({ type, label, initials, color, description, defaultTitre, fields }) => {
                       const status = gateways.find(g => g.type === type);
                       const f = gatewayForm(type);

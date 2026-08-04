@@ -1,4 +1,4 @@
-export type GatewayType = "STRIPE" | "PAYSTACK" | "AFRIBAPAY" | "PAYTECH";
+export type GatewayType = "STRIPE" | "PAYSTACK";
 
 export interface GatewayFieldDef {
   key: string;
@@ -42,31 +42,6 @@ export const GATEWAY_META: GatewayMeta[] = [
     fields: [
       { key: "public_key", label: "Clé publique", type: "text",     placeholder: "pk_live_...", prefixes: ["pk_"] },
       { key: "secret_key", label: "Clé secrète",   type: "password", placeholder: "sk_live_...", prefixes: ["sk_"] },
-    ],
-  },
-  {
-    type: "AFRIBAPAY",
-    label: "Afribapay",
-    initials: "AP",
-    color: "bg-red-500",
-    description: "Agrégateur de paiement panafricain — Mobile Money multi-opérateurs (CI, SN, CM, etc.).",
-    defaultTitre: "AfribaPAY (Mobile Money)",
-    fields: [
-      { key: "api_username", label: "API Username", type: "text",     placeholder: "pk_live_..." },
-      { key: "api_password", label: "API Password",  type: "password" },
-      { key: "merchant_key",  label: "Merchant Key",  type: "text",   placeholder: "mk_live_...", prefixes: ["mk_"] },
-    ],
-  },
-  {
-    type: "PAYTECH",
-    label: "PayTech",
-    initials: "PT",
-    color: "bg-blue-900",
-    description: "Solution de paiement sénégalaise — Mobile Money (Orange, Wave, Free).",
-    defaultTitre: "PayTech",
-    fields: [
-      { key: "api_key",    label: "Clé API",    type: "text" },
-      { key: "api_secret", label: "Secret API", type: "password" },
     ],
   },
 ];

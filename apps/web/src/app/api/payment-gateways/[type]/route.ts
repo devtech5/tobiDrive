@@ -33,7 +33,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ type
 
   if (values) {
     // Rejette une valeur dont le préfixe ne correspond pas au champ attendu — évite de coller par erreur
-    // la clé d'une autre passerelle (ex. merchant_key AfribaPay "mk_..." dans le champ Stripe "secret_key")
+    // la clé d'une autre passerelle (ex. clé publique "pk_..." dans le champ Stripe "secret_key")
     for (const f of meta.fields) {
       const v = values[f.key];
       if (!v || !f.prefixes) continue;
