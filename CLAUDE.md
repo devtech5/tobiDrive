@@ -55,6 +55,13 @@
 APP_NAME="Tobi Drive"
 APP_URL="tobidrive.com"
 APP_TAGLINE="Gérez votre flotte, publiez vos services, partout dans le monde."
+
+# Facultatif : secret des codes d'accès et sessions chauffeur (à défaut, CLERK_SECRET_KEY).
+# Le changer renouvelle tous les codes chauffeur.
+DRIVER_AUTH_SECRET=""
+# Facultatif : clé Google Maps côté serveur (Directions API, restreinte par IP et non par site),
+# pour vérifier la distance d'une course payée en ligne.
+GOOGLE_MAPS_SERVER_KEY=""
 ```
 
 ---

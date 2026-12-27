@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Car, MapPin, User, Clock, Phone, CheckCircle2, Play, Loader2, ArrowRight, Calendar, Package } from "lucide-react";
+import { Car, MapPin, User, Clock, Phone, CheckCircle2, Play, Loader2, ArrowRight, Calendar, Package, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import { useLang, type TKey, type Lang } from "@/contexts/LanguageContext";
@@ -55,6 +55,7 @@ function getStatus(t: (key: TKey) => string): Record<string, { label: string; co
 function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
   const { t } = useLang();
   const [telephone, setTelephone] = useState("");
+  const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -62,11 +63,13 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/chauffeur/login?telephone=${encodeURIComponent(telephone)}`);
+      const res = await fetch("/api/chauffeur/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ telephone, code }),
+      });
       if (!res.ok) { setError(t("chf_error_not_found")); return; }
-      const data = await res.json();
-      localStorage.setItem("driver_session", JSON.stringify({ id: data.id, telephone: data.telephone, exp: Date.now() + 24 * 3600 * 1000 }));
-      onLogin(data);
+      onLogin(await res.json());
     } catch {
       setError(t("chf_error_connection"));
     } finally {
@@ -95,10 +98,26 @@ function DriverLogin({ onLogin }: { onLogin: (d: Driver) => void }) {
             className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+        <div className="space-y-1.5">
+          <label htmlFor="driver-code" className="text-sm text-slate-300">{t("chf_code_label")}</label>
+          <input
+            id="driver-code"
+            type="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="XXXX-XXXX"
+            value={code}
+            onChange={e => setCode(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && login()}
+            className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm uppercase placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <p className="text-xs text-slate-400">{t("chf_code_hint")}</p>
+        </div>
         {error && <p className="text-sm text-red-400">{error}</p>}
         <button
           onClick={login}
-          disabled={loading || telephone.length < 8}
+          disabled={loading || telephone.length < 8 || code.trim().length < 8}
           className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {loading ? <><Loader2 size={14} className="animate-spin" /> {t("chf_connecting")}</> : t("mk_nav_signin")}
@@ -199,7 +218,7 @@ function BookingCard({ booking, onStatusChange }: { booking: BookingSummary; onS
 
 // ─── Main view ────────────────────────────────────────────────────────────────
 
-function DriverView({ driver: initialDriver }: { driver: Driver }) {
+function DriverView({ driver: initialDriver, onLogout }: { driver: Driver; onLogout: () => void }) {
   const { t } = useLang();
   const [driver, setDriver] = useState(initialDriver);
   const [view, setView] = useState<"today" | "all">("today");
@@ -209,7 +228,7 @@ function DriverView({ driver: initialDriver }: { driver: Driver }) {
   async function loadAll() {
     setLoadingAll(true);
     try {
-      const res = await fetch(`/api/chauffeur/bookings?driver_id=${driver.id}`);
+      const res = await fetch("/api/chauffeur/bookings");
       if (res.ok) setAllBookings(await res.json());
     } finally {
       setLoadingAll(false);
@@ -256,6 +275,9 @@ function DriverView({ driver: initialDriver }: { driver: Driver }) {
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-full bg-green-400" />
             <span className="text-xs text-slate-300">{t("chf_connected")}</span>
+            <button onClick={onLogout} aria-label={t("chf_logout")} title={t("chf_logout")} className="ml-2 p-2 text-slate-300 hover:text-white">
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </div>
@@ -315,19 +337,12 @@ function ChauffeurPageInner() {
   const router = useRouter();
 
   useEffect(() => {
-    const session = localStorage.getItem("driver_session");
-    if (session) {
-      const s = JSON.parse(session);
-      if (s.exp > Date.now()) {
-        fetch(`/api/chauffeur/login?telephone=${encodeURIComponent(s.telephone)}`)
-          .then(r => r.ok ? r.json() : null)
-          .then(d => { if (d) setDriver(d); })
-          .catch(() => {})
-          .finally(() => setLoading(false));
-        return;
-      }
-    }
-    setLoading(false);
+    localStorage.removeItem("driver_session"); // ancienne session sans code, devenue inutile
+    fetch("/api/chauffeur/session")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d) setDriver(d); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
@@ -338,8 +353,13 @@ function ChauffeurPageInner() {
     );
   }
 
+  async function logout() {
+    await fetch("/api/chauffeur/session", { method: "DELETE" }).catch(() => {});
+    setDriver(null);
+  }
+
   if (!driver) return <DriverLogin onLogin={setDriver} />;
-  return <DriverView driver={driver} />;
+  return <DriverView driver={driver} onLogout={logout} />;
 }
 
 export default function ChauffeurPage() {
