@@ -10,7 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Plus, Phone, Pencil, Trash2, Search, Loader2, MapPin } from "lucide-react";
+import { Plus, Phone, Pencil, Trash2, Search, Loader2, MapPin, KeyRound, Copy } from "lucide-react";
 import { StarRating } from "@/components/ui/StarRating";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +30,7 @@ type Driver = {
   zone: string | null;
   note_moyenne: number | null;
   nb_courses: number;
+  access_code: string;
 };
 
 type FormData = {
@@ -148,6 +149,20 @@ export default function ChauffeursPage() {
     }
   }
 
+  async function copyAccess(d: Driver) {
+    const message = t("drv_access_message")
+      .replace("{prenom}", d.prenom)
+      .replace("{lien}", `${window.location.origin}/chauffeur`)
+      .replace("{telephone}", d.telephone)
+      .replace("{code}", d.access_code);
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success(t("drv_access_copied"));
+    } catch {
+      toast.error(t("drv_access_copy_failed"));
+    }
+  }
+
   async function confirmDelete() {
     if (!deleteTarget) return;
     const r = await fetch(`/api/drivers/${deleteTarget.id}`, { method: "DELETE" });
@@ -238,6 +253,15 @@ export default function ChauffeursPage() {
                         <span className="text-xs bg-muted px-2 py-0.5 rounded-full">
                           {d.type === "CHAUFFEUR" ? "Chauffeur" : "Livreur"}
                         </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-3 rounded-lg bg-muted px-3 py-1.5">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1.5 min-w-0">
+                          <KeyRound size={12} className="flex-shrink-0" /> {t("drv_access_code")}
+                          <span className="font-mono font-semibold text-foreground whitespace-nowrap">{d.access_code}</span>
+                        </span>
+                        <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs flex-shrink-0" onClick={() => copyAccess(d)}>
+                          <Copy size={12} /> {t("drv_access_copy")}
+                        </Button>
                       </div>
                       <div className="flex items-center gap-1.5 pt-1">
                         <StarRating value={d.note_moyenne ?? 0} size="sm" />

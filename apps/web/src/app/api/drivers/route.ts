@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { driverAccessCode } from "@/lib/driver-auth";
 
 export async function GET(req: NextRequest) {
   const { tenant, error } = await requireTenant();
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     orderBy: { created_at: "desc" },
   });
 
-  return NextResponse.json(drivers);
+  return NextResponse.json(drivers.map(d => ({ ...d, access_code: driverAccessCode(d) })));
 }
 
 export async function POST(req: NextRequest) {
@@ -36,7 +37,8 @@ export async function POST(req: NextRequest) {
   const driver = await prisma.driver.create({
     data: {
       tenant_id:       tenant!.id,
-      prenom, nom, telephone,
+      prenom, nom,
+      telephone:      String(telephone).trim(),
       email:          email          ?? null,
       photo:          photo          ?? null,
       numero_licence: numero_licence ?? null,

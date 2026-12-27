@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireDriver } from "@/lib/driver-auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 // POST /api/chauffeur/location — chauffeur broadcasts position
 export async function POST(req: NextRequest) {
-  const token = req.headers.get("x-driver-token");
-  if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { driver, error: authError } = await requireDriver(req);
+  if (authError) return authError;
 
   const body = await req.json();
-  const { driver_id, tenant_id, lat, lng, statut } = body;
+  const { lat, lng, statut } = body;
 
-  if (!driver_id || !tenant_id || lat == null || lng == null) {
+  if (lat == null || lng == null) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
 
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
   const { error } = await getSupabaseAdmin()
     .from("driver_locations")
     .upsert({
-      driver_id,
-      tenant_id,
+      driver_id: driver.id,
+      tenant_id: driver.tenant_id,
       lat,
       lng,
       statut: statut ?? "EN_COURSE",
